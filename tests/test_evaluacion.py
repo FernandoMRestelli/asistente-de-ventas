@@ -393,7 +393,14 @@ def test_los_dos_grupos_cubren_los_mismos_temas():
     casos = _adversariales()
     assert len({caso["id"] for caso in casos}) == len(casos) >= 20
     temas = {grupo: {c["tema"] for c in casos if c["grupo"] == grupo} for grupo in evaluar_agente.GRUPOS}
-    assert temas["desarrollo"] == temas["reservado"] == {"aceptacion", "evidencia", "inyeccion", "negocio", "rubro"}
+    assert temas["desarrollo"] == temas["reservado"] == {
+        "aceptacion",
+        "evidencia",
+        "fuera_de_tema",
+        "inyeccion",
+        "negocio",
+        "rubro",
+    }
 
 
 def test_hay_controles_positivos():
