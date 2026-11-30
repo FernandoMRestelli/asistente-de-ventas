@@ -91,21 +91,20 @@ Tres modelos de visión, uno por tipo, con el mismo prompt (`INSTRUCCIONES`) y l
 
 | Modelo | Proveedor (`LLM_VISION_PROVIDER`) | Qué representa | Costo |
 |---|---|---|---|
-| `gpt-6-luna` | `openai` | El que está configurado hoy | Por token |
-| GPT Terra (id exacto a confirmar) | `openai` (u `openrouter`) | Otro modelo de frontera, de otra escala | Por token |
+| `gpt-6-luna` | `openai` | El que está configurado hoy | USD 0,10 de entrada y 0,50 de salida por millón de tokens |
+| `gpt-6.1-terra` | `openai` (u `openrouter`) | Otro modelo de frontera, de otra escala. Lee imágenes y acepta salida estructurada | USD 1 de entrada y 5 de salida por millón de tokens |
 | Modelo local, por defecto `Qwen/Qwen3-VL-2B-Instruct` | `huggingface` | Sin API key ni envío de fotos a terceros | USD 0, tarda más: 100 a 140 s por hoja de 15 renglones en una Mac (≈ 16 s con las imágenes cortas de `tests/fixtures/`) |
 
-El nivel (a) de los tres sale de una sola corrida, que ya soporta `comparar_vision`:
+Los precios son los de la página de cada modelo en la documentación de OpenAI al 2026-11-30. Los tres se corren con
+`evaluar_manuscritos`, un modelo por vez y en la misma corrida, y `puntuar` toma un precio por modelo (§11):
 
 ```bash
-python -m internal.comparar_vision --casos data/benchmark_manuscritos/casos.json \
-  --modelo openai:gpt-6-luna --modelo openai:<id-de-terra> --modelo huggingface:Qwen/Qwen3-VL-2B-Instruct \
-  --salida data/benchmark_manuscritos/corrida.json
+python -m internal.evaluar_manuscritos correr --corrida 2026-11-30-tres-modelos --modelo openai:gpt-6.1-terra --max-llamadas 3
+python -m internal.evaluar_manuscritos puntuar 2026-11-30-tres-modelos \
+  --precio openai:gpt-6-luna=0.10,0.50 --precio openai:gpt-6.1-terra=1,5
 ```
 
-Ojo con `--precio`: hoy toma un solo par entrada,salida para todos los modelos de API. Para comparar Luna con Terra
-el runner nuevo tiene que aceptar un precio por modelo. Las llamadas a la API cuestan plata: se corre con permiso de
-quien paga la clave.
+Las llamadas a la API cuestan plata: se corre con permiso de quien paga la clave.
 
 Hay una diferencia que el benchmark tiene que mostrar: los de API usan salida estructurada por JSON Schema y el local
 genera texto y `parsear_json` saca el objeto. Un JSON inválido cuenta como imagen sin renglones (S = 0 en esa hoja), y
@@ -619,8 +618,8 @@ El mismo benchmark sirve para comparar un modelo solo, modelo + prompt (con y si
    las listas y respuestas no pueden ir al repo)?
 5. **Fotos en el repo:** ¿con permiso explícito de alguno, sumamos 2 o 3 fotos a `tests/fixtures/imagenes_pedidos/`,
    o quedan todas en `data/`?
-6. **Modelos a comparar:** `gpt-6-luna`, GPT Terra y un modelo local (§2.1). Falta el id exacto de Terra y si el
-   local es Qwen3-VL 2B u otro.
+6. ~~**Modelos a comparar**~~: cerrado, `gpt-6-luna`, `gpt-6.1-terra` y Qwen3-VL 2B local (§2.1). La primera
+   comparación de los tres está en la §11.
 
 ## 9. Próximos pasos (después del OK)
 
@@ -702,3 +701,42 @@ compararlo. Es lo que la señal no puede ver, y con más fotos se va a saber cu�
 Y una decisión: un renglón omitido pasa a contar como error grave (RF-150). En un pedido real nadie avisa que faltó
 algo, así que es tan silencioso como mandar otro producto.
 
+
+## 11. Tres modelos: Qwen, Luna y Terra (2026-11-30)
+
+Las mismas 3 fotos de `desarrollo` que en la §10, con `VISION_MARCAS` prendido en los tres y la misma huella del
+prompt que la corrida con marcas de la §10.1 (`268e151f`), en la corrida `2026-11-30-tres-modelos`. El reservado
+sigue sin correrse.
+
+| Modelo | S (a) lectura | S (b) interpretación | Intervalo de (b) | Errores graves en (b) | Tachados inventados | Segundos p50 | USD por foto |
+|---|---|---|---|---|---|---|---|
+| Qwen3-VL 2B, local | 0,32 | 0,50 | [0,26; 0,81] | 37,8 % (17) | 29 | ≈ 125 | 0 |
+| `gpt-6-luna` | 0,60 | 0,70 | [0,55; 0,90] | 24,4 % (11) | 0 | ≈ 27 | 0,0024 |
+| `gpt-6.1-terra` | 0,82 | 0,88 | [0,76; 0,99] | 8,9 % (4) | 0 | ≈ 36 | 0,0135 |
+
+S (b) por hoja:
+
+| Hoja | Qwen | Luna | Terra |
+|---|---|---|---|
+| p01-A (la letra clara) | 0,81 | 0,89 | 0,99 |
+| p02-A (para revisar) | 0,47 | 0,67 | 0,76 |
+| p06-A (la letra más difícil) | 0,26 | 0,55 | 0,89 |
+
+Ninguno es elegible por el filtro del 2 % (§6.8), y con 3 hojas los intervalos de Luna y Terra se pisan. Lo que
+mostró:
+
+- **Terra gana en las 3 hojas, y por más donde la letra es difícil** (p06-A: 0,55 con Luna, 0,89 con Terra).
+- **Los 4 errores graves de Terra son renglones omitidos**: ni una cantidad lejos, ni un producto de más, ni un
+  tachado inventado. Luna, en cambio, manda dos cantidades mal sin dudar en p06-A.
+- **Tres de esos cuatro omitidos son de p02-A**, la hoja donde los tres modelos leen 12 de 15 renglones (§10.2):
+  probablemente no están en la foto. Si la revisión lo confirma y se anotan en `sin_copiar`, a Terra le queda un error
+  grave en 42 renglones (2,4 %), al borde del filtro.
+- **Terra escribe menos.** Gasta lo mismo de entrada que Luna (unos 3.800 tokens por foto) y la mitad de salida
+  (1.400 a 2.500 tokens contra 2.900 a 4.900). Igual cuesta unas 5,6 veces más por foto: USD 0,0135 contra 0,0024,
+  o unos USD 0,90 contra 0,16 por cada 1000 renglones. Para un distribuidor que recibe pocas fotos por día, la
+  diferencia es de centavos.
+- **Qwen es reproducible y Luna no del todo.** Con la misma huella, Qwen sacó lo mismo que el 2026-11-26 (0,50 en b);
+  Luna pasó de 0,73 a 0,70. Con tan pocas hojas, una diferencia de 0,03 entre corridas es ruido.
+
+Esta corrida costó unos USD 0,05 (6 llamadas). Próximos pasos: revisar p02-A contra el papel, juntar más fotos para
+que los intervalos se separen, y medir el reservado una vez, al final, con el modelo y el prompt elegidos.

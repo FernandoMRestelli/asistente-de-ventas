@@ -632,7 +632,7 @@ En la carpeta de la corrida (§3.5). La clave:
   desarrollo: hacerlo en el reservado sería mirarlo.
 - **El reservado se congela.** Sin congelarlo, cada foto nueva podría ir a parar al reservado después de que ya se
   midió con él, y el número final dejaría de ser comparable.
-- **Abierta: el id exacto de GPT Terra.** Hace falta antes de correr; no cambia nada de esta spec.
+- **Cerrada: el id de GPT Terra es `gpt-6.1-terra`.** No cambia nada de esta spec.
 
 ## 9. Plan de implementación
 
@@ -650,5 +650,6 @@ En la carpeta de la corrida (§3.5). La clave:
 10. ~~Implementarlos en `evaluar_manuscritos`, con sus tests.~~
 11. ~~RF-153 y CA-255, CA-256: `puntuar --markdown` y `comparar`, con sus tests.~~
 12. Validar la scoring con el orden a mano (§3.5) sobre desarrollo.
-13. Con las fotos: armar `casos.json`, correr Qwen local sobre `desarrollo` y, con permiso de quien paga la clave,
-   `gpt-6-luna` y GPT Terra con `--max-llamadas`. El reservado se corre al final, una vez, para medir.
+13. ~~Con las fotos: armar `casos.json`, correr Qwen local sobre `desarrollo` y, con permiso de quien paga la clave,
+   `gpt-6-luna` y `gpt-6.1-terra` con `--max-llamadas`~~ (§11 del diseño). El reservado se corre al final, una vez,
+   para medir.
