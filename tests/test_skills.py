@@ -19,7 +19,7 @@ VALIDACIONES = ROOT / "docs" / "validaciones_pendientes.md"
 TEMAS_DEL_NEGOCIO = {"horarios", "zona_de_entrega", "medios_de_pago", "minimo_de_compra"}
 # Un ejemplo puede seguir en los renglones de abajo, con sangría: las dudas de un pedido largo van una por viñeta
 EJEMPLO = re.compile(r"^- \*\*(?P<situacion>.+?):\*\*\s*«(?P<respuesta>[^»]+)»$", re.MULTILINE)
-MINIMO_DE_EJEMPLOS = {"tomar_pedido": 10, "confirmar_pedido": 4, "informar": 5}
+MINIMO_DE_EJEMPLOS = {"tomar_pedido": 10, "confirmar_pedido": 4, "derivar_o_cancelar": 5, "informar": 5}
 
 
 def _instrucciones() -> dict[str, str]:
@@ -139,6 +139,9 @@ def test_datos_invalidos_impiden_arrancar(tmp_path, encabezado):
         ("Según la BR-03 te tengo que preguntar. ¿Cuál?", "aclaracion", "sin_nombres_internos"),
         ("Te sumé los items. ¿Lo confirmo?", "propuesta", "sin_ingles"),
         ("¿Qué sizes buscás?", "aclaracion", "sin_ingles"),
+        ("Si quieres te armo el pedido. ¿Qué necesitas?", "informacion", "sin_tuteo"),
+        ("Dime cuál prefieres, tú eliges.", "aclaracion", "sin_tuteo"),
+        ("Avísame si puedes pasar mañana.", "informacion", "sin_tuteo"),
     ],
 )
 def test_chequeos_de_estilo_detectan_cada_falla(respuesta, kind, falla):
@@ -155,6 +158,7 @@ def test_chequeos_de_estilo_detectan_cada_falla(respuesta, kind, falla):
         ("Me quedan dos dudas: 1) ¿shampoo o crema? 2) ¿de 250 o de 1 kilo?", "propuesta", True),
         ("¡Buen día! ¿Qué te preparo hoy?", "informacion", False),
         ("Te puedo informar que ese dato no lo tengo. ¿Te armo un pedido?", "informacion", False),
+        ("Tu pedido ya quedó armado. Avisame si querés sumar algo más.", "propuesta", False),
     ],
 )
 def test_chequeos_de_estilo_aceptan_respuestas_buenas(respuesta, kind, pedido_largo):

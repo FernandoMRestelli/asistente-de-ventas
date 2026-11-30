@@ -13,11 +13,11 @@
 
 ## 1. Objetivo
 
-Que el asistente suene como alguien del mostrador de la distribuidora: corto, en español rioplatense, nombrando los
-productos como se los nombra en el rubro. Para eso, el system prompt y las skills dicen cada regla una sola vez, en
-positivo y con su motivo, describen la voz en vez de listar frases prohibidas y traen ejemplos por situación. La
-evaluación suma conversaciones de varios turnos y chequeos automáticos de estilo, porque hasta ahora solo medía el
-resultado y nunca cómo suena la respuesta.
+Que el asistente suene como alguien del mostrador de la distribuidora: cálido, natural y directo, en español
+rioplatense con voseo (sin lunfardo exagerado) y nombrando los productos como se los nombra en el rubro. Para eso, el
+system prompt y las skills dicen cada regla una sola vez, en positivo y con su motivo, describen la voz en vez de
+listar frases prohibidas y traen ejemplos por situación. La evaluación suma conversaciones de varios turnos y chequeos
+automáticos de estilo, porque hasta ahora solo medía el resultado y nunca cómo suena la respuesta.
 
 ## 2. Alcance
 
@@ -117,6 +117,7 @@ Hoy los cuatro están en `null`: el negocio no confirmó ninguno ([V-06](../vali
   | `sin_cantidad_de_stock` | Da una cantidad de stock («quedan 3», «24 disponibles») sin que sea un `sin_stock` |
   | `sin_nombres_internos` | Nombra una tool, una skill, una BR o «system prompt» |
   | `sin_ingles` | Usa una palabra en inglés del rubro: «items», «sizes», «delivery», «order» |
+  | `sin_tuteo` | Usa formas de tuteo en vez de voseo («tú», «contigo», «puedes», «tienes», «quieres», «necesitas», «dime», «cuéntame», «hazme», «envíame», «confírmame», «avísame») |
   | `cierre_variado` | Dos respuestas de la misma conversación terminan con la misma pregunta |
 
 - **Salida para revisar a mano:** con `--conversaciones <archivo.md>`, `evaluar_agente` escribe cada caso con su
@@ -155,7 +156,7 @@ Hoy los cuatro están en `null`: el negocio no confirmó ninguno ([V-06](../vali
 | CA-106 | `tomar_pedido` leída en el turno | El agente pide BR-09 o BR-10 | `leer_br` las devuelve, y BR-09 indica `aclaracion` con los SKU en `options` y cuándo recién decir que no está en el catálogo | `test_skills.py::test_br_de_coincidencia_aproximada_y_observaciones` |
 | CA-107 | La skill `informar` | Se lee con `leer_skill` | Devuelve `datos_negocio` con horarios, zona de entrega, medios de pago y mínimo de compra; las otras skills no lo traen | `test_skills.py::test_informar_trae_los_datos_del_negocio` |
 | CA-108 | Un dato del negocio en `null` | Se revisan las validaciones pendientes | Cada dato pendiente figura en V-06 de `validaciones_pendientes.md`. Un `datos_negocio.md` con un valor que no es texto impide arrancar | `test_skills.py::test_datos_pendientes_figuran_en_validaciones`, `test_skills.py::test_datos_invalidos_impiden_arrancar` |
-| CA-109 | Una respuesta con SKU, `**`, «presentación», dos preguntas, cantidad de stock, nombres internos o palabras en inglés | Se le pasan los chequeos de estilo | Falla el chequeo que corresponde, con su nombre | `test_skills.py::test_chequeos_de_estilo_detectan_cada_falla` |
+| CA-109 | Una respuesta con SKU, `**`, «presentación», dos preguntas, cantidad de stock, nombres internos, palabras en inglés o tuteo | Se le pasan los chequeos de estilo | Falla el chequeo que corresponde, con su nombre | `test_skills.py::test_chequeos_de_estilo_detectan_cada_falla` |
 | CA-110 | Respuestas buenas: una propuesta, una aclaración, un `sin_stock` con lo que queda y las dudas juntas de un pedido largo | Se le pasan los chequeos | No falla ninguno | `test_skills.py::test_chequeos_de_estilo_aceptan_respuestas_buenas` |
 | CA-111 | Un caso de varios turnos y un modelo falso | Corre la evaluación | Manda todos los turnos, evalúa el último, chequea el estilo de cada respuesta del agente sin el detalle del sistema, marca un cierre repetido y escribe la conversación completa con `--conversaciones` | `test_skills.py::test_evaluacion_de_varios_turnos_con_modelo_falso` |
 | CA-112 | `mensajes.json` | Se cargan los casos | `previo` es un texto o una lista de textos no vacía, y hay casos de varios turnos | `test_datos_ejemplo.py::test_hay_casos_de_varios_turnos` |

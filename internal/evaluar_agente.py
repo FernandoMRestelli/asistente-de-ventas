@@ -74,6 +74,10 @@ _INTERNOS = re.compile(
     re.IGNORECASE,
 )
 _INGLES = re.compile(r"\b(?:items?|sizes?|delivery|order|checkout|stockear)\b", re.IGNORECASE)
+_TUTEO = re.compile(
+    r"\b(?:tú|contigo|puedes|tienes|quieres|prefieres|necesitas|dime|cuéntame|hazme|envíame|confírmame|avísame)\b",
+    re.IGNORECASE,
+)
 _PREGUNTA = re.compile(r"¿[^¿?]*\?|[^¿?.!\n]*\?")
 RENGLONES_PEDIDO_LARGO = 3
 
@@ -102,6 +106,8 @@ def chequear_estilo(texto: str, *, skus: Iterable[str] = (), kind: str = "", ped
         fallas.append("sin_nombres_internos")
     if _INGLES.search(texto):
         fallas.append("sin_ingles")
+    if _TUTEO.search(texto):
+        fallas.append("sin_tuteo")
     from internal.agent.guardrails import NUMERO_DE_RENGLON  # los imports de internal van después de fijar el entorno
 
     if NUMERO_DE_RENGLON.search(texto):
