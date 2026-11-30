@@ -6,15 +6,17 @@ Huella del prompt: 268e151f. Modelos: `huggingface:Qwen/Qwen3-VL-2B-Instruct`, `
 
 | Modelo | Grupo | Fotos | S (a) | S (b) | Errores graves (b) | Segundos p50 | Tokens entrada / salida | USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| huggingface:Qwen/Qwen3-VL-2B-Instruct | desarrollo | 8 | 0.344 | 0.540 | 33.3 % | 96.2 | 32120 / 14678 | 0.0000 |
-| huggingface:Qwen/Qwen3.5-4B | desarrollo | 8 | 0.297 | 0.460 | 49.2 % | 163.44 | 30984 / 10970 | 0.0000 |
-| mlx:mlx-community/Qwen3.5-9B-4bit | desarrollo | 8 | 0.380 | 0.444 | 50.0 % | 97.1 | 30984 / 13285 | 0.0000 |
-| openai:gpt-6-luna | desarrollo | 8 | 0.689 | 0.780 | 17.5 % | 23.45 | 31908 / 28311 | 0.0173 |
-| openai:gpt-6.1-terra | desarrollo | 8 | 0.899 | 0.933 | 4.2 % | 29.46 | 31908 / 16950 | 0.1167 |
+| huggingface:Qwen/Qwen3-VL-2B-Instruct | desarrollo | 8 | 0.352 | 0.557 | 31.0 % | 96.2 | 32120 / 14678 | 0.0000 |
+| huggingface:Qwen/Qwen3.5-4B | desarrollo | 8 | 0.305 | 0.476 | 47.4 % | 163.44 | 30984 / 10970 | 0.0000 |
+| mlx:mlx-community/Qwen3.5-9B-4bit | desarrollo | 8 | 0.391 | 0.459 | 48.3 % | 97.1 | 30984 / 13285 | 0.0000 |
+| openai:gpt-6-luna | desarrollo | 8 | 0.698 | 0.798 | 15.5 % | 23.45 | 31908 / 28311 | 0.0173 |
+| openai:gpt-6.1-terra | desarrollo | 8 | 0.915 | 0.957 | 1.7 % | 29.46 | 31908 / 16950 | 0.1167 |
 
 ## p01-A
 
 Lista L13, grupo desarrollo, luz natural, papel hoja lisa, 15 renglones esperados.
+
+<img src="fotos/p01-A.jpg" alt="Foto p01-A" width="360">
 
 | Modelo | S (a) | S (b) | Omitidos | Errores graves | Sobrantes | Dudas | Segundos | Tokens entrada / salida | USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1079,15 +1081,17 @@ Lo que leyó cada modelo, en el nivel (b):
 
 ## p02-A
 
-Lista L01, grupo desarrollo, luz natural, papel cuaderno rayado, 15 renglones esperados.
+Lista L01, grupo desarrollo, luz natural, papel cuaderno rayado, 11 renglones esperados.
+
+<img src="fotos/p02-A.jpg" alt="Foto p02-A" width="360">
 
 | Modelo | S (a) | S (b) | Omitidos | Errores graves | Sobrantes | Dudas | Segundos | Tokens entrada / salida | USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| huggingface:Qwen/Qwen3-VL-2B-Instruct | 0.23 | 0.47 | 6 | 6 | 4 | 8 | 87 | 3690 / 1678 | 0.0000 |
-| huggingface:Qwen/Qwen3.5-4B | 0.13 | 0.36 | 7 | 9 | 4 | 4 | 137 | 3548 / 1003 | 0.0000 |
-| mlx:mlx-community/Qwen3.5-9B-4bit | 0.30 | 0.42 | 7 | 7 | 4 | 7 | 100 | 3548 / 1126 | 0.0000 |
-| openai:gpt-6-luna | 0.59 | 0.68 | 4 | 4 | 1 | 3 | 24 | 3621 / 3478 | 0.0021 |
-| openai:gpt-6.1-terra | 0.65 | 0.76 | 3 | 3 | 0 | 3 | 26 | 3621 / 1674 | 0.0120 |
+| huggingface:Qwen/Qwen3-VL-2B-Instruct | 0.28 | 0.63 | 2 | 2 | 4 | 8 | 87 | 3690 / 1678 | 0.0000 |
+| huggingface:Qwen/Qwen3.5-4B | 0.16 | 0.48 | 3 | 5 | 4 | 4 | 137 | 3548 / 1003 | 0.0000 |
+| mlx:mlx-community/Qwen3.5-9B-4bit | 0.37 | 0.56 | 3 | 3 | 4 | 7 | 100 | 3548 / 1126 | 0.0000 |
+| openai:gpt-6-luna | 0.67 | 0.84 | 1 | 1 | 2 | 2 | 24 | 3621 / 3478 | 0.0021 |
+| openai:gpt-6.1-terra | 0.74 | 0.95 | 0 | 0 | 1 | 2 | 26 | 3621 / 1674 | 0.0120 |
 
 Lo que leyó cada modelo, en el nivel (b):
 
@@ -1095,20 +1099,16 @@ Lo que leyó cada modelo, en el nivel (b):
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 2 sh keratina Nordika x900 | duda: 2 sh Keratina Nordika x 900 | duda: - 2 sh Keratina Nordika x 900 | duda: - 2 sh Keratina Nordika x 900 | bien: 2 sh Keratina Nordika x 900 | bien: 2 sh Keratina Nordika x 900 |
 | 2 | Kapris oxidante 20 vol x900 — (1) | duda: Kapris oxidante 20 mol x 900-(9) | duda: - Kapris oxidante 20 vol x 900-(9) | duda: oxidante 20 vol x 900 oxidante 20 vol 7 | duda: Kafris oxidante 20 vol x900-(1) | duda: Kapris oxidante 20 vol x 900 - (1) |
-| 3 | Kapris tintura 7.1 x3 | omitido | omitido | omitido | omitido | omitido |
 | 4 | media docena masc argan Lumine 250 | omitido | omitido | omitido | omitido | bien: media docena masc argan lumine 250 |
-| 5 | Silkara protector térmico (7) | omitido | omitido | omitido | duda: silkara protector térmico | duda: silkara protector térmico |
 | 6 | una masc keratina Belkor 1 kg | bien: una mas keratina Belkor 1 kg | duda: - una more keratin Belkor 1 key | bien: - una mos keratina Belkor 1kg | bien: una mascara keratina Belkor 1kg | bien: una masc keratina Belkor 1 kg |
 | 7 | Silkara sh argan x900 — 2 | omitido | bien: - Silkara sh organ x 900 - 2 | duda: - Silkara sh orgen x900 - 2 | bien: Silkara sh argan x900 - 2 | bien: Silkara sh argan x 900 - 2 |
-| 8 | media docena Nordika ox 30 vol x90 | omitido | omitido | omitido | omitido | omitido |
-| 9 | Argania ox 20 vol x900 — 1 | omitido | omitido | omitido | omitido | omitido |
 | 10 | Belkor sh color 5L — 3 | duda: Belkor sh color sh -3 | duda: - Belkor sh color sh - 3 | duda: - Belkor sh color sh - 3 | duda: Belkor sh color sh -3 | duda: Belkor sh color 5L - 3 |
 | 11 | Trevia ampolla reparadora x15 — 2 cajas | duda: Trevia Ampollo reparador x15 -> 2 cofos | mal (cantidad 2): - Trevia Ampolla reparadora x15 -> 2 cofas | duda: Ampolla reparadora x15 2 colores | bien: Trevia Ampolla reparadora x15 -> 2 cajas | bien: Trevia Ampolla reparadora x15 - 2 cajas |
 | 12 | Argania tintura 4.0 — 3 | duda: Arganiva tintura 4.0 -3 | omitido | duda: - Argania tintura 4.0 - 3 | bien: tintura 4.0 x3 | bien: tintura 4.0 x3 |
 | 13 | 2 Belkor crema de peinar rulos | duda: 2 Belkor crema de plinas rulos | omitido | omitido | bien: 2 Belkor crema de peinar rulos | bien: 2 Belkor crema de peinar rulos |
 | 14 | Kapris coloración 6.1 con oxidante — 1 | duda: Kapris oloracion 6.7 con oxidante -7 | mal (cantidad 7): - Kapris coloracion 6.7 con oxidante - 7 | duda: coloracion con oxidante coloracion con oxidante 6.1 | bien: coloración con oxidante 6.1 x1 | bien: coloración con oxidante 6.1 x1 |
 | 15 | 3 cajas ampolla reparadora Kapris | duda: 3 cofos reparadon kapris | bien: - 3 cajas reparador Kapris | omitido | bien: 3 cajas reparador Kapris | bien: 3 cajas reparadoras Kapris |
-|  | **sobra** | Pedidos para Nemes; medio locoso mare argos fumino 250; silken protector termico; Belkor sh origen x 900 -2 | - media docena more organa fumire 250; - silicon protector terminos; - Argania titanium 4.0 - 3; - 2 Belkor crema de plios rubles | - media docena msk argosa junior 250; - nilon protector termico; - 2 Belkor crema de pluma rubio; - 3 colores reparadoras Kapris | mascara dream mask argan fumizil 250 | - |
+|  | **sobra** | Pedidos para Nemes; medio locoso mare argos fumino 250; silken protector termico; Belkor sh origen x 900 -2 | - media docena more organa fumire 250; - silicon protector terminos; - Argania titanium 4.0 - 3; - 2 Belkor crema de plios rubles | - media docena msk argosa junior 250; - nilon protector termico; - 2 Belkor crema de pluma rubio; - 3 colores reparadoras Kapris | mascara dream mask argan fumizil 250; silkara protector térmico | silkara protector térmico |
 
 <details><summary>JSON de <code>huggingface:Qwen/Qwen3-VL-2B-Instruct</code></summary>
 
@@ -2009,6 +2009,8 @@ Lo que leyó cada modelo, en el nivel (b):
 ## p02-B
 
 Lista L02, grupo desarrollo, luz natural, papel hoja lisa, 15 renglones esperados.
+
+<img src="fotos/p02-B.jpg" alt="Foto p02-B" width="360">
 
 | Modelo | S (a) | S (b) | Omitidos | Errores graves | Sobrantes | Dudas | Segundos | Tokens entrada / salida | USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -3103,6 +3105,8 @@ Lo que leyó cada modelo, en el nivel (b):
 
 Lista L03, grupo desarrollo, luz artificial, papel cuaderno rayado, 15 renglones esperados.
 
+<img src="fotos/p06-A.jpg" alt="Foto p06-A" width="360">
+
 | Modelo | S (a) | S (b) | Omitidos | Errores graves | Sobrantes | Dudas | Segundos | Tokens entrada / salida | USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | huggingface:Qwen/Qwen3-VL-2B-Instruct | 0.08 | 0.26 | 9 | 10 | 9 | 5 | 96 | 3790 / 1809 | 0.0000 |
@@ -4141,6 +4145,8 @@ Lo que leyó cada modelo, en el nivel (b):
 
 Lista L04, grupo desarrollo, luz artificial, papel otro, 15 renglones esperados.
 
+<img src="fotos/p07-A.jpg" alt="Foto p07-A" width="360">
+
 | Modelo | S (a) | S (b) | Omitidos | Errores graves | Sobrantes | Dudas | Segundos | Tokens entrada / salida | USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | huggingface:Qwen/Qwen3-VL-2B-Instruct | 0.30 | 0.34 | 8 | 8 | 7 | 7 | 81 | 3990 / 1502 | 0.0000 |
@@ -5150,6 +5156,8 @@ Lo que leyó cada modelo, en el nivel (b):
 ## p07-B
 
 Lista L07, grupo desarrollo, luz artificial, papel cuaderno rayado, 15 renglones esperados.
+
+<img src="fotos/p07-B.jpg" alt="Foto p07-B" width="360">
 
 | Modelo | S (a) | S (b) | Omitidos | Errores graves | Sobrantes | Dudas | Segundos | Tokens entrada / salida | USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -6239,6 +6247,8 @@ Lo que leyó cada modelo, en el nivel (b):
 ## p08-A
 
 Lista L06, grupo desarrollo, luz artificial, papel cuaderno rayado, 15 renglones esperados.
+
+<img src="fotos/p08-A.jpg" alt="Foto p08-A" width="360">
 
 | Modelo | S (a) | S (b) | Omitidos | Errores graves | Sobrantes | Dudas | Segundos | Tokens entrada / salida | USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -7352,6 +7362,8 @@ Lo que leyó cada modelo, en el nivel (b):
 ## p14-A
 
 Lista L24, grupo desarrollo, luz poca luz, papel otro, 15 renglones esperados.
+
+<img src="fotos/p14-A.jpg" alt="Foto p14-A" width="360">
 
 | Modelo | S (a) | S (b) | Omitidos | Errores graves | Sobrantes | Dudas | Segundos | Tokens entrada / salida | USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

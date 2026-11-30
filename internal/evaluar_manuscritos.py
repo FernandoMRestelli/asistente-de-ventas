@@ -1073,9 +1073,11 @@ def registro_markdown(
     casos: list[dict],
     puntuados: list[Puntuado],
     precios: dict[str, tuple[float, float]] | None = None,
+    carpeta_fotos: Path | None = None,
 ) -> str:
     """El registro de una corrida, para versionar (RF-161): por modelo y por foto, con cada renglón y el JSON que
-    devolvió cada modelo. Sin la persona ni el sexo: de la foto van su id, la lista, el grupo, la luz y el papel."""
+    devolvió cada modelo. Sin la persona ni el sexo: de la foto van su id, la lista, el grupo, la luz y el papel. Si
+    `carpeta_fotos` tiene `<id>.jpg`, la sección de esa foto la muestra (la ruta es relativa al registro)."""
     precios = precios or {}
     salidas = _salidas_por_modelo(carpeta_corrida)
     modelos = [puntuado.modelo for puntuado in puntuados]
@@ -1117,6 +1119,8 @@ def registro_markdown(
             f"papel {condiciones.get('papel', 'sin dato')}, {len(caso['renglones'])} renglones esperados.",
             "",
         ]
+        if carpeta_fotos is not None and (carpeta_fotos / f"{foto}.jpg").exists():
+            lineas += [f'<img src="{carpeta_fotos.name}/{foto}.jpg" alt="Foto {foto}" width="360">', ""]
         filas = []
         for modelo in modelos:
             salida = salidas.get(modelo, {}).get(foto)
@@ -1303,7 +1307,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\nTablas en {carpeta / 'resumen.md'}")
     if args.registro:
         args.registro.parent.mkdir(parents=True, exist_ok=True)
-        args.registro.write_text(registro_markdown(carpeta, casos, puntuados, dict(args.precio)), encoding="utf-8")
+        registro = registro_markdown(carpeta, casos, puntuados, dict(args.precio), args.registro.parent / "fotos")
+        args.registro.write_text(registro, encoding="utf-8")
         print(f"\nRegistro en {args.registro}")
     print(f"\nResumen en {carpeta / 'resumen.json'}")
     return 0

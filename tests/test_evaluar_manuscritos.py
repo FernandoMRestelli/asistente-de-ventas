@@ -731,6 +731,8 @@ def test_registro_de_la_corrida(carpeta):
     em.correr(casos, carpeta, corrida, [("openrouter", "tres")], leer=parcial, max_llamadas=5, solo="p02-A")
 
     registro = carpeta / "docs" / "prueba.md"
+    (carpeta / "docs" / "fotos").mkdir(parents=True)
+    (carpeta / "docs" / "fotos" / "p01-A.jpg").write_bytes(b"foto")
     argumentos = ["puntuar", str(corrida), "--casos", str(carpeta / "casos.json"), "--registro", str(registro)]
     assert em.main([*argumentos, "--precio", "openai:dos=1,5"]) == 0
     texto = registro.read_text(encoding="utf-8")
@@ -743,7 +745,9 @@ def test_registro_de_la_corrida(carpeta):
     assert "| 3 | belkor matizador 900 | bien: 4 Belkor sh matizador 900 | omitido |" in p01
     assert "|  | **sobra** | - | 3 tinte rojo |" in p01
     assert "<summary>JSON de <code>openai:dos</code></summary>" in p01 and '"legible": true' in p01
+    assert '<img src="fotos/p01-A.jpg" alt="Foto p01-A" width="360">' in p01
     p02 = texto.split("## p02-A")[1]
+    assert "<img" not in p02
     assert "JSON inválido" in p02 and "no es JSON" in p02
     for dato in ("prefiero no responder", "persona", "sexo"):
         assert dato not in texto
