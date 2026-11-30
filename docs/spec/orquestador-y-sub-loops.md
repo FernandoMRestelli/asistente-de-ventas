@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | Etapa del roadmap | Transversal al agente: 03 · Pedidos multimodales, 04 · Confirmación |
-| Estado | Implementado detrás de `AGENT_ORQUESTADOR`, sin medir todavía (§9, paso 5) |
+| Estado | Implementado detrás de `AGENT_ORQUESTADOR` y apagado: medido, no cumple RNF-17 (D-36). La precarga y el contexto del cliente sí quedan |
 | Responsable | Federico Picado |
 | Requisitos de la spec del MVP | RF-62, RF-63, RF-65 a RF-68, RF-71 a RF-73, RNF-06, RNF-12, RNF-16 |
 | IDs que reserva | RF-84 a RF-97, RNF-17, CA-144 a CA-161, D-30 a D-39 |
@@ -459,7 +459,7 @@ dependen de la bandera.
 | D-33 | **Qué skills pasan a sub-loop.** Solo `tomar_pedido`, la que más itera. `informar` y `confirmar_pedido` resuelven con una llamada: un sub-loop les sumaría una vuelta sin ganar nada | Propuesta |
 | D-34 | **Muchas skills.** Con 3 skills el índice son 3 líneas. A partir de unas 20 conviene preseleccionar antes de mostrarle el índice al orquestador (por una categoría en el encabezado o por similitud con el mensaje). Se diseña cuando haga falta | Abierta |
 | D-35 | **Sub-loops en paralelo.** LangGraph lo permite con `Send`, por ejemplo uno por marca. Se evalúa después de medir, porque en el free tier suma requests por minuto | Abierta |
-| D-36 | **Convivencia con el grafo de hoy.** El grafo nuevo entra detrás de `AGENT_ORQUESTADOR` y se compara con la evaluación. El de hoy se borra en otra PR, si el nuevo cumple RNF-17 | Propuesta |
+| D-36 | **Convivencia con el grafo de hoy.** El grafo nuevo entra detrás de `AGENT_ORQUESTADOR` y se compara con la evaluación. El de hoy se borra en otra PR, si el nuevo cumple RNF-17 | **Cerrada (2026-11-29): el orquestador no se queda.** No cumplió RNF-17 en `evaluar_agente --set pedidos --repeticiones 3` (24 casos, mismo código y mismo prompt): 2,57 llamadas por caso contra 2,32 sin él, 6.487 tokens de entrada por llamada del sub-loop contra 8.006 del loop (81 %, el umbral era 50 %), mismos aciertos (68,1 %), recall 93,9 % contra 94,5 % y p95 de 31 s contra 18 s. Ahorra llamadas en las listas claras (de 6 a 3) y gasta de 2 a 3 veces más cuando hay dudas o ida y vuelta, porque lee las reglas de a una antes de delegar. La precarga y `buscar_renglones` ya resolvían el contexto que crecía (§1). El grafo de hoy se queda; el orquestador sigue en el código detrás de la bandera, apagado. Si se borra, va en otra PR |
 | D-37 | **`pedidos_anteriores`.** Con el contexto del cliente, la tool queda redundante. Se mantiene hasta ver en las trazas que nadie la llama | Abierta |
 | D-38 | **Modelo del sub-loop.** La continuidad entre el orquestador y el sub-loop la da el contexto que arma el backend, no el modelo, así que el sub-loop podría correr con otro modelo, por ejemplo uno más barato para las búsquedas. Arranca con el mismo y se prueba después de medir | Abierta |
 | D-39 | **Señal de fin del loop.** El modelo decide cuándo termina el loop al elegir su tool terminal, no al responder sin tool calls, que es como cortan otros loops de agentes. Se elige así por dos motivos: la respuesta al cliente y la nota son datos que el backend valida antes de cerrar (guardrails, cobertura, RF-91), y `tool_choice="any"` (RF-61) bajó las vueltas por turno. En las dos formas decide el modelo; el backend solo pone límites | Propuesta |
@@ -483,8 +483,8 @@ Una tarea, una rama, una PR, en este orden. Las dos primeras ya bajan llamadas c
 
 ### 9.1 Cómo quedó implementado
 
-Los pasos 2 a 4 están hechos y probados con el modelo guionado (CA-144 a CA-161). Falta el paso 5: medir, con
-`evaluar_agente --orquestador no` y `--orquestador si`, y `comparar_corridas`, que dice si cumple RNF-17 (RF-124).
+Los pasos 2 a 4 están hechos y probados con el modelo guionado (CA-144 a CA-161). El paso 5 se midió el 2026-11-29
+con `evaluar_agente --orquestador no` y `--orquestador si`: no cumple RNF-17 y el orquestador queda apagado (D-36).
 
 - **Nodos nuevos:** `armar_contexto` (el contexto del cliente; LangGraph no deja que un nodo se llame como una clave
   del estado, por eso no es `contexto_cliente`) y `precarga_busqueda`, en `internal/agent/contexto_cliente.py` y
