@@ -15,3 +15,4 @@ versionan: viven en `data/benchmark_manuscritos/imagenes/`. Los resultados y lo 
 | Corrida | Fotos | Modelos |
 |---|---|---|
 | [2026-11-30-tres-modelos](2026-11-30-tres-modelos.md) | 3 de desarrollo | Qwen3-VL 2B, `gpt-6-luna`, `gpt-6.1-terra` |
+| [2026-11-30-desarrollo-8](2026-11-30-desarrollo-8.md) | 8 de desarrollo | Qwen3-VL 2B, Qwen3.5 4B, Qwen3.5 9B en 4 bits (MLX), `gpt-6-luna`, `gpt-6.1-terra` |

@@ -740,3 +740,51 @@ mostró:
 
 Esta corrida costó unos USD 0,05 (6 llamadas). Próximos pasos: revisar p02-A contra el papel, juntar más fotos para
 que los intervalos se separen, y medir el reservado una vez, al final, con el modelo y el prompt elegidos.
+
+## 12. Cinco modelos sobre las 8 fotos de desarrollo (2026-11-30)
+
+Con las 16 fotos del Form (14 personas), `casos` dejó 8 fotos de 6 personas en `desarrollo` y 8 de 8 personas en
+`reservado`; las 6 de la §10 conservaron su grupo. Corrida `2026-11-30-desarrollo-8`, con `VISION_MARCAS` y la misma
+huella del prompt (`268e151f`) en los cinco modelos. Se suman dos modelos locales de la familia Qwen3.5 (febrero de
+2026), que en sus fichas leen texto mejor que Qwen3-VL: el de 4 B en bf16 con transformers, y el de 9 B cuantizado a
+4 bits con MLX (RF-159, RF-160). El registro foto por foto, con el JSON de cada modelo, está en
+[`benchmark-manuscritos/2026-11-30-desarrollo-8.md`](benchmark-manuscritos/2026-11-30-desarrollo-8.md).
+
+| Modelo | S (a) | S (b) | Intervalo de (b) | Errores graves en (b) | JSON válido | Segundos por hoja | USD por foto |
+|---|---|---|---|---|---|---|---|
+| Qwen3-VL 2B, local (bf16) | 0,34 | 0,54 | [0,41; 0,68] | 33,3 % | 8 de 8 | ≈ 100 | 0 |
+| Qwen3.5 4B, local (bf16) | 0,30 | 0,46 | [0,24; 0,66] | 49,2 % | 6 de 8 | ≈ 180 | 0 |
+| Qwen3.5 9B, local (4 bits, MLX) | 0,38 | 0,44 | [0,24; 0,65] | 50,0 % | 6 de 8 | ≈ 105 | 0 |
+| `gpt-6-luna` | 0,69 | 0,78 | [0,65; 0,91] | 17,5 % | 8 de 8 | ≈ 23 | 0,0022 |
+| `gpt-6.1-terra` | 0,90 | **0,93** | [0,88; 0,97] | 4,2 % | 8 de 8 | ≈ 29 | 0,0146 |
+
+S (b) por hoja («inv» es JSON inválido, que vale 0):
+
+| Modelo | p01-A | p02-A | p02-B | p06-A | p07-A | p07-B | p08-A | p14-A |
+|---|---|---|---|---|---|---|---|---|
+| Qwen3-VL 2B | 0,81 | 0,47 | 0,49 | 0,26 | 0,34 | 0,54 | 0,82 | 0,63 |
+| Qwen3.5 4B | inv | 0,36 | 0,64 | 0,44 | inv | 0,59 | 0,92 | 0,71 |
+| Qwen3.5 9B 4 bits | 0,92 | 0,42 | inv | 0,40 | 0,54 | 0,53 | inv | 0,73 |
+| `gpt-6-luna` | 0,97 | 0,68 | 0,87 | 0,51 | 0,55 | 0,81 | 0,97 | 0,95 |
+| `gpt-6.1-terra` | 0,99 | 0,76 | 0,97 | 0,87 | 0,97 | 0,96 | 0,97 | 0,97 |
+
+Ninguno pasa el filtro del 2 % (§6.8). Lo que mostró:
+
+- **Terra es el mejor en las 8 hojas**, y con 8 hojas su intervalo casi no se pisa con el de Luna. La diferencia
+  más grande está en las letras difíciles: p06-A (0,51 → 0,87) y p07-A (0,55 → 0,97). De sus 5 errores graves, 3
+  son los renglones de p02-A que ningún modelo encuentra (§11): sin ellos le quedan 2 en 117 renglones (1,7 %), por
+  debajo del filtro.
+- **Los Qwen3.5 no superan al Qwen3-VL 2B que ya teníamos.** El motivo principal no es la lectura: en 2 de las 8
+  hojas cada uno escribe un JSON que no cumple el esquema (una `unidad` «docena» o «baños», que no es una de las
+  permitidas, o un `null` donde va texto), y la hoja vale 0. Contando solo las hojas con JSON válido, el 4B llega a
+  0,61 y el 9B a 0,58, contra 0,54 del Qwen3-VL. Los modelos de API no tienen ese problema porque se les pide la salida
+  con el JSON Schema. Aun así, los locales quedan lejos de Luna.
+- **El modelo más grande cuantizado es más rápido que el chico sin cuantizar.** El 9B en 4 bits tarda unos 105 s por
+  hoja y el 4B en bf16, unos 180 s: en la Mac pesa cuánta memoria se mueve, y transformers corre la atención de
+  Qwen3.5 con una implementación de referencia, sin el kernel optimizado.
+- **Terra cuesta unas 6,6 veces más que Luna** (USD 0,0146 contra 0,0022 por foto), pero sigue siendo
+  1,5 centavos de dólar por foto. Esta corrida costó unos USD 0,13.
+
+Próximos pasos: medir a Terra una sola vez sobre las 8 fotos del reservado y congelarlo, y probar la foto real del
+fixture. Si se quiere seguir con un modelo local, lo primero es forzar el JSON Schema al generar, para que no pierda
+hojas enteras por un campo.
