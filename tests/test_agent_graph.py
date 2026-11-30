@@ -847,6 +847,10 @@ def test_tool_obligatoria(catalogo):
         ("sí, dale", True, "confirmar_pedido"),
         ("no, gracias", True, "confirmar_pedido"),
         ("mmm dejame pensarlo", True, "confirmar_pedido"),
+        ("¿llueve hoy?", True, None),  # pregunta ajena corta: no preactiva confirmar_pedido
+        ("qué hora es?", True, None),
+        ("listo?", True, None),
+        ("cuánto sale?", True, None),
         ("dale, pero 2", True, None),  # cambia la propuesta
         ("sumale también un shampoo pantene", True, None),
         ("Pantene\n2 sh 400", True, "tomar_pedido"),  # una lista con propuesta: pedido nuevo o cambios

@@ -51,6 +51,9 @@ CODIGO_REPETIDA = "llamada_repetida"
 MAX_FAILURES = 2  # D-07
 # Con una propuesta vigente, un mensaje así de corto y sin números casi siempre la acepta, la rechaza o duda
 MAX_PALABRAS_RESPUESTA_A_PROPUESTA = 3
+_INTERROGATIVAS = frozenset(
+    {"que", "como", "cuando", "donde", "quien", "quienes", "cual", "cuales", "cuanto", "cuantos", "cuanta", "cuantas"}
+)
 _reloj = time.time  # los tests lo reemplazan para no esperar
 FAILURE_MESSAGE = "Tuve un problema, probá de nuevo en unos minutos."
 HANDOFF_MESSAGE = reply_tools.DEFAULT_HANDOFF_MESSAGE
@@ -120,6 +123,15 @@ def pregunta_abierta(state: EstadoNorma) -> bool:
     return kind is not None and kind not in KINDS_QUE_CIERRAN
 
 
+def _es_pregunta_corta(texto: str) -> bool:
+    """Una pregunta corta (ajena o duda) no debe preactivar `confirmar_pedido` aunque haya propuesta vigente."""
+    if "?" in texto or "¿" in texto:
+        return True
+    normalizado = guardrails._normalizar(texto)
+    palabras = normalizado.split()
+    return bool(palabras and palabras[0].strip("¡!.,;:") in _INTERROGATIVAS)
+
+
 def skill_clara(texto: str, hay_propuesta: bool) -> str | None:
     """La skill del turno cuando el mensaje no admite dudas; None si tiene que elegir el modelo (RF-62)."""
     if es_pedido_humano(texto) or es_solicitud_comercial(texto) or (hay_propuesta and es_cancelacion(texto)):
@@ -130,7 +142,7 @@ def skill_clara(texto: str, hay_propuesta: bool) -> str | None:
         return "informar"
     if hay_propuesta:
         corto = len(texto.split()) <= MAX_PALABRAS_RESPUESTA_A_PROPUESTA
-        if corto and not tiene_numero:
+        if corto and not tiene_numero and not _es_pregunta_corta(texto):
             return "confirmar_pedido"
         # Una lista es un pedido nuevo o cambios sobre la propuesta: los dos los resuelve tomar_pedido
         return "tomar_pedido" if renglones >= 2 else None

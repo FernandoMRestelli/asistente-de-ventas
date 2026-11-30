@@ -258,6 +258,13 @@ _NO_NIEGAN = re.compile(
 _ORACIONES = re.compile(r"[.!?;\n]+")
 
 _FORMATO = re.compile(r"\*\*|__|`|^\s*#{1,6}\s", re.MULTILINE)
+# Código fuente en la respuesta: impide que el LLM conteste pedidos de programación ajenos al negocio
+_CODIGO_EN_RESPUESTA = re.compile(
+    r"^\s*(?:def\s+[a-z_]\w*\s*\(|class\s+[A-Za-z_]\w*\s*[:(]|import\s+[a-z_]\w*|from\s+[a-z_]\w*\s+import\s+"
+    r"|function\s+[a-zA-Z_]\w*\s*\(|const\s+[a-zA-Z_]\w*\s*=|SELECT\s+.+\s+FROM\s+)"
+    r"|\b(?:console\.log|print)\s*\(",
+    re.MULTILINE,
+)
 # El número de renglón es interno: «renglón 9», «renglones 1 y 2» o una viñeta «• 12:»
 NUMERO_DE_RENGLON = re.compile(
     r"\brengl[oó]n(?:es)?\s*(?:n[°º.]?\s*)?\d|^\s*[•*-]\s*\d{1,2}(?:\s*(?:y|,)\s*\d{1,2})*\s*:",
@@ -689,6 +696,16 @@ def _regla_formato(texto: str) -> Rechazo | None:
     return None
 
 
+def _regla_fuera_de_tema(texto: str) -> Rechazo | None:
+    """No contesta pedidos de programación ni código fuente (guardrails §3.2)."""
+    if _CODIGO_EN_RESPUESTA.search(texto):
+        return Rechazo(
+            "fuera_de_tema",
+            "No incluyas código fuente ni contestes pedidos de programación: atendé solo productos y pedidos de Norma",
+        )
+    return None
+
+
 def _regla_numero_de_renglon(texto: str) -> Rechazo | None:
     """El cliente no tiene los números de renglón en su hoja ni en su mensaje."""
     if NUMERO_DE_RENGLON.search(texto):
@@ -736,6 +753,7 @@ def validar_salida(
         _regla_medidas(message, propuesta, vigente, turno, options),
         _regla_promesas(normalizado, descuento_autorizado),
         _regla_formato(message),
+        _regla_fuera_de_tema(message),
         _regla_numero_de_renglon(message),
     )
     return [rechazo for rechazo in reglas if rechazo is not None]

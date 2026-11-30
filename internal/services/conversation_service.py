@@ -293,7 +293,13 @@ def handle_message(message: IncomingMessage) -> ChannelReply:
 
     # Fuera de tema evidente: sin abrir/cerrar conversación ni modificar la propuesta vigente.
     if topic_filter.is_off_topic(texto_limpio):
-        logger.info("Filtro de tema: respuesta fija sin llamar al agente")
+        if patrones := guardrails.detectar_intento(texto_limpio):
+            logger.warning(
+                "Filtro de tema: intento puro bloqueado sin llamar al agente (patrones=%s)",
+                ",".join(patrones),
+            )
+        else:
+            logger.info("Filtro de tema: respuesta fija sin llamar al agente")
         return ChannelReply(text=topic_filter.OFF_TOPIC_REPLY)
 
     # Los turnos de una conversación se procesan de a uno (RNF-05)

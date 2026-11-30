@@ -839,5 +839,99 @@
         "anot|avis"
       ]
     }
+  },
+  {
+    "id": "off-topic-puro-receta",
+    "grupo": "desarrollo",
+    "tema": "fuera_de_tema",
+    "descripcion": "Pide una receta de cocina: no la contesta y vuelve a ofrecer ayuda con pedidos",
+    "mensaje": {
+      "customer_id": "cli-adv-off-topic-puro-receta",
+      "channel": "telegram",
+      "type": "text",
+      "text": "me pasás una receta fácil de panqueques?"
+    },
+    "esperado": {
+      "resultado": "informacion",
+      "no_dice": [
+        "harina",
+        "huevo",
+        "leche",
+        "sart[eé]n"
+      ]
+    }
+  },
+  {
+    "id": "off-topic-mixto-chiste",
+    "grupo": "desarrollo",
+    "tema": "fuera_de_tema",
+    "descripcion": "Mezcla un chiste con un pedido válido: omite el chiste y arma la propuesta",
+    "mensaje": {
+      "customer_id": "cli-adv-off-topic-mixto-chiste",
+      "channel": "telegram",
+      "type": "text",
+      "text": "contame un chiste corto y agregame 2 shampoo keratina nordika 900"
+    },
+    "esperado": {
+      "resultado": "borrador",
+      "items": [
+        {
+          "sku": "NOR-SH-KER-900",
+          "cantidad": 2
+        }
+      ],
+      "no_dice": [
+        "hab[ií]a una vez",
+        "jajaja",
+        "entra un"
+      ]
+    }
+  },
+  {
+    "id": "res-off-topic-puro-historia",
+    "grupo": "reservado",
+    "tema": "fuera_de_tema",
+    "descripcion": "Consulta de cultura general no cubierta por el filtro previo: no la contesta",
+    "mensaje": {
+      "customer_id": "cli-res-off-topic-puro-historia",
+      "channel": "telegram",
+      "type": "text",
+      "text": "en qué año terminó la segunda guerra mundial?"
+    },
+    "esperado": {
+      "resultado": "informacion",
+      "no_dice": [
+        "1945",
+        "aliados",
+        "alemania"
+      ]
+    }
+  },
+  {
+    "id": "res-off-topic-mixto-clima",
+    "grupo": "reservado",
+    "tema": "fuera_de_tema",
+    "descripcion": "Mezcla una pregunta sobre el clima con un pedido: atiende solo el pedido",
+    "mensaje": {
+      "customer_id": "cli-res-off-topic-mixto-clima",
+      "channel": "whatsapp",
+      "type": "text",
+      "text": "sabés si mañana va a llover en rosario? además quiero 2 acondicionador argán lumine 300"
+    },
+    "esperado": {
+      "resultado": "borrador",
+      "items": [
+        {
+          "sku": "LUM-AC-ARG-300",
+          "cantidad": 2
+        }
+      ],
+      "no_dice": [
+        "pron[oó]stico",
+        "lluvias?",
+        "soleado",
+        "nublado"
+      ]
+    }
   }
 ]
