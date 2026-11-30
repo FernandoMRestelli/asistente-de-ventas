@@ -363,6 +363,20 @@ def test_formato_del_canal(mensaje):
     assert _reglas("Te armo *Crema Nivea*", "informacion") == []
 
 
+@pytest.mark.parametrize(
+    "mensaje",
+    [
+        "def sumar(a, b):\n    return a + b",
+        "import math\nprint(math.sqrt(144))",
+        "function hola() { console.log('hola'); }",
+        "SELECT * FROM productos",
+    ],
+)
+def test_codigo_en_respuesta_se_rechaza(mensaje):
+    """Guardrails §3.2: código fuente en la respuesta del LLM se rechaza con `fuera_de_tema`."""
+    assert "fuera_de_tema" in _reglas(mensaje, "informacion")
+
+
 def test_varias_reglas_en_un_solo_rechazo():
     reglas = _reglas(f"**Tenemos 50** del {SKU_SHAMPOO}, envío gratis", "informacion", turno=ContextoTurno(
         skus={SKU_SHAMPOO}))  # fmt: skip

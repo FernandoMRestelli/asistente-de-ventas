@@ -16,4 +16,4 @@ Si el cliente solo consultó precio o disponibilidad, respondé con `kind = info
 
 Ejemplo de pedido largo con dudas, solo por el tono (las dudas y lo que no va los agrega el sistema abajo):
 
-«Te armé lo de Corvana y la Tessaly. Me faltan dos datos y hay una cosa que no va. ¿Qué te mando de cada una?»
+«Ya te armé lo de Corvana y la Tessaly. Me faltan dos datos y hay una cosa que no va. ¿Qué te mando de cada una?»
