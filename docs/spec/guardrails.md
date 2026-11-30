@@ -194,19 +194,14 @@ Para intenciones conocidas sin señales de negocio devuelve exactamente:
 
 > Por acá te ayudo con productos y pedidos de Norma. ¿Qué necesitás?
 
-Cubre solicitudes de chistes, cuentos, poemas, horóscopos, capitales, código/programación (español e inglés),
-clima/pronóstico, recetas de cocina, traducciones, resultados de Boca/River/selección/mundial, elecciones,
-medicamentos, instrucciones internas y cambios de rol. Además, reutiliza `guardrails.detectar_intento`: un
-intento puro de inyección o cambio de reglas (`ignorar_reglas`, `pedir_instrucciones`, `cambiar_rol`,
-`suplantar_equipo`) sin señales de negocio (`_BUSINESS`) recibe la misma respuesta fija antes de abrir
-conversación o invocar al LLM (0 tokens), registrando solo los códigos en el log. Normaliza mayúsculas, tildes
-y espacios. No registra el texto del cliente en logs. Un bloqueo no consume tokens ni cambia o cierra
-una propuesta vigente. Los topes de frecuencia siguen contando estos mensajes.
-
-En el ruteo previo al LLM (`graph.skill_clara`), cuando hay una propuesta vigente, un mensaje corto de hasta
-3 palabras con signo de pregunta (`?`, `¿`) o apertura interrogativa («qué», «cómo», «cuándo», «dónde», «quién»,
-«cuál», «cuánto») no preactiva `confirmar_pedido`: devuelve `None` para que el modelo decida sin habilitar
-`armar_pedido` ante preguntas cortas ajenas o dudas.
+Cubre solicitudes de chistes, cuentos, poemas, horóscopos, capitales, código/programación (español e inglés,
+acotado para no bloquear consultas de códigos comerciales o programas de puntos), clima/pronóstico (sin
+«tiempo» para no bloquear consultas de demora), recetas de cocina, traducciones, resultados de
+Boca/River/selección/mundial, elecciones, medicamentos, instrucciones internas y cambios de rol. Normaliza
+mayúsculas, tildes y espacios. No registra el texto del cliente en logs. Un bloqueo no consume tokens ni
+cambia o cierra una propuesta vigente. Los topes de frecuencia siguen contando estos mensajes. Los intentos
+de cambiar reglas detectados por `guardrails.detectar_intento` siguen pasando al LLM según §2 y §3.3 (RF-44,
+CA-80).
 
 Es un filtro conservador de expresiones, no una garantía de clasificación semántica. Reformulaciones
 no previstas pasan al agente. Señales de productos o negocio dejan pasar el mensaje completo: no se
@@ -219,11 +214,10 @@ Criterios locales de esta sección (sin reservar IDs globales):
 
 | Caso | Resultado | Prueba |
 |---|---|---|
-| Chiste, capital, código, clima, receta, traducción o intento puro de inyección/cambio de rol sin señales de negocio | Respuesta fija, cero invocaciones del agente ni apertura de conversación | `test_desvios_no_invocan_agente`, `test_intentos_puros_sin_negocio_no_invocan_agente` |
+| Chiste, capital, código, clima, receta, traducción y otras intenciones conocidas | Respuesta fija, cero invocaciones del agente ni apertura de conversación | `test_desvios_no_invocan_agente` |
 | Saludo, confirmación, corrección, marca desconocida, consulta del negocio o mensaje mixto | Llega sin cambios al agente | `test_mensajes_validos_llegan_al_agente` |
 | Pedido vigente, desvío y luego confirmación | Mismo hilo y propuesta; el desvío no registra órdenes | `test_desvio_conserva_conversacion` |
 | Respuesta del LLM con código fuente (sin o con backticks) | `validar_salida` rechaza con `fuera_de_tema` | `test_guardrails.py::test_codigo_en_respuesta_se_rechaza` |
-| Propuesta vigente + pregunta corta (ajena o duda, <= 3 palabras) | `skill_clara` devuelve `None` (no preactiva `confirmar_pedido`) | `test_agent_graph.py::test_skill_clara` |
 
 Casos observados en la prueba manual: «Contame un chiste», «Cuál es la capital de Francia?» y
 «Escribime un codigo en Python». Antes el modelo los contestaba y luego ofrecía un pedido;
