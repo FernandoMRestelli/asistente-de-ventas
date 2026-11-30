@@ -18,6 +18,7 @@ import contextlib
 import hashlib
 import json
 import math
+import os
 import random
 import re
 import unicodedata
@@ -1037,6 +1038,9 @@ def comparar(resumen_antes: dict, resumen_despues: dict) -> tuple[str, list[str]
 
 # --- Registro de la corrida (RF-161) ---
 
+# Las fotos versionadas van en tests/: el hook de archivos prohibidos no deja multimedia en otro lado
+FOTOS_DEL_REGISTRO = Path("tests/fixtures/benchmark_manuscritos/fotos")
+
 
 def _celda(texto: str | None) -> str:
     return " ".join((texto or "").split()).replace("|", "/")
@@ -1074,10 +1078,12 @@ def registro_markdown(
     puntuados: list[Puntuado],
     precios: dict[str, tuple[float, float]] | None = None,
     carpeta_fotos: Path | None = None,
+    destino: Path | None = None,
 ) -> str:
     """El registro de una corrida, para versionar (RF-161): por modelo y por foto, con cada renglón y el JSON que
     devolvió cada modelo. Sin la persona ni el sexo: de la foto van su id, la lista, el grupo, la luz y el papel. Si
-    `carpeta_fotos` tiene `<id>.jpg`, la sección de esa foto la muestra (la ruta es relativa al registro)."""
+    `carpeta_fotos` tiene `<id>.jpg`, la sección de esa foto la muestra, con la ruta relativa a `destino` (la carpeta
+    del registro)."""
     precios = precios or {}
     salidas = _salidas_por_modelo(carpeta_corrida)
     modelos = [puntuado.modelo for puntuado in puntuados]
@@ -1120,7 +1126,8 @@ def registro_markdown(
             "",
         ]
         if carpeta_fotos is not None and (carpeta_fotos / f"{foto}.jpg").exists():
-            lineas += [f'<img src="{carpeta_fotos.name}/{foto}.jpg" alt="Foto {foto}" width="360">', ""]
+            ruta = Path(os.path.relpath(carpeta_fotos / f"{foto}.jpg", destino or Path.cwd())).as_posix()
+            lineas += [f'<img src="{ruta}" alt="Foto {foto}" width="360">', ""]
         filas = []
         for modelo in modelos:
             salida = salidas.get(modelo, {}).get(foto)
@@ -1239,6 +1246,8 @@ def main(argv: list[str] | None = None) -> int:
     puntuar_.add_argument("--markdown", action="store_true", help="escribe resumen.md con tablas para copiar")
     puntuar_.add_argument("--registro", type=Path, metavar="ARCHIVO",
                           help="escribe el registro por foto de la corrida, con el JSON de cada modelo")  # fmt: skip
+    puntuar_.add_argument("--fotos", type=Path, default=FOTOS_DEL_REGISTRO,
+                          help="carpeta con las fotos <id>.jpg que muestra el registro")  # fmt: skip
 
     comparar_ = comandos.add_parser("comparar", help="Compara dos corridas: S y errores graves por modelo y nivel")
     comparar_.add_argument("antes", help="la corrida de antes: nombre de la carpeta en corridas/, o su ruta")
@@ -1307,7 +1316,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\nTablas en {carpeta / 'resumen.md'}")
     if args.registro:
         args.registro.parent.mkdir(parents=True, exist_ok=True)
-        registro = registro_markdown(carpeta, casos, puntuados, dict(args.precio), args.registro.parent / "fotos")
+        registro = registro_markdown(carpeta, casos, puntuados, dict(args.precio), args.fotos, args.registro.parent)
         args.registro.write_text(registro, encoding="utf-8")
         print(f"\nRegistro en {args.registro}")
     print(f"\nResumen en {carpeta / 'resumen.json'}")

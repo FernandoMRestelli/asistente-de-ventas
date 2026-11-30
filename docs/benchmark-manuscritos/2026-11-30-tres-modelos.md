@@ -14,7 +14,7 @@ Huella del prompt: 268e151f. Modelos: `huggingface:Qwen/Qwen3-VL-2B-Instruct`, `
 
 Lista L13, grupo desarrollo, luz natural, papel hoja lisa, 15 renglones esperados.
 
-<img src="fotos/p01-A.jpg" alt="Foto p01-A" width="360">
+<img src="../../tests/fixtures/benchmark_manuscritos/fotos/p01-A.jpg" alt="Foto p01-A" width="360">
 
 | Modelo | S (a) | S (b) | Omitidos | Errores graves | Sobrantes | Dudas | Segundos | Tokens entrada / salida | USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -691,7 +691,7 @@ Lo que leyó cada modelo, en el nivel (b):
 
 Lista L01, grupo desarrollo, luz natural, papel cuaderno rayado, 11 renglones esperados.
 
-<img src="fotos/p02-A.jpg" alt="Foto p02-A" width="360">
+<img src="../../tests/fixtures/benchmark_manuscritos/fotos/p02-A.jpg" alt="Foto p02-A" width="360">
 
 | Modelo | S (a) | S (b) | Omitidos | Errores graves | Sobrantes | Dudas | Segundos | Tokens entrada / salida | USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1252,7 +1252,7 @@ Lo que leyó cada modelo, en el nivel (b):
 
 Lista L03, grupo desarrollo, luz artificial, papel cuaderno rayado, 15 renglones esperados.
 
-<img src="fotos/p06-A.jpg" alt="Foto p06-A" width="360">
+<img src="../../tests/fixtures/benchmark_manuscritos/fotos/p06-A.jpg" alt="Foto p06-A" width="360">
 
 | Modelo | S (a) | S (b) | Omitidos | Errores graves | Sobrantes | Dudas | Segundos | Tokens entrada / salida | USD |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

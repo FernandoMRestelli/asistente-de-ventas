@@ -45,14 +45,14 @@ la tabla de renglones (lo esperado al lado de lo que leyó cada modelo) y el JSO
 
 | Foto | Terra | Luna | Qwen3-VL 2B | Qwen3.5 4B | Qwen3.5 9B (4 bits) | Detalle |
 |---|---|---|---|---|---|---|
-| <img src="fotos/p01-A.jpg" alt="Foto p01-A" width="140"> | 0,99 | 0,97 | 0,81 | inv | 0,92 | [p01-A](2026-11-30-desarrollo-8.md#p01-a) |
-| <img src="fotos/p02-A.jpg" alt="Foto p02-A" width="140"> | 0,95 | 0,84 | 0,63 | 0,48 | 0,56 | [p02-A](2026-11-30-desarrollo-8.md#p02-a) |
-| <img src="fotos/p02-B.jpg" alt="Foto p02-B" width="140"> | 0,97 | 0,87 | 0,49 | 0,64 | inv | [p02-B](2026-11-30-desarrollo-8.md#p02-b) |
-| <img src="fotos/p06-A.jpg" alt="Foto p06-A" width="140"> | 0,87 | 0,51 | 0,26 | 0,44 | 0,40 | [p06-A](2026-11-30-desarrollo-8.md#p06-a) |
-| <img src="fotos/p07-A.jpg" alt="Foto p07-A" width="140"> | 0,97 | 0,55 | 0,34 | inv | 0,54 | [p07-A](2026-11-30-desarrollo-8.md#p07-a) |
-| <img src="fotos/p07-B.jpg" alt="Foto p07-B" width="140"> | 0,96 | 0,81 | 0,54 | 0,59 | 0,53 | [p07-B](2026-11-30-desarrollo-8.md#p07-b) |
-| <img src="fotos/p08-A.jpg" alt="Foto p08-A" width="140"> | 0,97 | 0,97 | 0,82 | 0,92 | inv | [p08-A](2026-11-30-desarrollo-8.md#p08-a) |
-| <img src="fotos/p14-A.jpg" alt="Foto p14-A" width="140"> | 0,97 | 0,95 | 0,63 | 0,71 | 0,73 | [p14-A](2026-11-30-desarrollo-8.md#p14-a) |
+| <img src="../../tests/fixtures/benchmark_manuscritos/fotos/p01-A.jpg" alt="Foto p01-A" width="140"> | 0,99 | 0,97 | 0,81 | inv | 0,92 | [p01-A](2026-11-30-desarrollo-8.md#p01-a) |
+| <img src="../../tests/fixtures/benchmark_manuscritos/fotos/p02-A.jpg" alt="Foto p02-A" width="140"> | 0,95 | 0,84 | 0,63 | 0,48 | 0,56 | [p02-A](2026-11-30-desarrollo-8.md#p02-a) |
+| <img src="../../tests/fixtures/benchmark_manuscritos/fotos/p02-B.jpg" alt="Foto p02-B" width="140"> | 0,97 | 0,87 | 0,49 | 0,64 | inv | [p02-B](2026-11-30-desarrollo-8.md#p02-b) |
+| <img src="../../tests/fixtures/benchmark_manuscritos/fotos/p06-A.jpg" alt="Foto p06-A" width="140"> | 0,87 | 0,51 | 0,26 | 0,44 | 0,40 | [p06-A](2026-11-30-desarrollo-8.md#p06-a) |
+| <img src="../../tests/fixtures/benchmark_manuscritos/fotos/p07-A.jpg" alt="Foto p07-A" width="140"> | 0,97 | 0,55 | 0,34 | inv | 0,54 | [p07-A](2026-11-30-desarrollo-8.md#p07-a) |
+| <img src="../../tests/fixtures/benchmark_manuscritos/fotos/p07-B.jpg" alt="Foto p07-B" width="140"> | 0,96 | 0,81 | 0,54 | 0,59 | 0,53 | [p07-B](2026-11-30-desarrollo-8.md#p07-b) |
+| <img src="../../tests/fixtures/benchmark_manuscritos/fotos/p08-A.jpg" alt="Foto p08-A" width="140"> | 0,97 | 0,97 | 0,82 | 0,92 | inv | [p08-A](2026-11-30-desarrollo-8.md#p08-a) |
+| <img src="../../tests/fixtures/benchmark_manuscritos/fotos/p14-A.jpg" alt="Foto p14-A" width="140"> | 0,97 | 0,95 | 0,63 | 0,71 | 0,73 | [p14-A](2026-11-30-desarrollo-8.md#p14-a) |
 
 ## Lo que mostró
 
@@ -108,8 +108,9 @@ python -m internal.evaluar_manuscritos puntuar <corrida> --precio <proveedor:mod
   --registro docs/benchmark-manuscritos/<corrida>.md
 ```
 
-y muestran la foto de cada hoja si está en `docs/benchmark-manuscritos/fotos/<id>.jpg`. Las fotos de esa carpeta son
-las 8 de desarrollo, achicadas a 1200 px y sin metadatos; las originales y las del reservado no se versionan.
+y muestran la foto de cada hoja si está en `tests/fixtures/benchmark_manuscritos/fotos/<id>.jpg` (el hook de archivos
+prohibidos solo deja versionar imágenes dentro de `tests/`). Las fotos de esa carpeta son las 8 de desarrollo,
+achicadas a 1200 px y sin metadatos; las originales y las del reservado no se versionan.
 
 | Corrida | Fotos | Modelos |
 |---|---|---|
