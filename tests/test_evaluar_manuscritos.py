@@ -717,6 +717,38 @@ def test_resumen_markdown(carpeta):
         assert dato not in texto
 
 
+def test_registro_de_la_corrida(carpeta):
+    """CA-273: el registro tiene la tabla por modelo, cada foto con sus renglones, tokens, USD y el JSON de cada
+    modelo, sin la persona ni el sexo."""
+    casos = _casos(carpeta, ["p01-A", "p02-A"])
+    (carpeta / "casos.json").write_text(json.dumps(casos), encoding="utf-8")
+    corrida = carpeta / "corridas" / "prueba"
+    em.correr(casos, carpeta, corrida, [("openai", "dos")], leer=Lector(), max_llamadas=5)
+    sobrante = RenglonLeido(texto="3 tinte rojo", cantidad=3, producto="tinte rojo")
+    parcial = Lector(resultado=_imagen(LEIDOS_REALES[0], sobrante))
+    em.correr(casos, carpeta, corrida, [("openrouter", "tres")], leer=parcial, max_llamadas=5, solo="p01-A")
+    parcial.devolver_invalido = True
+    em.correr(casos, carpeta, corrida, [("openrouter", "tres")], leer=parcial, max_llamadas=5, solo="p02-A")
+
+    registro = carpeta / "docs" / "prueba.md"
+    argumentos = ["puntuar", str(corrida), "--casos", str(carpeta / "casos.json"), "--registro", str(registro)]
+    assert em.main([*argumentos, "--precio", "openai:dos=1,5"]) == 0
+    texto = registro.read_text(encoding="utf-8")
+
+    assert "## Por modelo" in texto and "| openai:dos | desarrollo | 2 |" in texto
+    p01 = texto.split("## p01-A")[1].split("## p02-A")[0]
+    assert "Lista L01, grupo desarrollo, luz natural, papel hoja lisa, 3 renglones esperados." in p01
+    assert "| 1000 / 200 | 0.0020 |" in p01 and "| 1000 / 200 | ? |" in p01  # (1000·1 + 200·5) / 1e6
+    assert "| 1 | keratina nordika 900 | bien: 2 sh keratina Nordika x900 | bien: 2 sh keratina Nordika x900 |" in p01
+    assert "| 3 | belkor matizador 900 | bien: 4 Belkor sh matizador 900 | omitido |" in p01
+    assert "|  | **sobra** | - | 3 tinte rojo |" in p01
+    assert "<summary>JSON de <code>openai:dos</code></summary>" in p01 and '"legible": true' in p01
+    p02 = texto.split("## p02-A")[1]
+    assert "JSON inválido" in p02 and "no es JSON" in p02
+    for dato in ("prefiero no responder", "persona", "sexo"):
+        assert dato not in texto
+
+
 def test_comparar_corridas(carpeta):
     """CA-256: comparar dos corridas da la diferencia de S por modelo y nivel, y avisa si las fotos no coinciden o
     si falta un modelo."""

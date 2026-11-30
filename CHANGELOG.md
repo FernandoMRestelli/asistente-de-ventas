@@ -10,6 +10,7 @@ Cómo mantenerlo: ver [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ### Agregado
 
+- `python -m internal.evaluar_manuscritos puntuar <corrida> --registro <archivo.md>` escribe el registro por foto de una corrida para versionar: cada renglón esperado con lo que leyó cada modelo, los errores, los tokens, los USD y el JSON de cada modelo, sin la persona ni el sexo (RF-161, CA-273). Los registros van en `docs/benchmark-manuscritos/`.
 - Proveedor de visión `mlx` para leer fotos con un modelo cuantizado en una Mac con Apple Silicon, por defecto `mlx-community/Qwen3.5-9B-4bit` (RF-160, CA-271, CA-272), y el modelo local ya no razona antes del JSON, para poder usar Qwen3.5 (RF-159, CA-270). `mlx-vlm` se suma a `requirements-vision-local.txt`, solo para Mac. No cambia nada en producción salvo que se elija `LLM_VISION_PROVIDER=mlx`.
 - Primera comparación de los tres modelos de visión del benchmark de pedidos escritos a mano (`gpt-6.1-terra`, `gpt-6-luna` y Qwen3-VL 2B local) sobre las 3 fotos de desarrollo, en la §11 de `docs/benchmark-pedidos-manuscritos.md`. Terra lee mejor las 3 hojas (S 0,88 contra 0,70 de Luna) y cuesta unos USD 0,01 por foto. No cambia nada en producción.
 - Diseño de un benchmark de pedidos escritos a mano en `docs/benchmark-pedidos-manuscritos.md`. Las listas ficticias, sorteadas de antemano, las copian personas reales y las fotos se juntan con un Google Form; el puntaje por renglón pondera el producto, la cantidad y las dudas, para comparar `gpt-6-luna`, GPT Terra y un modelo local.
