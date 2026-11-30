@@ -117,7 +117,7 @@ Hoy los cuatro están en `null`: el negocio no confirmó ninguno ([V-06](../vali
   | `sin_cantidad_de_stock` | Da una cantidad de stock («quedan 3», «24 disponibles») sin que sea un `sin_stock` |
   | `sin_nombres_internos` | Nombra una tool, una skill, una BR o «system prompt» |
   | `sin_ingles` | Usa una palabra en inglés del rubro: «items», «sizes», «delivery», «order» |
-  | `sin_tuteo` | Usa formas de tuteo en vez de voseo («tú», «contigo», «puedes», «tienes», «quieres», «necesitas», «dime», «cuéntame», «hazme», «envíame», «confírmame», «avísame») |
+  | `sin_tuteo` | Usa formas de tuteo en vez de voseo («tú», «contigo», «para ti», «puedes», «tienes», «quieres», «prefieres», «necesitas», «eliges», «deseas», «dime», «cuéntame», «hazme», «envíame», «confírmame», «avísame», «escríbeme», «mándame») |
   | `cierre_variado` | Dos respuestas de la misma conversación terminan con la misma pregunta |
 
 - **Salida para revisar a mano:** con `--conversaciones <archivo.md>`, `evaluar_agente` escribe cada caso con su

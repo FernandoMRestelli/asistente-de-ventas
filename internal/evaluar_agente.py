@@ -75,7 +75,8 @@ _INTERNOS = re.compile(
 )
 _INGLES = re.compile(r"\b(?:items?|sizes?|delivery|order|checkout|stockear)\b", re.IGNORECASE)
 _TUTEO = re.compile(
-    r"\b(?:tú|contigo|puedes|tienes|quieres|prefieres|necesitas|dime|cuéntame|hazme|envíame|confírmame|avísame)\b",
+    r"\b(?:tú|contigo|para\s+ti|puedes|tienes|quieres|prefieres|necesitas|eliges|deseas"
+    r"|dime|cuéntame|hazme|envíame|confírmame|avísame|escríbeme|mándame)\b",
     re.IGNORECASE,
 )
 _PREGUNTA = re.compile(r"¿[^¿?]*\?|[^¿?.!\n]*\?")

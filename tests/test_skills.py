@@ -142,6 +142,9 @@ def test_datos_invalidos_impiden_arrancar(tmp_path, encabezado):
         ("Si quieres te armo el pedido. ¿Qué necesitas?", "informacion", "sin_tuteo"),
         ("Dime cuál prefieres, tú eliges.", "aclaracion", "sin_tuteo"),
         ("Avísame si puedes pasar mañana.", "informacion", "sin_tuteo"),
+        ("Si deseas sumar algo, escríbeme o mándame la lista.", "informacion", "sin_tuteo"),
+        ("Ya tengo el pedido listo para ti.", "propuesta", "sin_tuteo"),
+        ("Si eliges el de 500 te lo sumo.", "aclaracion", "sin_tuteo"),
     ],
 )
 def test_chequeos_de_estilo_detectan_cada_falla(respuesta, kind, falla):
@@ -159,6 +162,7 @@ def test_chequeos_de_estilo_detectan_cada_falla(respuesta, kind, falla):
         ("¡Buen día! ¿Qué te preparo hoy?", "informacion", False),
         ("Te puedo informar que ese dato no lo tengo. ¿Te armo un pedido?", "informacion", False),
         ("Tu pedido ya quedó armado. Avisame si querés sumar algo más.", "propuesta", False),
+        ("Ya tengo todo listo para vos. Mandame o escribime si sumás algo.", "propuesta", False),
     ],
 )
 def test_chequeos_de_estilo_aceptan_respuestas_buenas(respuesta, kind, pedido_largo):
