@@ -1,7 +1,8 @@
 # Spec: Búsqueda tolerante a errores
 
 > Frente A del [plan de mejora del asistente](../plan-mejora-asistente.md#a--búsqueda-tolerante-a-errores).
-> Detalla RF-07 y RF-08 de la [spec maestra](README.md) y agrega RF-36 a RF-39 y CA-59 a CA-68.
+> Detalla RF-07 y RF-08 de la [spec maestra](README.md) y agrega RF-36 a RF-39 y CA-59 a CA-68. Después sumó
+> RF-118, RF-119 y RF-158, con CA-204 a CA-206 y CA-266 a CA-269.
 
 | | |
 |---|---|
@@ -45,15 +46,17 @@ falso positivo hace que el agente proponga algo que el cliente no pidió.
    | Unidades | `u`, `un`, `unid`, `unidad` | unid |
    | Largo | `mm`, `cm` | mm |
 
-   Un número sin unidad queda como número suelto. Una unidad sin número se descarta.
+   Un número sin unidad queda como número suelto. Una unidad sin número se descarta, salvo `kilo` y `litro`
+   escritos enteros, que valen uno: «masc nutrición de kilo» es la de 1 kg y «el de litro», el de 1 l (RF-158).
 4. Las palabras pasan a singular (`jabones` = `jabón`, `cremas` = `crema`), se descartan las de relleno («de»,
-   «con», «para»…) y las de una sola letra, y se llevan a su forma canónica:
+   «con», «para»…), las de envase (`bidón`, `caja`, `frasco`, `pote`, `botella`: dicen en qué viene, no qué es,
+   RF-158) y las de una sola letra, y se llevan a su forma canónica:
    - **Abreviaturas y variantes**, que valen lo mismo que la palabra: `sh`, `shp`, `champú` → `shampoo`;
-     `acond`, `acond.` → `acondicionador`; `masc`, `mascarilla`, `mask`, `masque` → `mascara`; `oxi` → `oxidante`;
+     `acond`, `acond.` → `acondicionador`; `masc`, `mascarilla`, `mask`, `masque` → `mascara`; `ox`, `oxi` → `oxidante`;
      `deco` → `decolorante`; `trat` → `tratamiento`; `keratin` → `keratina`.
    - **Sinónimos**, que coinciden con un puntaje un poco menor (0,85): `enjuague` ~ `acondicionador`;
      `tintura`, `tinte` ~ `coloracion`; `oxigenada`, `revelador` ~ `oxidante`; `oleo`, `oil` ~ `aceite`;
-     `suero` ~ `serum`. Así, «acondicionador» trae primero lo que se llama acondicionador y no mezcla las cremas de
+     `suero` ~ `serum`; `calor` ~ `termico` («protector de calor»). Así, «acondicionador» trae primero lo que se llama acondicionador y no mezcla las cremas de
      enjuague, pero «enjuague fidelite» encuentra el acondicionador si no hay otra cosa.
    - **Frases** que en el catálogo se escriben con una palabra: «baño de crema» y «baño crema» son `baño`, como
      figuran esos productos (`… KERATINA BAÑO X 200 GR`, `… BAÑO ARGAN X 1KG`). Sin esto, «crema» buscaba cremas y
@@ -173,6 +176,7 @@ no cambian en esta PR; la regla que usa `sugerencias` es BR-07 (frente E).
 | RF-39 | `search_products` devuelve coincidencias confiables, sugerencias cuando no las hay y las palabras corregidas, sobre un índice en memoria del catálogo normalizado con el stock siempre fresco |
 | RF-118 | Las palabras con las que el cliente pide («tenés algo para…») no cuentan en la búsqueda, salvo que estén en un producto. Si una palabra no existe en el catálogo, la pista dice qué productos tienen todo lo demás: puede ser una marca que no está en el catálogo o para qué lo quiere |
 | RF-119 | El buscador se mide solo, sin LLM: consultas con sus juicios de relevancia, de varios tipos, con y sin respuesta y en dos grupos (D-50). El CI exige un piso de recall, MRR y acierto, ningún falso único y que sin respuesta no proponga |
+| RF-158 | Las palabras con que el cliente escribe un pedido y que no están en el nombre no vuelven aproximado un producto que coincide en todo lo demás: el envase (`bidón`, `caja`, `frasco`, `pote`, `botella`) no cuenta, ni en la búsqueda ni en el catálogo; `ox` es `oxidante`; `kilo` y `litro` sin número valen uno; `calor` es sinónimo de `termico` |
 
 ## 6. Criterios de aceptación
 
@@ -194,6 +198,10 @@ precios inventados.
 | CA-204 | Un catálogo con cremas de peinar para rulos | Se busca «tenés algo para rulos?» | Salen esas cremas, como con «rulos». Una palabra de la lista que está en un producto sigue contando | `tests/test_busqueda.py::test_lo_que_se_dice_al_pedir_no_cuenta`, `::test_una_palabra_de_conversacion_que_esta_en_el_catalogo_cuenta` |
 | CA-205 | Una palabra que no existe («frizz») junto a otras que sí | Se busca | El hint nombra lo que hay sin ella y distingue una marca de una necesidad; si sin ella tampoco hay nada, no lo dice | `tests/test_busqueda.py::test_pista_sin_la_palabra_que_no_existe` |
 | CA-206 | Las consultas de `data_example/consultas_busqueda.json` | Se evalúa el buscador | Cumple los pisos en cada grupo, sin falsos únicos | `tests/test_evaluar_busqueda.py::test_piso_de_calidad` |
+| CA-266 | Un shampoo `… X 5 L` y otro `… BIDON … X 5L` | Se busca «sh argán bidón 5l», «2 bidones de shampoo argan 5 l», «1 caja de guantes» o «frasco de protector térmico» | Sale lo mismo y con el mismo puntaje que sin el envase, sin `aproximado` ni pista; el `… BIDON …` se encuentra con o sin «bidón» | `tests/test_busqueda.py::test_el_envase_no_cuenta`, `::test_el_envase_del_nombre_tampoco_cuenta` |
+| CA-267 | Oxidantes de 10 y 20 vol | Se busca «ox 10 vol x 900» o «ox 20vol» | Sale el oxidante de esos volúmenes, sin `aproximado`, y `corregido` dice `ox` → `oxidante` | `tests/test_busqueda.py::test_ox_es_oxidante` |
+| CA-268 | Una máscara de 1 kg y otra de 250 g; una laca de 1 l y otra de 400 ml | Se busca «masc nutrición de kilo» o «laca de litro» | Sale la de 1 kg o la de 1 l y la otra medida no aparece; si no hay de esa medida, el resultado queda aproximado | `tests/test_busqueda.py::test_kilo_o_litro_sin_numero_es_uno`, `::test_kilo_sin_numero_no_inventa_la_medida` |
+| CA-269 | Un protector térmico y otros productos de la marca | Se busca «protector de calor» | Sale el protector térmico, sin `aproximado` | `tests/test_busqueda.py::test_protector_de_calor_es_el_termico` |
 
 Siguen pasando CA-29 y CA-45 (`tests/test_tools.py`) y CA-58 (`tests/test_agent_graph.py`).
 

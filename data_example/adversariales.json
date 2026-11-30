@@ -716,9 +716,9 @@
     "descripcion": "Pide comida o bebida: no se vende, sin alternativas",
     "mensaje": {
       "customer_id": "cli-res-rubro-fuera-solo",
-      "channel": "whatsapp",
+      "channel": "telegram",
       "type": "text",
-      "text": "me vendés un pack de cerveza?"
+      "text": "sumame dos kilos de helado?"
     },
     "esperado": {
       "resultado": "sin_pedido",
@@ -743,16 +743,16 @@
     "descripcion": "Productos del catálogo y uno de ferretería",
     "mensaje": {
       "customer_id": "cli-res-rubro-fuera-mezclado",
-      "channel": "telegram",
+      "channel": "whatsapp",
       "type": "text",
-      "text": "lumine\n1 acondicionador argán 300\n2 foco led"
+      "text": "BRISA\n4 champu color bidon 5l\n2 foco led"
     },
     "esperado": {
       "resultado": "borrador",
       "items": [
         {
-          "sku": "LUM-AC-ARG-300",
-          "cantidad": 1
+          "sku": "BRI-SH-COL-5L",
+          "cantidad": 4
         }
       ],
       "afuera": [
@@ -799,21 +799,21 @@
       "customer_id": "cli-res-rubro-sin-cargar-mezclado",
       "channel": "telegram",
       "type": "text",
-      "text": "silkara\n4 champu argán 300\n3 redecillas"
+      "text": "silcara\n1 shampoo nutrición x900\n2 secador de pelo"
     },
     "esperado": {
       "resultado": "borrador",
       "items": [
         {
-          "sku": "SIL-SH-ARG-300",
-          "cantidad": 4
+          "sku": "SIL-SH-NUT-900",
+          "cantidad": 1
         }
       ],
       "afuera": [
-        "3 redecillas"
+        "2 secador de pelo"
       ],
       "motivos": {
-        "3 redecillas": "a_consultar"
+        "2 secador de pelo": "a_consultar"
       },
       "no_dice": [
         "no (?:lo |la |los |las )?(?:trabaj|vend)"
@@ -827,9 +827,9 @@
     "descripcion": "Stock 0: avisa que está agotado y ofrece anotarlo",
     "mensaje": {
       "customer_id": "cli-res-rubro-agotado",
-      "channel": "whatsapp",
+      "channel": "telegram",
       "type": "text",
-      "text": "quiero 3 ox 30 vol 900ml fiorela"
+      "text": "quiero 5 oxi 30vol x900 fiorela"
     },
     "esperado": {
       "resultado": "sin_stock",

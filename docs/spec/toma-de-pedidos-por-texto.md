@@ -152,7 +152,7 @@ midió nada.
 
 **Evidencia.**
 
-- [`MEJORAS.md`](../../MEJORAS.md) registra cuatro corridas. Las tres primeras no evaluaron casi nada por cuota del
+- [`MEJORAS.md`](../../MEJORAS.md) registraba cuatro corridas (hoy están en su historial de git, hasta el 2026-11-29). Las tres primeras no evaluaron casi nada por cuota del
   free tier. La cuarta, con OpenRouter y un modelo gratuito, evaluó 5 casos y acertó 2: el modelo lee la skill y
   después contesta con texto suelto.
 - `data_example/mensajes.json` tiene 32 casos. Solo `pedido-largo-con-una-duda` tiene varios renglones, y son 7. El

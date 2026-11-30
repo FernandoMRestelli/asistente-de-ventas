@@ -17,7 +17,7 @@ from pathlib import Path
 
 from tests.datos_sinteticos import STOCK_MAYORISTA, catalogo_mayorista
 
-SEMILLA_RESERVADOS = 20261125
+SEMILLA_RESERVADOS = 20261129
 DATOS = Path(__file__).resolve().parent.parent / "data_example"
 ARCHIVOS = {
     "mensajes": DATOS / "mensajes.json",

@@ -34,6 +34,10 @@ CONVERSACION = frozenset(
     "mandame manda mande dame pasame porfa hola buena buen dia tarde cuanto sale salen cuesta cuestan precio "
     "vende vendes venden trabaja trabajan que cual sirva sirve me te pelo cabello".split()
 )
+# En qué viene, no qué es: «sh argán bidón 5l» es el shampoo de 5 L, se llame «… BIDON … X 5L» o «… X 5 L». Se
+# descartan como las de relleno, en la búsqueda y en el catálogo (RF-158). La unidad de «2 cajas» la separa la
+# interpretación del pedido, no la búsqueda
+ENVASES = frozenset("bidon caja frasco pote botella".split())
 
 # Abreviaturas y variantes: valen lo mismo que la palabra canónica (claves y valores ya normalizados)
 ABREVIATURAS = {
@@ -51,6 +55,7 @@ ABREVIATURAS = {
     "mascarilla": "mascara",
     "mask": "mascara",
     "masque": "mascara",
+    "ox": "oxidante",
     "oxi": "oxidante",
     "oxid": "oxidante",
     "deco": "decolorante",
@@ -67,6 +72,7 @@ _GRUPOS = {
     "oxidante": ("oxidante", "oxigenada", "revelador"),
     "aceite": ("aceite", "oleo", "oil"),
     "serum": ("serum", "suero"),
+    "termico": ("termico", "calor"),  # «protector de calor» es el protector térmico
 }
 SINONIMOS = {palabra: grupo for grupo, palabras in _GRUPOS.items() for palabra in palabras}
 
@@ -85,6 +91,8 @@ UNIDADES: dict[str, tuple[str, float]] = {
     "cm": ("mm", 10),
 }
 _PESO_Y_VOLUMEN = {"ml", "g"}
+# Escritas sin número son una: «masc de kilo» es la de 1 kg, «el de litro», el de 1 l (RF-158)
+UNIDADES_SIN_NUMERO = frozenset(("kilo", "kilos", "litro", "litros"))
 
 Tipo = Literal["exacta", "canonica", "sinonimo", "aproximada", "tono"]
 
@@ -165,12 +173,15 @@ def normalizar(texto: str) -> Texto:
                 i += 2
                 continue
             numeros.append(Numero(token, valor, None, valor, "." in token and len(token.partition(".")[2]) < 3))
+        elif token in UNIDADES_SIN_NUMERO:
+            dimension, factor = UNIDADES[token]
+            numeros.append(Numero(token, 1, dimension, factor, False))
         elif token == "x" or token in UNIDADES or len(token) == 1:
             pass  # la «x» de «por», una unidad sin número o una letra suelta no dicen nada
         else:
             palabras.append(_palabra(token))
         i += 1
-    sin_relleno = [p for p in palabras if p.canon not in STOPWORDS]
+    sin_relleno = [p for p in palabras if p.canon not in STOPWORDS and p.canon not in ENVASES]
     return Texto(tuple(sin_relleno or palabras), tuple(numeros))
 
 

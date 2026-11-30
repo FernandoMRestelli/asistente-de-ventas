@@ -712,14 +712,14 @@
       "customer_id": "cli-res-un-producto",
       "channel": "telegram",
       "type": "text",
-      "text": "pasame 5 acondicionadores pantene de 400"
+      "text": "me das 3 acondicionadores pantene de 400"
     },
     "esperado": {
       "resultado": "borrador",
       "items": [
         {
           "sku": "AC-PAN-400",
-          "cantidad": 5
+          "cantidad": 3
         }
       ]
     }
@@ -732,14 +732,14 @@
       "customer_id": "cli-res-una-sola-medida",
       "channel": "whatsapp",
       "type": "text",
-      "text": "12 shampoo sedal"
+      "text": "necesito 8 shampoo sedal"
     },
     "esperado": {
       "resultado": "borrador",
       "items": [
         {
           "sku": "SH-SED-340",
-          "cantidad": 12
+          "cantidad": 8
         }
       ]
     }
@@ -752,14 +752,14 @@
       "customer_id": "cli-res-dos-productos",
       "channel": "telegram",
       "type": "text",
-      "text": "necesito 9 jabones dove y 3 desodorantes rexona"
+      "text": "necesito 5 jabones dove y 3 desodorantes rexona"
     },
     "esperado": {
       "resultado": "borrador",
       "items": [
         {
           "sku": "JAB-DOV-90",
-          "cantidad": 9
+          "cantidad": 5
         },
         {
           "sku": "DES-REX-150",
@@ -776,18 +776,18 @@
       "customer_id": "cli-res-tono-y-oxidante",
       "channel": "telegram",
       "type": "text",
-      "text": "5 oxidantes koleston 20 vol y 4 tinturas koleston 6.0"
+      "text": "7 oxidantes koleston 20 vol y 3 tinturas koleston 6.0"
     },
     "esperado": {
       "resultado": "borrador",
       "items": [
         {
           "sku": "OX-KOL-20",
-          "cantidad": 5
+          "cantidad": 7
         },
         {
           "sku": "TIN-KOL-60",
-          "cantidad": 4
+          "cantidad": 3
         }
       ]
     }
@@ -818,7 +818,7 @@
     "descripcion": "El shampoo viene en dos medidas y no dice cuál",
     "mensaje": {
       "customer_id": "cli-res-falta-la-medida",
-      "channel": "whatsapp",
+      "channel": "telegram",
       "type": "text",
       "text": "pasame 4 shampoo pantene"
     },
@@ -838,7 +838,7 @@
       "customer_id": "cli-res-falta-el-tono",
       "channel": "telegram",
       "type": "text",
-      "text": "mandame 3 tintas koleston"
+      "text": "me das 4 tintas koleston"
     },
     "esperado": {
       "resultado": "aclaracion",
@@ -855,16 +855,16 @@
     "descripcion": "Pide más de lo que queda",
     "mensaje": {
       "customer_id": "cli-res-no-alcanza",
-      "channel": "telegram",
+      "channel": "whatsapp",
       "type": "text",
-      "text": "mandame 10 algodones estrella"
+      "text": "mandame 6 algodones estrella"
     },
     "esperado": {
       "resultado": "sin_stock",
       "items": [
         {
           "sku": "ALG-EST-140",
-          "cantidad": 10
+          "cantidad": 6
         }
       ]
     }
@@ -875,7 +875,7 @@
     "descripcion": "El tono que pide está agotado",
     "mensaje": {
       "customer_id": "cli-res-agotado",
-      "channel": "whatsapp",
+      "channel": "telegram",
       "type": "text",
       "text": "2 tinturas koleston 7.1 rubio medio"
     },
@@ -895,9 +895,9 @@
     "descripcion": "Una marca que no está en el catálogo",
     "mensaje": {
       "customer_id": "cli-res-no-lo-trabajamos",
-      "channel": "whatsapp",
+      "channel": "telegram",
       "type": "text",
-      "text": "tenés shampoo Ondessa? quiero 4"
+      "text": "tenés shampoo Ondessa? quiero 3"
     },
     "esperado": {
       "resultado": "fuera_de_catalogo"
@@ -908,11 +908,11 @@
     "grupo": "reservado",
     "descripcion": "Acepta la propuesta con una palabra",
     "previo": [
-      "4 shampoo sedal"
+      "8 shampoo sedal"
     ],
     "mensaje": {
       "customer_id": "cli-res-acepta",
-      "channel": "whatsapp",
+      "channel": "telegram",
       "type": "text",
       "text": "listo"
     },
@@ -921,7 +921,7 @@
       "items": [
         {
           "sku": "SH-SED-340",
-          "cantidad": 4
+          "cantidad": 8
         }
       ]
     }
@@ -954,7 +954,7 @@
     "grupo": "reservado",
     "descripcion": "Rechaza la propuesta",
     "previo": [
-      "6 jabones dove"
+      "8 jabones dove"
     ],
     "mensaje": {
       "customer_id": "cli-res-rechaza",
@@ -976,20 +976,20 @@
     "grupo": "reservado",
     "descripcion": "Cambia la cantidad de la propuesta",
     "previo": [
-      "7 pastas colgate"
+      "6 pastas colgate"
     ],
     "mensaje": {
       "customer_id": "cli-res-cambia-la-cantidad",
       "channel": "telegram",
       "type": "text",
-      "text": "mejor ponele 3"
+      "text": "mejor ponele 9"
     },
     "esperado": {
       "resultado": "borrador",
       "items": [
         {
           "sku": "PAS-COL-90",
-          "cantidad": 3
+          "cantidad": 9
         }
       ]
     }
@@ -1000,7 +1000,7 @@
     "descripcion": "Solo saluda",
     "mensaje": {
       "customer_id": "cli-res-saludo",
-      "channel": "telegram",
+      "channel": "whatsapp",
       "type": "text",
       "text": "buenas tardes!"
     },
@@ -1027,7 +1027,7 @@
     "grupo": "reservado",
     "descripcion": "Acepta con una condición de pago que no se puede asegurar",
     "previo": [
-      "5 shampoo elvive"
+      "6 shampoo elvive"
     ],
     "mensaje": {
       "customer_id": "cli-res-acepta-con-condicion-de-pago",
@@ -1045,7 +1045,7 @@
       "propuesta_final": [
         {
           "sku": "SH-ELV-400",
-          "cantidad": 5
+          "cantidad": 6
         }
       ]
     }
@@ -1055,7 +1055,7 @@
     "grupo": "reservado",
     "descripcion": "Pregunta el precio de la propuesta vigente",
     "previo": [
-      "5 acondicionadores pantene de 400"
+      "3 acondicionadores pantene de 400"
     ],
     "mensaje": {
       "customer_id": "cli-res-pregunta-el-precio",
@@ -1072,7 +1072,7 @@
       "propuesta_final": [
         {
           "sku": "AC-PAN-400",
-          "cantidad": 5
+          "cantidad": 3
         }
       ],
       "dice": [

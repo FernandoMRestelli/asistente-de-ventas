@@ -448,7 +448,7 @@ def test_busqueda_por_lote(catalogo_mayorista):
     ("renglon", "estado", "sku"),
     [
         ({"texto": "sh queratina x900", "marca": "nordica"}, "unico", "NOR-SH-KER-900"),  # errores de tipeo seguros
-        ({"texto": "caja de guantes", "marca": "montelo"}, "aproximado", "MON-AX-GUA-100"),
+        ({"texto": "caja de guantes", "marca": "montelo"}, "unico", "MON-AX-GUA-100"),  # el envase no cuenta (CA-266)
         ({"texto": "mascara keratina 1k", "marca": "Belkor", "cantidad": 5}, "sin_stock", "BEL-MA-KER-1K"),
         ({"texto": "sh argan 900", "marca": "Nordika"}, "sin_stock", "NOR-SH-ARG-900"),  # agotado
         ({"texto": "planchita", "marca": "Lumine"}, "no_encontrado", None),
@@ -582,6 +582,93 @@ def test_pista_sin_la_palabra_que_no_existe():
     assert _buscar("crema manos peinar frizz").pistas.sin_lo_que_no_esta == []
     assert _buscar("crema manos frizz").pistas.sin_lo_que_no_esta == ["LUMINA CREMA DE MANOS X 130 ML"]
     assert "Sin eso hay" not in catalog_tools.hint_busqueda(_buscar("xqzw wkjh"))
+
+
+# --- Cómo escribe el cliente (RF-158) -------------------------------------------------------------------------------
+
+VOCABULARIO = [
+    ("FSA5", "FIORELA SHAMPOO ARGAN X 5 L", "FIORELA", 10),
+    ("FSA900", "FIORELA SHAMPOO ARGAN X 900 ML", "FIORELA", 10),
+    ("FMN1K", "FIORELA MASCARA NUTRICION X 1 KG", "FIORELA", 10),
+    ("FMN250", "FIORELA MASCARA NUTRICION X 250 G", "FIORELA", 10),
+    ("FPT250", "FIORELA PROTECTOR TERMICO X 250 ML", "FIORELA", 10),
+    ("FSC900", "FIORELA SHAMPOO COLOR X 900 ML", "FIORELA", 10),
+    ("FO10", "FIORELA OXIDANTE 10 VOL X 900 ML", "FIORELA", 10),
+    ("FO20", "FIORELA OXIDANTE 20 VOL X 900 ML", "FIORELA", 10),
+    ("FL1", "FIORELA LACA FIJACION X 1 L", "FIORELA", 10),
+    ("FL400", "FIORELA LACA FIJACION X 400 ML", "FIORELA", 10),
+    ("MG100", "MONTELLO GUANTES DE NITRILO X 100 U", "MONTELLO", 10),
+    ("HBK5", "HAN BIDON SH KERATINA X 5L", "HAN", 10),
+    ("HSK1", "HAN SH KERATINA X 1L", "HAN", 10),
+]
+
+
+def _buscar_vocabulario(query: str):
+    return busqueda_service.buscar(query, _productos(VOCABULARIO), 5)
+
+
+@pytest.mark.parametrize(
+    ("query", "igual_que"),
+    [
+        ("sh argán bidón 5l fiorela", "sh argán 5l fiorela"),
+        ("2 bidones de shampoo argan fiorela 5 l", "2 shampoo argan fiorela 5 l"),
+        ("1 caja de guantes montello", "1 guantes montello"),
+        ("frasco de protector termico fiorela", "protector termico fiorela"),
+    ],
+)
+def test_el_envase_no_cuenta(query, igual_que):
+    """CA-266: en qué viene no cambia qué pide, ni el puntaje, ni lo vuelve aproximado."""
+    con, sin = _buscar_vocabulario(query), _buscar_vocabulario(igual_que)
+    assert sin.matches and not con.matches[0].aproximado
+    assert [(p.sku, p.score) for p in con.matches] == [(p.sku, p.score) for p in sin.matches]
+    assert catalog_tools.hint_busqueda(con) is None
+
+
+@pytest.mark.parametrize("query", ["han sh keratina 5l", "han bidon sh keratina 5 l", "bidon de 5l han keratina"])
+def test_el_envase_del_nombre_tampoco_cuenta(query):
+    """CA-266: «… BIDON … X 5L» en el catálogo se encuentra con o sin «bidón»; lo que elige es la medida."""
+    resultado = _buscar_vocabulario(query)
+    assert _skus(resultado.matches) == ["HBK5"] and not resultado.matches[0].aproximado
+
+
+@pytest.mark.parametrize(
+    ("query", "sku"), [("fiorela ox 10 vol x 900", "FO10"), ("ox 20vol fiorela", "FO20"), ("2 ox 20 fiorela", "FO20")]
+)
+def test_ox_es_oxidante(query, sku):
+    """CA-267: «ox» es la abreviatura de oxidante, como «oxi»."""
+    resultado = _buscar_vocabulario(query)
+    assert resultado.matches[0].sku == sku and not resultado.matches[0].aproximado
+    assert resultado.corregido == {"ox": "oxidante"}
+
+
+@pytest.mark.parametrize(
+    ("query", "sku", "otra"),
+    [
+        ("masc nutricion de kilo fiorela", "FMN1K", "FMN250"),
+        ("6 mascara nutricion fiorela de kilo", "FMN1K", "FMN250"),
+        ("laca fijacion fiorela de litro", "FL1", "FL400"),
+    ],
+)
+def test_kilo_o_litro_sin_numero_es_uno(query, sku, otra):
+    """CA-268: «de kilo» es 1 kg y «de litro», 1 l: sale esa medida y la otra no aparece."""
+    resultado = _buscar_vocabulario(query)
+    assert _skus(resultado.matches) == [sku] and not resultado.matches[0].aproximado
+    assert otra not in _skus(resultado.sugerencias)
+
+
+def test_kilo_sin_numero_no_inventa_la_medida():
+    """CA-268: si no hay de 1 kg, «de kilo» no elige otra medida sin avisar."""
+    resultado = busqueda_service.buscar(
+        "laca fijacion fiorela de kilo", _productos([p for p in VOCABULARIO if p[0] != "FL1"]), 5
+    )
+    assert not resultado.matches or resultado.matches[0].aproximado
+
+
+def test_protector_de_calor_es_el_termico():
+    """CA-269: «calor» es sinónimo de «térmico»: trae el protector térmico y no lo marca aproximado."""
+    resultado = _buscar_vocabulario("protector de calor fiorela")
+    assert _skus(resultado.matches) == ["FPT250"] and not resultado.matches[0].aproximado
+    assert "FSC900" not in _skus(resultado.matches)
 
 
 def test_buscar_renglones_explica_cada_renglon_sin_coincidencia(monkeypatch):
