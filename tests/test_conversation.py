@@ -412,7 +412,7 @@ def test_cancelacion_deterministica_descarta_borrador_y_cierra_conversacion(clea
     msg = IncomingMessage(customer_id="telegram:cancel-1", channel=Channel.TELEGRAM, text="cancelar")
     reply = conversation_service.handle_message(msg)
 
-    assert "cancelé la propuesta" in reply.text.lower()
+    assert "cancelé el pedido" in reply.text.lower()
 
     with SessionLocal() as session:
         conv = session.get(ConversationRecord, id1)
@@ -485,7 +485,7 @@ def test_cancelar_sin_borrador_pendiente_no_cierra_conversacion(clean_db, monkey
     reply = conversation_service.handle_message(
         IncomingMessage(customer_id="telegram:cancel-vacio", channel=Channel.TELEGRAM, text="cancelar")
     )
-    assert "cancelé la propuesta" not in reply.text.lower()
+    assert "cancelé el pedido" not in reply.text.lower()
     assert len(llamado) == 1
     with SessionLocal() as session:
         assert session.get(ConversationRecord, id1).status == "abierta"

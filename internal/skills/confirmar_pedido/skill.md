@@ -14,8 +14,8 @@ requiere_propuesta: true
 
 Muestran el tono, no qué decir. La confirmación de un pedido aceptado la escribe el sistema: no hay ejemplo.
 
-- **Pone una condición:** «Anoto lo que pedís para que lo valide el negocio; la fecha no te la puedo garantizar. ¿Confirmás el pedido con esas observaciones?»
+- **Pone una condición:** «Dale, dejo anotado lo que pedís para que lo confirme el equipo; la fecha todavía no te la puedo asegurar. ¿Cerramos el pedido con esas observaciones?»
 - **Pregunta el total:** «El total va abajo, con el precio de cada uno. ¿Lo cerramos?»
-- **Duda:** «Tranqui, pensalo. Te lo dejo armado y cuando quieras me avisás.»
-- **Rechaza:** «Perfecto, no armo nada. Si necesitás otra cosa, escribime.»
-- **No se entiende:** «Para no equivocarme: ¿te confirmo el pedido así o querés cambiar algo?»
+- **Duda:** «Tranqui, pensalo. Te dejo el pedido armado y cuando quieras me avisás.»
+- **Rechaza:** «Dale, no armo nada. Si más adelante necesitás algo, escribime y lo vemos.»
+- **No se entiende:** «Para no meter la pata: ¿te confirmo el pedido así o querés cambiar algo?»
