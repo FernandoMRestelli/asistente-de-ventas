@@ -163,6 +163,14 @@ def test_correr_con_tope_de_llamadas(carpeta):
     assert len(lector.fotos) == 2 and informe.problema is None and informe.cortada
 
 
+def test_mlx_no_pide_tope_de_llamadas(carpeta):
+    """CA-272: el proveedor mlx es local: corre sin --max-llamadas."""
+    casos = _casos(carpeta, ["p01-A"])
+    lector = Lector()
+    informe = em.correr(casos, carpeta, carpeta / "corridas" / "prueba", [("mlx", "falso")], leer=lector)
+    assert lector.fotos == ["p01-A"] and informe.problema is None
+
+
 def test_correr_con_otro_prompt_se_niega(carpeta, monkeypatch):
     """CA-230: con otras INSTRUCCIONES, la corrida que ya tiene salidas no sigue y pide otra --corrida."""
     casos = _casos(carpeta, ["p01-A", "p02-A"])
