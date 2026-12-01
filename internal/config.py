@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import model_validator
+from pydantic import PrivateAttr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -48,7 +48,7 @@ class Settings(BaseSettings):
     # Telegram: canal del MVP (D-53, docs/spec/canal-telegram.md)
     telegram_bot_token: str | None = None
     telegram_webhook_secret: str | None = None  # header X-Telegram-Bot-Api-Secret-Token
-    telegram_allowed_user_ids: str = ""  # ids numéricos separados por coma
+    telegram_allowed_user_ids: str = ""  # ids numéricos separados por coma, o * para abrir el bot (RF-165)
 
     # Presupuesto de un turno del agente (RNF-16): un turno es la respuesta a un mensaje del cliente, no la
     # conversación. Al llegar a cualquiera de los topes el agente cierra con lo que ya encontró
@@ -79,6 +79,8 @@ class Settings(BaseSettings):
     mlflow_experiment: str = "norma-agente"
     # Guarda el texto de los mensajes y el prompt en la traza. Solo en desarrollo y con datos simulados (RNF-03)
     mlflow_trace_text: bool = False
+    # Si MLFLOW_TRACE_TEXT venía prendido y se apagó por el bot abierto, para avisarlo al arrancar (CA-282)
+    _mlflow_trace_text_ignorado: bool = PrivateAttr(default=False)
 
     @model_validator(mode="after")
     def _texto_solo_en_desarrollo(self) -> "Settings":
@@ -86,9 +88,36 @@ class Settings(BaseSettings):
             raise ValueError("MLFLOW_TRACE_TEXT solo se puede prender con APP_ENV=development (RNF-03)")
         return self
 
+    @model_validator(mode="after")
+    def _sin_texto_con_el_bot_abierto(self) -> "Settings":
+        """Con el bot abierto puede escribir cualquiera, con datos reales: el texto no va a la traza (RF-166)."""
+        self._mlflow_trace_text_ignorado = self.mlflow_trace_text and self.telegram_open
+        if self._mlflow_trace_text_ignorado:
+            self.mlflow_trace_text = False
+        return self
+
+    @property
+    def _telegram_allowed_parts(self) -> list[str]:
+        return [part for part in self.telegram_allowed_user_ids.replace(" ", "").split(",") if part]
+
+    @property
+    def telegram_open(self) -> bool:
+        """`*` en TELEGRAM_ALLOWED_USER_IDS: el bot atiende a cualquiera (RF-165, D-54)."""
+        return "*" in self._telegram_allowed_parts
+
     @property
     def telegram_allowed_ids(self) -> set[int]:
-        return {int(part) for part in self.telegram_allowed_user_ids.replace(" ", "").split(",") if part}
+        return {int(part) for part in self._telegram_allowed_parts if part != "*"}
+
+    def telegram_allows(self, user_id: int) -> bool:
+        return self.telegram_open or user_id in self.telegram_allowed_ids
+
+    def describe_telegram_access(self) -> str:
+        """Para el arranque: abierto o cuántos ids, y si se ignora MLFLOW_TRACE_TEXT (CA-282)."""
+        if not self.telegram_open:
+            return f"{len(self.telegram_allowed_ids)} usuarios en la lista blanca"
+        aviso = "; MLFLOW_TRACE_TEXT se ignora: el texto no va a la traza" if self._mlflow_trace_text_ignorado else ""
+        return f"abierto a cualquier usuario{aviso}"
 
 
 @lru_cache

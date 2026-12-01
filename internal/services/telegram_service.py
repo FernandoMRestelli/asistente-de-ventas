@@ -244,7 +244,7 @@ def handle_update(update: dict, client: TelegramClient) -> None:
         return
 
     try:
-        if event.user_id not in get_settings().telegram_allowed_ids:
+        if not get_settings().telegram_allows(event.user_id):
             logger.info("Telegram: usuario %s fuera de la lista blanca", event.user_id)
             client.send_message(event.chat_id, NOT_ALLOWED.format(user_id=event.user_id))
             return

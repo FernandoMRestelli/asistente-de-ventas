@@ -25,10 +25,10 @@ def main() -> None:
     client = telegram_service.get_client()
     bot = client.get_me()
     client.delete_webhook()  # con un webhook configurado, getUpdates no entrega nada
-    allowed = get_settings().telegram_allowed_ids
-    logger.info("Bot @%s escuchando, %d usuarios en la lista blanca", bot["username"], len(allowed))
+    settings = get_settings()
+    logger.info("Bot @%s escuchando, %s", bot["username"], settings.describe_telegram_access())
     logger.info(sheets_service.describe_catalog())
-    if not allowed:
+    if not settings.telegram_open and not settings.telegram_allowed_ids:
         logger.warning("TELEGRAM_ALLOWED_USER_IDS está vacío: el bot solo va a responder con el id de quien escriba")
 
     offset = None
