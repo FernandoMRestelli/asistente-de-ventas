@@ -10,7 +10,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 
-from internal.api import chat, dashboard, orders, telegram_webhook, whatsapp_webhook
+from internal.api import chat, dashboard, orders, telegram_webhook
 from internal.config import get_settings
 from internal.services import conversation_service, order_service
 
@@ -35,6 +35,7 @@ async def reintentar_pedidos_pendientes(intervalo: float) -> None:
         if synced:
             logger.info("Reintento de pedidos: %d órdenes llegaron a la planilla", synced)
 
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DASHBOARD_HTML_PATH = ROOT_DIR / "frontend" / "src" / "Dashboard" / "index.html"
 
@@ -56,7 +57,6 @@ app = FastAPI(title="Norma Agentic AI", version=get_settings().app_version, life
 app.include_router(chat.router)
 app.include_router(orders.router)
 app.include_router(dashboard.router)
-app.include_router(whatsapp_webhook.router)
 app.include_router(telegram_webhook.router)
 
 

@@ -171,12 +171,12 @@ no cambian en esta PR; la regla que usa `sugerencias` es BR-07 (frente E).
 | ID | Requisito |
 |---|---|
 | RF-36 | La búsqueda y el catálogo se normalizan con las mismas reglas: abreviaturas y sinónimos del rubro, plurales, unidades (`1k` = `1 kg` = `1000 g`; `1 l` = `1000 ml` = `1000 cc`; `x900` = `900`) y tonos de coloración (`821` = `8.21`, V-01) |
-| RF-37 | Una palabra coincide aunque tenga letras cambiadas, faltantes o transpuestas, o un error por sonido del español (`b/v`, `s/c/z`, `ll/y`, `h` muda, `k/qu`); los números nunca se aproximan |
+| RF-37 | Una palabra coincide aunque tenga letras cambiadas, faltantes o transpuestas, o un error por sonido del español (`b/v`, `s/c/z`, `ll/y`, `h` muda, `k/qu`); los números nunca se aproximan, ni dos palabras de hasta 6 letras que solo difieren en la primera (`tijera` y `ligera`) |
 | RF-38 | La medida de cada producto se separa del nombre al indexar y se compara medida con medida, venga del nombre o de la presentación |
 | RF-39 | `search_products` devuelve coincidencias confiables, sugerencias cuando no las hay y las palabras corregidas, sobre un índice en memoria del catálogo normalizado con el stock siempre fresco |
 | RF-118 | Las palabras con las que el cliente pide («tenés algo para…») no cuentan en la búsqueda, salvo que estén en un producto. Si una palabra no existe en el catálogo, la pista dice qué productos tienen todo lo demás: puede ser una marca que no está en el catálogo o para qué lo quiere |
 | RF-119 | El buscador se mide solo, sin LLM: consultas con sus juicios de relevancia, de varios tipos, con y sin respuesta y en dos grupos (D-50). El CI exige un piso de recall, MRR y acierto, ningún falso único y que sin respuesta no proponga |
-| RF-158 | Las palabras con que el cliente escribe un pedido y que no están en el nombre no vuelven aproximado un producto que coincide en todo lo demás: el envase (`bidón`, `caja`, `frasco`, `pote`, `botella`) no cuenta, ni en la búsqueda ni en el catálogo; `ox` es `oxidante`; `kilo` y `litro` sin número valen uno; `calor` es sinónimo de `termico` |
+| RF-158 | Las palabras con que el cliente escribe un pedido y que no están en el nombre no vuelven aproximado un producto que coincide en todo lo demás: el envase (`bidón`, `caja`, `frasco`, `pote`, `botella`) no cuenta, ni en la búsqueda ni en el catálogo; `ox` es `oxidante`; `kilo` y `litro` sin número valen uno; `calor` es sinónimo de `termico`, y `termoprotector`, junto o separado, es `protector termico` |
 
 ## 6. Criterios de aceptación
 
@@ -202,6 +202,8 @@ precios inventados.
 | CA-267 | Oxidantes de 10 y 20 vol | Se busca «ox 10 vol x 900» o «ox 20vol» | Sale el oxidante de esos volúmenes, sin `aproximado`, y `corregido` dice `ox` → `oxidante` | `tests/test_busqueda.py::test_ox_es_oxidante` |
 | CA-268 | Una máscara de 1 kg y otra de 250 g; una laca de 1 l y otra de 400 ml | Se busca «masc nutrición de kilo» o «laca de litro» | Sale la de 1 kg o la de 1 l y la otra medida no aparece; si no hay de esa medida, el resultado queda aproximado | `tests/test_busqueda.py::test_kilo_o_litro_sin_numero_es_uno`, `::test_kilo_sin_numero_no_inventa_la_medida` |
 | CA-269 | Un protector térmico y otros productos de la marca | Se busca «protector de calor» | Sale el protector térmico, sin `aproximado` | `tests/test_busqueda.py::test_protector_de_calor_es_el_termico` |
+| CA-275 | Un protector térmico y otros productos de la marca | Se busca «termoprotector», «termo protector» o «termoprotectores» | Sale el protector térmico, sin `aproximado` | `tests/test_busqueda.py::test_termoprotector_es_el_protector_termico` |
+| CA-276 | Una máscara `… LIGERA …` y ningún producto que se llame tijera | Se busca «tijera» o «mascara ligrea» | «tijera» no trae nada, ni en `matches` ni en `sugerencias`; «ligrea», con el error en el medio, sigue encontrando la máscara | `tests/test_busqueda.py::test_precision_primera_letra_cambiada_es_otra_palabra` |
 
 Siguen pasando CA-29 y CA-45 (`tests/test_tools.py`) y CA-58 (`tests/test_agent_graph.py`).
 

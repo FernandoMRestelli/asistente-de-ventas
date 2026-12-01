@@ -45,13 +45,7 @@ class Settings(BaseSettings):
     order_lines_file: str | None = None
     order_lines_worksheet: str | None = None  # hoja de Sheet 2 para las líneas; vacío: no se escriben en Google
 
-    # WhatsApp Cloud API
-    whatsapp_verify_token: str | None = None
-    whatsapp_app_secret: str | None = None  # valida la firma de los POST de Meta
-    whatsapp_access_token: str | None = None
-    whatsapp_phone_number_id: str | None = None
-
-    # Telegram: canal de prueba de la beta (docs/spec/canal-telegram.md)
+    # Telegram: canal del MVP (D-53, docs/spec/canal-telegram.md)
     telegram_bot_token: str | None = None
     telegram_webhook_secret: str | None = None  # header X-Telegram-Bot-Api-Secret-Token
     telegram_allowed_user_ids: str = ""  # ids numéricos separados por coma

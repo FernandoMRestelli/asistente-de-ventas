@@ -751,7 +751,7 @@ Todos están implementados en las ramas de [§10.1](#101-estado-de-implementaci�
 | D-25 | Si el precio cambió, ¿se vuelve a proponer siempre o hay una tolerancia? Propuesta: siempre, sin tolerancia | Implementada así; a revisar con uso real |
 | D-26 | Ventana para agrupar mensajes. Propuesta: 6 s desde el último mensaje, con un máximo de 20 s. Suma esa espera a la latencia de cada respuesta (RNF-06) | Abierta: el agrupador está implementado y apagado (`MESSAGE_GROUP_SECONDS=0`) hasta que se decida |
 | D-27 | El tono de coloración: depende de V-01 y V-02. Hasta confirmarlo, el tono va en la nota de la línea y no cambia el SKU | Abierta, depende del negocio |
-| D-28 | Los números de RNF-15 son un punto de partida. Se fijan con la primera corrida completa de M1 | **Medida (2026-12-01):** en `pedidos`/`reservado` (39 corridas, `gpt-6-luna`), recall 98,2 % (≥ 95 %), precisión 100,0 % (≥ 98 %), 0 registros indebidos y 6 líneas perdidas (todas por «termoprotector», pendiente de punto 1 de `MEJORAS.md`). Se mantienen los umbrales de RNF-15 como gate de release |
+| D-28 | Los números de RNF-15 son un punto de partida. Se fijan con la primera corrida completa de M1 | **Medida (2026-12-01):** en `pedidos`/`reservado` (39 corridas, `gpt-6-luna`), recall 98,2 % (≥ 95 %), precisión 100,0 % (≥ 98 %), 0 registros indebidos y 6 líneas perdidas (todas por «termoprotector», arreglado después en la búsqueda, CA-275; la re-medición es el punto 1 de `MEJORAS.md`). Se mantienen los umbrales de RNF-15 como gate de release |
 | D-29 | Búsqueda semántica con embeddings como complemento de la búsqueda por palabras, para pedidos descriptivos («algo para rulos»). No se decide hasta medir con M1 cuántos renglones falla la búsqueda actual | Abierta |
 | D-47 | Cómo se controla la aceptación en `armar_pedido`: lista de palabras permitidas (lo que no se reconoce no registra) en vez de lista de palabras prohibidas. El error de una lista corta es pedir otra confirmación; el de una lista de prohibidas, registrar algo que no se pidió. No se frena después de `informacion` o `fuera_de_catalogo` sin opciones («Shampoo no trabajamos. ¿Lo otro va?»), por CA-163: ahí sigue decidiendo el LLM | Implementada; las palabras se revisan con uso real, contando `aceptacion_no_clara` en las trazas |
 | D-48 | Qué cuenta como evidencia de un SKU: lo que el LLM vio. Que exista en el catálogo no alcanza: uno elegido de memoria existe y puede ser otro producto. No se tolera por insistencia, porque siempre se puede sacar o buscar | Implementada |
@@ -827,5 +827,5 @@ aviso «esto es lo que entendí» antes de proponer, y un umbral de confianza po
 - **La latencia no está medida** contra el p95 de 10 s de RNF-06. M1 la reporta.
 - **`tomar_pedido` usa `explorar_catalogo` y no la tiene en su lista `tools`.** Funciona porque es una tool de
   base, pero la skill no declara todo lo que usa.
-- **El chat web responde `501`** y el webhook de WhatsApp solo verifica la firma. El único canal que funciona es
+- **El chat web responde `501`** y WhatsApp quedó fuera del MVP (D-53). El único canal que funciona es
   Telegram.

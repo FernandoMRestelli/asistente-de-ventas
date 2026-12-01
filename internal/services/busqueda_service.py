@@ -77,7 +77,10 @@ _GRUPOS = {
 SINONIMOS = {palabra: grupo for grupo, palabras in _GRUPOS.items() for palabra in palabras}
 
 # Frases que el catálogo escribe con una palabra (sobre el texto ya en minúsculas y sin tildes)
-FRASES = ((re.compile(r"\bbanos? (?:de )?cremas?\b"), "bano"),)  # «baño de crema» es el «BAÑO» del catálogo
+FRASES = (
+    (re.compile(r"\bbanos? (?:de )?cremas?\b"), "bano"),  # «baño de crema» es el «BAÑO» del catálogo
+    (re.compile(r"\btermo ?protector(?:es)?\b"), "protector termico"),  # «termoprotector» es el protector térmico
+)
 
 # Unidad → (dimensión, factor a la unidad base)
 UNIDADES: dict[str, tuple[str, float]] = {
@@ -235,6 +238,10 @@ def parecido(a: str, b: str) -> float:
     if min(len(a), len(b)) <= 3 or max(len(a), len(b)) <= 4:
         # En una palabra corta, una letra de diferencia ya es otra palabra: «bano» no es «mano». Pero una de 4
         # puede ser una de 5 con una letra faltante: «wela» es «wella», «igra» es «igora»
+        return 0.0
+    if len(a) == len(b) <= 6 and sonido_a[0] != sonido_b[0]:
+        # Con la primera letra cambiada, una palabra de hasta 6 letras ya es otra: «tijera» no es «ligera». Los
+        # errores de tipeo caen en el medio, y los de sonido al principio («coleston») ya coincidieron arriba
         return 0.0
     largo = max(len(a), len(b))
     tope = int(largo * (1 - MIN_PALABRA_SUGERENCIA))

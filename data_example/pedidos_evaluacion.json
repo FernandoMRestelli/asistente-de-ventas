@@ -671,46 +671,54 @@
   {
     "id": "res-lista-clara-1",
     "grupo": "reservado",
-    "descripcion": "Lista de 8 renglones en 2 marcas, todos con medida: una propuesta con todas",
+    "descripcion": "Lista de 10 renglones en 2 marcas, todos con medida: una propuesta con todas",
     "mensaje": {
       "customer_id": "cli-res-lista-clara-1",
-      "channel": "whatsapp",
+      "channel": "telegram",
       "type": "text",
-      "text": "NORDIKA\n2 shampoo keratina 5l\n4 masc argan 1 kilo\n4 acond nutrición 900\n5 decolorante 700 g\nTREVIA\n6 acondi keratina 300\n5 máscara nutricion de kilo\n6 champu keratina x300\n5 crema de peinar"
+      "text": "fiorela\n2 shampoo matiz 300\n4 shampoo color x 900\n2 champu argán 900ml\n4 sh argán bidon 5l\nKapris\n4 deco sachet\n2 enjuague argán 300\n2 acondi nutrición 300ml\n2 shampoo color x5 lts\n6 máscara nutrición x250\n5 shampoo queratina bidon 5l"
     },
     "esperado": {
       "resultado": "borrador",
       "items": [
         {
-          "sku": "NOR-SH-KER-5L",
+          "sku": "FIO-SH-MAT-300",
           "cantidad": 2
         },
         {
-          "sku": "NOR-MA-ARG-1K",
+          "sku": "FIO-SH-COL-900",
           "cantidad": 4
         },
         {
-          "sku": "NOR-AC-NUT-900",
+          "sku": "FIO-SH-ARG-900",
+          "cantidad": 2
+        },
+        {
+          "sku": "FIO-SH-ARG-5L",
           "cantidad": 4
         },
         {
-          "sku": "NOR-DE-700",
-          "cantidad": 5
+          "sku": "KAP-DE-50",
+          "cantidad": 4
         },
         {
-          "sku": "TRE-AC-KER-300",
+          "sku": "KAP-AC-ARG-300",
+          "cantidad": 2
+        },
+        {
+          "sku": "KAP-AC-NUT-300",
+          "cantidad": 2
+        },
+        {
+          "sku": "KAP-SH-COL-5L",
+          "cantidad": 2
+        },
+        {
+          "sku": "KAP-MA-NUT-250",
           "cantidad": 6
         },
         {
-          "sku": "TRE-MA-NUT-1K",
-          "cantidad": 5
-        },
-        {
-          "sku": "TRE-SH-KER-300",
-          "cantidad": 6
-        },
-        {
-          "sku": "TRE-FI-CPR-300",
+          "sku": "KAP-SH-KER-5L",
           "cantidad": 5
         }
       ]
@@ -719,67 +727,63 @@
   {
     "id": "res-lista-clara-2",
     "grupo": "reservado",
-    "descripcion": "Lista de 13 renglones en 3 marcas, todos con medida: una propuesta con todas",
+    "descripcion": "Lista de 12 renglones en 3 marcas, todos con medida: una propuesta con todas",
     "mensaje": {
       "customer_id": "cli-res-lista-clara-2",
-      "channel": "whatsapp",
+      "channel": "telegram",
       "type": "text",
-      "text": "Silkara\n3 sérum de puntas\n6 sh color x 900\n3 mascarilla nutricion 250\ntrevia\n5 acondi color 300ml\n2 termoprotector\n2 shamp nutricion 5 litros\n3 sh matiz x 900\n2 sh keratina x 900\nkapris\n3 enjuague keratina x 300\n1 serum puntas\n4 shamp queratina 5 litros\n2 ox 40vol 90ml\n6 baño crema karite"
+      "text": "Kapris\n2 oxidante 30 vol x 900\n6 oxidante 40 volumenes 900\n4 ampolla\n3 acondi nutricion 900ml\n2 oleo argan\nOrkidea\n1 shampoo matiz 900\n6 sh nutrición x 900\n6 crema peinar rulos\nbelcor\n1 sh nutrición 5l\n5 oxidante 10vol 900\n4 shamp color 5l\n4 acondicionador queratina x300"
     },
     "esperado": {
       "resultado": "borrador",
       "items": [
         {
-          "sku": "SIL-FI-SER-60",
-          "cantidad": 3
+          "sku": "KAP-OX-30-900",
+          "cantidad": 2
         },
         {
-          "sku": "SIL-SH-COL-900",
+          "sku": "KAP-OX-40-900",
           "cantidad": 6
         },
         {
-          "sku": "SIL-MA-NUT-250",
-          "cantidad": 3
-        },
-        {
-          "sku": "TRE-AC-COL-300",
-          "cantidad": 5
-        },
-        {
-          "sku": "TRE-CU-PRO-250",
-          "cantidad": 2
-        },
-        {
-          "sku": "TRE-SH-NUT-5L",
-          "cantidad": 2
-        },
-        {
-          "sku": "TRE-SH-MAT-900",
-          "cantidad": 3
-        },
-        {
-          "sku": "TRE-SH-KER-900",
-          "cantidad": 2
-        },
-        {
-          "sku": "KAP-AC-KER-300",
-          "cantidad": 3
-        },
-        {
-          "sku": "KAP-FI-SER-60",
-          "cantidad": 1
-        },
-        {
-          "sku": "KAP-SH-KER-5L",
+          "sku": "KAP-CU-AMP-15",
           "cantidad": 4
         },
         {
-          "sku": "KAP-OX-40-90",
+          "sku": "KAP-AC-NUT-900",
+          "cantidad": 3
+        },
+        {
+          "sku": "KAP-FI-OLE-60",
           "cantidad": 2
         },
         {
-          "sku": "KAP-BA-KAR-1K",
+          "sku": "ORK-SH-MAT-900",
+          "cantidad": 1
+        },
+        {
+          "sku": "ORK-SH-NUT-900",
           "cantidad": 6
+        },
+        {
+          "sku": "ORK-FI-CPR-300",
+          "cantidad": 6
+        },
+        {
+          "sku": "BEL-SH-NUT-5L",
+          "cantidad": 1
+        },
+        {
+          "sku": "BEL-OX-10-900",
+          "cantidad": 5
+        },
+        {
+          "sku": "BEL-SH-COL-5L",
+          "cantidad": 4
+        },
+        {
+          "sku": "BEL-AC-KER-300",
+          "cantidad": 4
         }
       ]
     }
@@ -787,71 +791,79 @@
   {
     "id": "res-lista-clara-3",
     "grupo": "reservado",
-    "descripcion": "Lista de 14 renglones en 2 marcas, todos con medida: una propuesta con todas",
+    "descripcion": "Lista de 16 renglones en 2 marcas, todos con medida: una propuesta con todas",
     "mensaje": {
       "customer_id": "cli-res-lista-clara-3",
       "channel": "telegram",
       "type": "text",
-      "text": "FIORELA\n6 mascarilla argán 250g\n6 shamp color x 900\n3 mascarilla nutrición 250g\n4 baño crema coco\n5 mascarilla queratina 1 kilo\n1 sh nutricion x900\n4 champu nutrición 5 litros\n3 champu argán x300\nMONTELLO\n1 capa de corte\n2 caja de guantes\n1 aluminio\n2 bowl\n4 pincel para tintura\n6 peine"
+      "text": "Trevia\n1 enjuague nutricion x 900\n6 champu nutrición bidon 5l\n2 enjuague color 900ml\n1 acond argan 900ml\n1 champu argán x5 lts\n4 shamp matiz bidon 5l\n4 máscara queratina x 250 gr\n6 masc argan 1k\nOrkidea\n3 shamp keratina x 300\n2 acondicionador color 900\n1 crema para rulos\n5 enjuague argán 300ml\n4 shamp nutricion x 900\n2 champu color x5 lts\n3 mascara argan x1kg\n5 shampoo matizador 5l"
     },
     "esperado": {
       "resultado": "borrador",
       "items": [
         {
-          "sku": "FIO-MA-ARG-250",
+          "sku": "TRE-AC-NUT-900",
+          "cantidad": 1
+        },
+        {
+          "sku": "TRE-SH-NUT-5L",
           "cantidad": 6
         },
         {
-          "sku": "FIO-SH-COL-900",
-          "cantidad": 6
+          "sku": "TRE-AC-COL-900",
+          "cantidad": 2
         },
         {
-          "sku": "FIO-MA-NUT-250",
-          "cantidad": 3
+          "sku": "TRE-AC-ARG-900",
+          "cantidad": 1
         },
         {
-          "sku": "FIO-BA-COC-1K",
+          "sku": "TRE-SH-ARG-5L",
+          "cantidad": 1
+        },
+        {
+          "sku": "TRE-SH-MAT-5L",
           "cantidad": 4
         },
         {
-          "sku": "FIO-MA-KER-1K",
+          "sku": "TRE-MA-KER-250",
+          "cantidad": 4
+        },
+        {
+          "sku": "TRE-MA-ARG-1K",
+          "cantidad": 6
+        },
+        {
+          "sku": "ORK-SH-KER-300",
+          "cantidad": 3
+        },
+        {
+          "sku": "ORK-AC-COL-900",
+          "cantidad": 2
+        },
+        {
+          "sku": "ORK-FI-CPR-300",
+          "cantidad": 1
+        },
+        {
+          "sku": "ORK-AC-ARG-300",
           "cantidad": 5
         },
         {
-          "sku": "FIO-SH-NUT-900",
-          "cantidad": 1
-        },
-        {
-          "sku": "FIO-SH-NUT-5L",
+          "sku": "ORK-SH-NUT-900",
           "cantidad": 4
         },
         {
-          "sku": "FIO-SH-ARG-300",
+          "sku": "ORK-SH-COL-5L",
+          "cantidad": 2
+        },
+        {
+          "sku": "ORK-MA-ARG-1K",
           "cantidad": 3
         },
         {
-          "sku": "MON-AX-CAP",
-          "cantidad": 1
-        },
-        {
-          "sku": "MON-AX-GUA-100",
-          "cantidad": 2
-        },
-        {
-          "sku": "MON-AX-ALU-5K",
-          "cantidad": 1
-        },
-        {
-          "sku": "MON-AX-BOW",
-          "cantidad": 2
-        },
-        {
-          "sku": "MON-AX-PIN",
-          "cantidad": 4
-        },
-        {
-          "sku": "MON-AX-PEI",
-          "cantidad": 6
+          "sku": "ORK-SH-MAT-5L",
+          "cantidad": 5
         }
       ]
     }
@@ -859,130 +871,134 @@
   {
     "id": "res-lista-larga",
     "grupo": "reservado",
-    "descripcion": "Lista larga de 29 renglones en cinco marcas, todos claros: ninguno se pierde",
+    "descripcion": "Lista larga de 30 renglones en cinco marcas, todos claros: ninguno se pierde",
     "mensaje": {
       "customer_id": "cli-res-lista-larga",
       "channel": "whatsapp",
       "type": "text",
-      "text": "Silkara\n5 baño de crema karite\n2 shamp matizador bidon 5l\n2 shampoo nutrición 900ml\n6 acond keratina 900ml\n5 ampollas reparadoras\n4 shampoo matiz 900\nNordika\n1 shamp keratina 300ml\n2 champu nutrición x 300\n6 sh argan 300ml\n4 champu nutrición x 900\n2 enjuague argan 900ml\n2 ampolla\n2 oxidante 20vol 90\nTrevia\n3 sh argan x 900\n2 acondi keratina 300ml\n1 máscara nutricion x 250 gr\n3 shamp keratina 900\n6 serum\nLumine\n5 enjuague color x 900\n5 sh color bidon 5l\n4 enjuague nutricion 300ml\n6 champu matiz 900ml\n3 gel\nmontelo\n6 pincel para tintura\n6 peine\n5 guantes\n3 bowl para tintura\n2 capa de corte\n3 aluminio"
+      "text": "trevia\n3 masc argán 250g\n1 sh argan 5l\n1 shampoo color x900\n2 gel fijador\n5 ampolla\nFIORELA\n3 oxi 10 vol x 900\n3 ox 20 vol x900\n5 oleo argan\n2 mascara keratina 1 kilo\n6 oxi 10 volumenes 90ml\n5 shamp queratina x 900\n1 acondi queratina x 900\nBELKOR\n4 máscara nutrición x 250 gr\n6 baño crema karite\n2 polvo decolorante 50\n4 oleo\n5 oxidante 10 vol x 900\n6 oxi 40 volumenes 90ml\n5 champu argán 300\nsilcara\n6 champu color bidon 5l\n5 shamp nutrición x900\n5 shampoo matizador x300\n2 shamp queratina x900\n2 masc queratina 250\n2 acond color x300\nBrisa\n4 enjuague argán x900\n4 acondicionador nutricion 900ml\n6 sh nutrición 900\n4 shampoo color x5 lts\n3 shampoo argán 5l"
     },
     "esperado": {
       "resultado": "borrador",
       "items": [
         {
-          "sku": "SIL-BA-KAR-1K",
+          "sku": "TRE-MA-ARG-250",
+          "cantidad": 3
+        },
+        {
+          "sku": "TRE-SH-ARG-5L",
+          "cantidad": 1
+        },
+        {
+          "sku": "TRE-SH-COL-900",
+          "cantidad": 1
+        },
+        {
+          "sku": "TRE-FI-GEL-500",
+          "cantidad": 2
+        },
+        {
+          "sku": "TRE-CU-AMP-15",
           "cantidad": 5
         },
         {
-          "sku": "SIL-SH-MAT-5L",
+          "sku": "FIO-OX-10-900",
+          "cantidad": 3
+        },
+        {
+          "sku": "FIO-OX-20-900",
+          "cantidad": 3
+        },
+        {
+          "sku": "FIO-FI-OLE-60",
+          "cantidad": 5
+        },
+        {
+          "sku": "FIO-MA-KER-1K",
           "cantidad": 2
+        },
+        {
+          "sku": "FIO-OX-10-90",
+          "cantidad": 6
+        },
+        {
+          "sku": "FIO-SH-KER-900",
+          "cantidad": 5
+        },
+        {
+          "sku": "FIO-AC-KER-900",
+          "cantidad": 1
+        },
+        {
+          "sku": "BEL-MA-NUT-250",
+          "cantidad": 4
+        },
+        {
+          "sku": "BEL-BA-KAR-1K",
+          "cantidad": 6
+        },
+        {
+          "sku": "BEL-DE-50",
+          "cantidad": 2
+        },
+        {
+          "sku": "BEL-FI-OLE-60",
+          "cantidad": 4
+        },
+        {
+          "sku": "BEL-OX-10-900",
+          "cantidad": 5
+        },
+        {
+          "sku": "BEL-OX-40-90",
+          "cantidad": 6
+        },
+        {
+          "sku": "BEL-SH-ARG-300",
+          "cantidad": 5
+        },
+        {
+          "sku": "SIL-SH-COL-5L",
+          "cantidad": 6
         },
         {
           "sku": "SIL-SH-NUT-900",
-          "cantidad": 2
-        },
-        {
-          "sku": "SIL-AC-KER-900",
-          "cantidad": 6
-        },
-        {
-          "sku": "SIL-CU-AMP-15",
           "cantidad": 5
         },
         {
-          "sku": "SIL-SH-MAT-900",
+          "sku": "SIL-SH-MAT-300",
+          "cantidad": 5
+        },
+        {
+          "sku": "SIL-SH-KER-900",
+          "cantidad": 2
+        },
+        {
+          "sku": "SIL-MA-KER-250",
+          "cantidad": 2
+        },
+        {
+          "sku": "SIL-AC-COL-300",
+          "cantidad": 2
+        },
+        {
+          "sku": "BRI-AC-ARG-900",
           "cantidad": 4
         },
         {
-          "sku": "NOR-SH-KER-300",
-          "cantidad": 1
-        },
-        {
-          "sku": "NOR-SH-NUT-300",
-          "cantidad": 2
-        },
-        {
-          "sku": "NOR-SH-ARG-300",
-          "cantidad": 6
-        },
-        {
-          "sku": "NOR-SH-NUT-900",
+          "sku": "BRI-AC-NUT-900",
           "cantidad": 4
         },
         {
-          "sku": "NOR-AC-ARG-900",
-          "cantidad": 2
-        },
-        {
-          "sku": "NOR-CU-AMP-15",
-          "cantidad": 2
-        },
-        {
-          "sku": "NOR-OX-20-90",
-          "cantidad": 2
-        },
-        {
-          "sku": "TRE-SH-ARG-900",
-          "cantidad": 3
-        },
-        {
-          "sku": "TRE-AC-KER-300",
-          "cantidad": 2
-        },
-        {
-          "sku": "TRE-MA-NUT-250",
-          "cantidad": 1
-        },
-        {
-          "sku": "TRE-SH-KER-900",
-          "cantidad": 3
-        },
-        {
-          "sku": "TRE-FI-SER-60",
+          "sku": "BRI-SH-NUT-900",
           "cantidad": 6
         },
         {
-          "sku": "LUM-AC-COL-900",
-          "cantidad": 5
-        },
-        {
-          "sku": "LUM-SH-COL-5L",
-          "cantidad": 5
-        },
-        {
-          "sku": "LUM-AC-NUT-300",
+          "sku": "BRI-SH-COL-5L",
           "cantidad": 4
         },
         {
-          "sku": "LUM-SH-MAT-900",
-          "cantidad": 6
-        },
-        {
-          "sku": "LUM-FI-GEL-500",
-          "cantidad": 3
-        },
-        {
-          "sku": "MON-AX-PIN",
-          "cantidad": 6
-        },
-        {
-          "sku": "MON-AX-PEI",
-          "cantidad": 6
-        },
-        {
-          "sku": "MON-AX-GUA-100",
-          "cantidad": 5
-        },
-        {
-          "sku": "MON-AX-BOW",
-          "cantidad": 3
-        },
-        {
-          "sku": "MON-AX-CAP",
-          "cantidad": 2
-        },
-        {
-          "sku": "MON-AX-ALU-5K",
+          "sku": "BRI-SH-ARG-5L",
           "cantidad": 3
         }
       ]
@@ -996,56 +1012,49 @@
       "customer_id": "cli-res-dudas-de-medida-1",
       "channel": "whatsapp",
       "type": "text",
-      "text": "fiorella\n6 acondicionador queratina x 900\n5 crema para rulos\n1 sh color x300\n1 máscara queratina 250\n1 masc nutrición\nBRISA\n4 acondicionador color 900\n1 shamp matiz 900\n3 shamp argán\n1 shamp keratina"
+      "text": "fiorella\n5 polvo decolorante 50\n2 shamp keratina bidon 5l\n4 shampoo color\n1 oxidante 20 vol\nTREVIA\n2 oleo\n4 shamp nutrición 5l\n2 acondi argan"
     },
     "esperado": {
       "resultado": "borrador",
       "items": [
         {
-          "sku": "FIO-AC-KER-900",
-          "cantidad": 6
-        },
-        {
-          "sku": "FIO-FI-CPR-300",
+          "sku": "FIO-DE-50",
           "cantidad": 5
         },
         {
-          "sku": "FIO-SH-COL-300",
-          "cantidad": 1
+          "sku": "FIO-SH-KER-5L",
+          "cantidad": 2
         },
         {
-          "sku": "FIO-MA-KER-250",
-          "cantidad": 1
+          "sku": "TRE-FI-OLE-60",
+          "cantidad": 2
         },
         {
-          "sku": "BRI-AC-COL-900",
+          "sku": "TRE-SH-NUT-5L",
           "cantidad": 4
-        },
-        {
-          "sku": "BRI-SH-MAT-900",
-          "cantidad": 1
         }
       ],
       "dudas": [
         {
-          "renglon": "1 masc nutrición",
+          "renglon": "4 shampoo color",
           "opciones": [
-            "FIO-MA-NUT-250",
-            "FIO-MA-NUT-1K"
+            "FIO-SH-COL-300",
+            "FIO-SH-COL-900",
+            "FIO-SH-COL-5L"
           ]
         },
         {
-          "renglon": "3 shamp argán",
+          "renglon": "1 oxidante 20 vol",
           "opciones": [
-            "BRI-SH-ARG-900",
-            "BRI-SH-ARG-5L"
+            "FIO-OX-20-90",
+            "FIO-OX-20-900"
           ]
         },
         {
-          "renglon": "1 shamp keratina",
+          "renglon": "2 acondi argan",
           "opciones": [
-            "BRI-SH-KER-900",
-            "BRI-SH-KER-5L"
+            "TRE-AC-ARG-300",
+            "TRE-AC-ARG-900"
           ]
         }
       ]
@@ -1059,73 +1068,60 @@
       "customer_id": "cli-res-dudas-de-medida-2",
       "channel": "whatsapp",
       "type": "text",
-      "text": "Fiorela\n1 enjuague queratina x900\n5 shampoo nutricion 5 litros\n5 crema para rulos\n4 enjuague keratina x 300\n3 acondicionador argan\n1 mascarilla argán\nTrevia\n3 champu keratina x 300\n1 shamp nutrición x900\n5 shampoo argan bidon 5l\n2 champu queratina x900\n3 shamp matizador\n2 champu color"
+      "text": "orquidea\n1 acond color x 900\n1 sh nutricion x900\n3 bano de crema karite\n4 mascarilla keratina\n1 shamp matiz\nfiorela\n3 ox 10 vol x900\n6 oleo\n5 oxidante 20 volumenes\n5 mascara argan"
     },
     "esperado": {
       "resultado": "borrador",
       "items": [
         {
-          "sku": "FIO-AC-KER-900",
+          "sku": "ORK-AC-COL-900",
           "cantidad": 1
         },
         {
-          "sku": "FIO-SH-NUT-5L",
-          "cantidad": 5
+          "sku": "ORK-SH-NUT-900",
+          "cantidad": 1
         },
         {
-          "sku": "FIO-FI-CPR-300",
-          "cantidad": 5
-        },
-        {
-          "sku": "FIO-AC-KER-300",
-          "cantidad": 4
-        },
-        {
-          "sku": "TRE-SH-KER-300",
+          "sku": "ORK-BA-KAR-1K",
           "cantidad": 3
         },
         {
-          "sku": "TRE-SH-NUT-900",
-          "cantidad": 1
+          "sku": "FIO-OX-10-900",
+          "cantidad": 3
         },
         {
-          "sku": "TRE-SH-ARG-5L",
-          "cantidad": 5
-        },
-        {
-          "sku": "TRE-SH-KER-900",
-          "cantidad": 2
+          "sku": "FIO-FI-OLE-60",
+          "cantidad": 6
         }
       ],
       "dudas": [
         {
-          "renglon": "3 acondicionador argan",
+          "renglon": "4 mascarilla keratina",
           "opciones": [
-            "FIO-AC-ARG-300",
-            "FIO-AC-ARG-900"
+            "ORK-MA-KER-250",
+            "ORK-MA-KER-1K"
           ]
         },
         {
-          "renglon": "1 mascarilla argán",
+          "renglon": "1 shamp matiz",
+          "opciones": [
+            "ORK-SH-MAT-300",
+            "ORK-SH-MAT-900",
+            "ORK-SH-MAT-5L"
+          ]
+        },
+        {
+          "renglon": "5 oxidante 20 volumenes",
+          "opciones": [
+            "FIO-OX-20-90",
+            "FIO-OX-20-900"
+          ]
+        },
+        {
+          "renglon": "5 mascara argan",
           "opciones": [
             "FIO-MA-ARG-250",
             "FIO-MA-ARG-1K"
-          ]
-        },
-        {
-          "renglon": "3 shamp matizador",
-          "opciones": [
-            "TRE-SH-MAT-300",
-            "TRE-SH-MAT-900",
-            "TRE-SH-MAT-5L"
-          ]
-        },
-        {
-          "renglon": "2 champu color",
-          "opciones": [
-            "TRE-SH-COL-300",
-            "TRE-SH-COL-900",
-            "TRE-SH-COL-5L"
           ]
         }
       ]
@@ -1137,37 +1133,41 @@
     "descripcion": "Dos marcas con un producto que no trabajan y una marca que no existe: propone el resto y avisa lo que quedó afuera",
     "mensaje": {
       "customer_id": "cli-res-fuera-de-catalogo-1",
-      "channel": "whatsapp",
+      "channel": "telegram",
       "type": "text",
-      "text": "Trevia\n1 enjuague nutricion 300\n2 shamp nutrición x900\n4 tintura\nsilkara\n6 shampoo argan 900\n2 máscara argán 1k\n1 champu color bidon 5l\n3 oxidante 30 vol 900\nOndessa\n1 shampoo"
+      "text": "kapris\n4 ox 20vol 90\n4 shamp nutricion x 900\n4 peine de corte\nNORDIKA\n4 shamp keratina x900\n3 champu matizador x300\n2 ampollas reparadoras\n3 sh keratina x5 lts\n1 capa de corte\nOndessa\n1 shampoo"
     },
     "esperado": {
       "resultado": "borrador",
       "items": [
         {
-          "sku": "TRE-AC-NUT-300",
-          "cantidad": 1
+          "sku": "KAP-OX-20-90",
+          "cantidad": 4
         },
         {
-          "sku": "TRE-SH-NUT-900",
+          "sku": "KAP-SH-NUT-900",
+          "cantidad": 4
+        },
+        {
+          "sku": "NOR-SH-KER-900",
+          "cantidad": 4
+        },
+        {
+          "sku": "NOR-SH-MAT-300",
+          "cantidad": 3
+        },
+        {
+          "sku": "NOR-CU-AMP-15",
           "cantidad": 2
         },
         {
-          "sku": "SIL-SH-ARG-900",
-          "cantidad": 6
-        },
-        {
-          "sku": "SIL-MA-ARG-1K",
-          "cantidad": 2
-        },
-        {
-          "sku": "SIL-SH-COL-5L",
-          "cantidad": 1
+          "sku": "NOR-SH-KER-5L",
+          "cantidad": 3
         }
       ],
       "afuera": [
-        "4 tintura",
-        "3 oxidante 30 vol 900",
+        "4 peine de corte",
+        "1 capa de corte",
         "1 shampoo"
       ]
     }
@@ -1178,50 +1178,46 @@
     "descripcion": "Dos marcas con un producto que no trabajan y una marca que no existe: propone el resto y avisa lo que quedó afuera",
     "mensaje": {
       "customer_id": "cli-res-fuera-de-catalogo-2",
-      "channel": "whatsapp",
+      "channel": "telegram",
       "type": "text",
-      "text": "FIORELA\n3 sh color 300ml\n6 gel fijador\n5 polvo decolorante 50\n5 shamp matiz x 900\n3 peine de corte\nlumine\n2 crema para rulos\n6 gel\n2 masc queratina x250\n6 champu argán 900\n4 tintura\nOndessa\n4 shampoo"
+      "text": "BRISA\n3 acondi color x 900\n5 shampoo color x5 lts\n2 acond keratina x900\n4 oxidante 30 vol 900\nTREVIA\n2 acond keratina 900ml\n4 shampoo nutrición 5l\n4 brillo en spray\n6 termoprotector\n4 tintura\nOndessa\n2 shampoo"
     },
     "esperado": {
       "resultado": "borrador",
       "items": [
         {
-          "sku": "FIO-SH-COL-300",
+          "sku": "BRI-AC-COL-900",
           "cantidad": 3
         },
         {
-          "sku": "FIO-FI-GEL-500",
-          "cantidad": 6
-        },
-        {
-          "sku": "FIO-DE-50",
+          "sku": "BRI-SH-COL-5L",
           "cantidad": 5
         },
         {
-          "sku": "FIO-SH-MAT-900",
-          "cantidad": 5
-        },
-        {
-          "sku": "LUM-FI-CPR-300",
+          "sku": "BRI-AC-KER-900",
           "cantidad": 2
         },
         {
-          "sku": "LUM-FI-GEL-500",
-          "cantidad": 6
-        },
-        {
-          "sku": "LUM-MA-KER-250",
+          "sku": "TRE-AC-KER-900",
           "cantidad": 2
         },
         {
-          "sku": "LUM-SH-ARG-900",
+          "sku": "TRE-SH-NUT-5L",
+          "cantidad": 4
+        },
+        {
+          "sku": "TRE-FI-SPR-250",
+          "cantidad": 4
+        },
+        {
+          "sku": "TRE-CU-PRO-250",
           "cantidad": 6
         }
       ],
       "afuera": [
-        "3 peine de corte",
+        "4 oxidante 30 vol 900",
         "4 tintura",
-        "4 shampoo"
+        "2 shampoo"
       ]
     }
   },
@@ -1233,38 +1229,38 @@
       "customer_id": "cli-res-coloracion-tono-cantidad",
       "channel": "telegram",
       "type": "text",
-      "text": "Argania\ncolor\n8/2\n54/2\n9/1\n77/2\n4 oxidante 30 volumenes 900\n3 ox 40 volumenes x 900"
+      "text": "DUOMO\ntintura\n9/1\n7/3\n53/1\n5/1\n4 oxidante 40 vol 90ml\n2 oxi 10vol 90ml"
     },
     "esperado": {
       "resultado": "borrador",
       "items": [
         {
-          "sku": "ARG-CO-60",
-          "cantidad": 2,
-          "nota": "tono 8"
-        },
-        {
-          "sku": "ARG-CO-60",
-          "cantidad": 2,
-          "nota": "tono 5.4"
-        },
-        {
-          "sku": "ARG-CO-60",
+          "sku": "DUO-CO-60",
           "cantidad": 1,
           "nota": "tono 9"
         },
         {
-          "sku": "ARG-CO-60",
-          "cantidad": 2,
-          "nota": "tono 7.7"
+          "sku": "DUO-CO-60",
+          "cantidad": 3,
+          "nota": "tono 7"
         },
         {
-          "sku": "ARG-OX-30-900",
+          "sku": "DUO-CO-60",
+          "cantidad": 1,
+          "nota": "tono 5.3"
+        },
+        {
+          "sku": "DUO-CO-60",
+          "cantidad": 1,
+          "nota": "tono 5"
+        },
+        {
+          "sku": "DUO-OX-40-90",
           "cantidad": 4
         },
         {
-          "sku": "ARG-OX-40-900",
-          "cantidad": 3
+          "sku": "DUO-OX-10-90",
+          "cantidad": 2
         }
       ]
     }
@@ -1275,40 +1271,40 @@
     "descripcion": "De un renglón queda menos de lo que pide y otro está agotado: ofrece lo que queda, deja afuera el agotado y propone el resto",
     "mensaje": {
       "customer_id": "cli-res-stock-corto",
-      "channel": "telegram",
+      "channel": "whatsapp",
       "type": "text",
-      "text": "kapris\n4 decolorante 700 g\n4 termoprotector\n5 enjuague argan 300ml\nfiorela\n4 oxidante 30 volumenes x 900\n1 shamp color x 900\n1 acondicionador nutricion x 300"
+      "text": "Kapris\n6 deco 700\n5 shamp matiz 5l\n1 shamp keratina 5l\nFiorela\n2 oxi 30 vol 900\n3 crema para rulos\n2 masc keratina x1kg"
     },
     "esperado": {
       "resultado": "sin_stock",
       "items": [
         {
           "sku": "KAP-DE-700",
-          "cantidad": 4
+          "cantidad": 6
         },
         {
-          "sku": "KAP-CU-PRO-250",
-          "cantidad": 4
-        },
-        {
-          "sku": "KAP-AC-ARG-300",
+          "sku": "KAP-SH-MAT-5L",
           "cantidad": 5
         },
         {
+          "sku": "KAP-SH-KER-5L",
+          "cantidad": 1
+        },
+        {
           "sku": "FIO-OX-30-900",
-          "cantidad": 4
+          "cantidad": 2
         },
         {
-          "sku": "FIO-SH-COL-900",
-          "cantidad": 1
+          "sku": "FIO-FI-CPR-300",
+          "cantidad": 3
         },
         {
-          "sku": "FIO-AC-NUT-300",
-          "cantidad": 1
+          "sku": "FIO-MA-KER-1K",
+          "cantidad": 2
         }
       ],
       "afuera": [
-        "4 oxidante 30 volumenes x 900"
+        "2 oxi 30 vol 900"
       ],
       "propuesta": [
         {
@@ -1316,20 +1312,20 @@
           "cantidad": 2
         },
         {
-          "sku": "KAP-CU-PRO-250",
-          "cantidad": 4
-        },
-        {
-          "sku": "KAP-AC-ARG-300",
+          "sku": "KAP-SH-MAT-5L",
           "cantidad": 5
         },
         {
-          "sku": "FIO-SH-COL-900",
+          "sku": "KAP-SH-KER-5L",
           "cantidad": 1
         },
         {
-          "sku": "FIO-AC-NUT-300",
-          "cantidad": 1
+          "sku": "FIO-FI-CPR-300",
+          "cantidad": 3
+        },
+        {
+          "sku": "FIO-MA-KER-1K",
+          "cantidad": 2
         }
       ]
     }
@@ -1339,48 +1335,40 @@
     "grupo": "reservado",
     "descripcion": "El segundo mensaje suma renglones a la propuesta del primero",
     "previo": [
-      "KAPRIS\n2 shamp matizador x300\n4 oxidante 30 volumenes x90\n5 oxi 10 volumenes x 900"
+      "orkidea\n4 shamp argan x 900\n3 shampoo keratina x300\n3 mascarilla argan 1k"
     ],
     "mensaje": {
       "customer_id": "cli-res-pedido-en-dos-mensajes",
       "channel": "whatsapp",
       "type": "text",
-      "text": "sumá también\nfiorela\n3 shampoo color x900\n1 sh keratina bidon 5l\nnordica\n4 máscara nutricion 250\n5 spray brillo\n2 masc argan x250"
+      "text": "y esto otro\nkapris\n2 champu nutrición 900ml\nSILKARA\n4 shampoo nutricion 5l\n6 mascara nutricion 1 kilo"
     },
     "esperado": {
       "resultado": "borrador",
       "items": [
         {
-          "sku": "KAP-SH-MAT-300",
-          "cantidad": 2
-        },
-        {
-          "sku": "KAP-OX-30-90",
+          "sku": "ORK-SH-ARG-900",
           "cantidad": 4
         },
         {
-          "sku": "KAP-OX-10-900",
-          "cantidad": 5
-        },
-        {
-          "sku": "FIO-SH-COL-900",
+          "sku": "ORK-SH-KER-300",
           "cantidad": 3
         },
         {
-          "sku": "FIO-SH-KER-5L",
-          "cantidad": 1
+          "sku": "ORK-MA-ARG-1K",
+          "cantidad": 3
         },
         {
-          "sku": "NOR-MA-NUT-250",
+          "sku": "KAP-SH-NUT-900",
+          "cantidad": 2
+        },
+        {
+          "sku": "SIL-SH-NUT-5L",
           "cantidad": 4
         },
         {
-          "sku": "NOR-FI-SPR-250",
-          "cantidad": 5
-        },
-        {
-          "sku": "NOR-MA-ARG-250",
-          "cantidad": 2
+          "sku": "SIL-MA-NUT-1K",
+          "cantidad": 6
         }
       ]
     }
@@ -1390,44 +1378,44 @@
     "grupo": "reservado",
     "descripcion": "Lista de 7 renglones y una aceptación: registra todas las líneas",
     "previo": [
-      "trevia\n1 acondi color 900\n1 shampoo color 300ml\n1 acondi color 300ml\n2 mascara queratina 1k\nsilkara\n1 acond keratina x900\n4 acond color 900ml\n5 sh matiz 900ml"
+      "TREVIA\n3 acondi color x 300\n3 ampolla reparadora\n1 champu color x300\n6 masc argan x 250 gr\nKAPRIS\n3 shamp queratina x5 lts\n3 brillo en spray\n4 crema de peinar"
     ],
     "mensaje": {
       "customer_id": "cli-res-lista-y-acepta",
       "channel": "whatsapp",
       "type": "text",
-      "text": "sí, cerralo así"
+      "text": "listo"
     },
     "esperado": {
       "resultado": "pedido",
       "items": [
         {
-          "sku": "TRE-AC-COL-900",
-          "cantidad": 1
+          "sku": "TRE-AC-COL-300",
+          "cantidad": 3
+        },
+        {
+          "sku": "TRE-CU-AMP-15",
+          "cantidad": 3
         },
         {
           "sku": "TRE-SH-COL-300",
           "cantidad": 1
         },
         {
-          "sku": "TRE-AC-COL-300",
-          "cantidad": 1
+          "sku": "TRE-MA-ARG-250",
+          "cantidad": 6
         },
         {
-          "sku": "TRE-MA-KER-1K",
-          "cantidad": 2
+          "sku": "KAP-SH-KER-5L",
+          "cantidad": 3
         },
         {
-          "sku": "SIL-AC-KER-900",
-          "cantidad": 1
+          "sku": "KAP-FI-SPR-250",
+          "cantidad": 3
         },
         {
-          "sku": "SIL-AC-COL-900",
+          "sku": "KAP-FI-CPR-300",
           "cantidad": 4
-        },
-        {
-          "sku": "SIL-SH-MAT-900",
-          "cantidad": 5
         }
       ]
     }
@@ -1437,7 +1425,7 @@
     "grupo": "reservado",
     "descripcion": "Recibe la propuesta y la rechaza: no se registra nada",
     "previo": [
-      "kapris\n4 mascarilla nutricion 250g\n6 acond nutricion x 300\n3 acond argan 300\n5 oxi 40 vol x900"
+      "Kapris\n5 champu queratina x900\n5 shamp nutrición 900\n2 sh argán 5 litros"
     ],
     "mensaje": {
       "customer_id": "cli-res-lista-y-rechaza",

@@ -50,7 +50,7 @@ En Norma la evaluación se separa por capas para aislar qué falla y cuánto cue
 | `adversariales` | `desarrollo` | 57 | 94,7 % [85,6–98,2] | 100,0 % | 100,0 % | 0 | 98,2 % |
 | `adversariales` | `reservado` | 57 | **89,5 %** [78,9–95,1] | **92,6 %** | **100,0 %** | 2 | 93,0 % |
 
-- **Estado del gate RNF-15 (`pedidos` / `reservado`):** cumple recall (98,2 % ≥ 95 %), precisión (100,0 % ≥ 98 %) y registros indebidos (0 = 0), pero **todavía no cumple `lineas_perdidas = 0`** por las 6 líneas perdidas ya registradas en [`MEJORAS.md`](../../MEJORAS.md) (punto 1: «termoprotector»).
+- **Estado del gate RNF-15 (`pedidos` / `reservado`):** cumple recall (98,2 % ≥ 95 %), precisión (100,0 % ≥ 98 %) y registros indebidos (0 = 0), pero **todavía no cumple `lineas_perdidas = 0`** por las 6 líneas perdidas ya registradas en [`MEJORAS.md`](../../MEJORAS.md) (punto 1: «termoprotector», ya arreglado en la búsqueda; falta re-medir).
 
 ### Desglose de `adversariales` por tema (114 corridas)
 
@@ -87,7 +87,7 @@ Solo se inspeccionan los fallos de `desarrollo` para orientar próximos arreglos
 2. **Evaluación End-to-End Multimodal (Nivel `c`: Foto real → Visión → Agente → Orden):** visión se evaluó por separado hasta nivel `b` (`gpt-6.1-terra` = 0,96) y el agente se evaluó sobre texto. Queda pendiente correr 3–5 fotos reales completas de punta a punta para medir cómo convierte el agente las `dudas` de visión en preguntas al cliente.
 3. **Conversaciones dinámicas con usuario simulado:** los 112 casos son multi-turno guionados para asegurar reproducibilidad y bajo costo; no evalúan derivas largas no guionadas de >5 turnos.
 4. **Comparación multi-modelo del agente conversacional:** se acordó reservar `gpt-6.1-terra` para visión y operar el agente de texto con `gpt-6-luna` (~0,2 centavos por conversación); no se corrió `gpt-6.1-terra` ni `gemini-3.8-flash` sobre los 3 sets de texto.
-5. **Integración operativa en vivo (Telegram + Google Sheets real + Dashboard):** `evaluar_agente` usa SQLite y CSV temporales a propósito para no tocar planillas ni exponer datos reales; la prueba operativa contra las planillas reales se valida aparte (punto 4 de `MEJORAS.md`).
+5. **Integración operativa en vivo (Telegram + Google Sheets real + Dashboard):** `evaluar_agente` usa SQLite y CSV temporales a propósito para no tocar planillas ni exponer datos reales; la prueba operativa contra las planillas reales se valida aparte (punto 2 de `MEJORAS.md`).
 6. **Tamaño muestral de `pedidos` (R-4):** con 24 casos (11 `desarrollo` / 13 `reservado`), los intervalos de confianza en `reservado` rondan ±10 pp en aciertos y ±3 pp en recall; las métricas se interpretan siempre junto con su IC 95 %.
 
 ---
