@@ -6,14 +6,16 @@ El proveedor sale de LLM_VISION_PROVIDER (o se pasa explícito, para comparar):
 - `openrouter`: cualquier modelo con visión de OpenRouter, misma API que OpenAI.
 - `gemini`: Gemini por la API de Google AI Studio.
 - `huggingface`: modelo de Hugging Face corriendo en la máquina (ver `vision_local.py`), sin API key.
+- `mlx`: modelo de Hugging Face cuantizado para MLX, en una Mac con Apple Silicon (ver `vision_mlx.py`), sin API key.
 
-Los tres primeros comparten el mismo camino de LangChain; el local arma el JSON a partir del texto que genera.
+Los tres primeros comparten el mismo camino de LangChain; los locales arman el JSON a partir del texto que generan.
 """
 
 import base64
 import io
 import json
 import logging
+import re
 import time
 from dataclasses import dataclass
 
@@ -38,7 +40,8 @@ MAX_TOKENS_ENTRADA = 100_000
 MAX_TOKENS_SALIDA = 20_000
 
 PROVEEDORES_API = ("openai", "openrouter", "gemini")
-PROVEEDORES = (*PROVEEDORES_API, "huggingface")
+PROVEEDORES_LOCALES = ("huggingface", "mlx")
+PROVEEDORES = (*PROVEEDORES_API, *PROVEEDORES_LOCALES)
 
 INSTRUCCIONES = """Sos el lector de imágenes de un distribuidor de perfumería que recibe pedidos por chat.
 Te llega una foto o captura que manda un cliente: una lista escrita a mano o impresa, una captura de otro chat,
@@ -199,6 +202,7 @@ def _leer_con_api(imagen: bytes, mime: str, proveedor: str, modelo: str, api_key
 def parsear_json(texto: str) -> ImagenLeida:
     """Saca el objeto JSON de lo que generó un modelo sin salida estructurada (puede venir entre ``` o con texto
     antes y después) y lo valida contra el esquema. Lanza ValueError si no hay un JSON válido."""
+    texto = re.sub(r"<think>.*?</think>", "", texto, flags=re.DOTALL)  # un modelo que razona igual (RF-159)
     inicio, fin = texto.find("{"), texto.rfind("}")
     if inicio == -1 or fin <= inicio:
         raise ValueError("La respuesta no tiene un objeto JSON")
@@ -208,21 +212,32 @@ def parsear_json(texto: str) -> ImagenLeida:
         raise ValueError(f"JSON inválido: {exc}") from exc
 
 
-def precargar() -> None:
-    """Si LLM_VISION_PROVIDER es huggingface, carga el modelo local ahora (tarda) en vez de en la primera foto."""
-    settings = get_settings()
-    if settings.llm_vision_provider != "huggingface":
-        return
+def _modulo_local(proveedor: str):
+    if proveedor == "mlx":
+        from internal.services import vision_mlx
+
+        return vision_mlx
     from internal.services import vision_local
 
-    modelo = settings.llm_vision_model or vision_local.MODELO_POR_DEFECTO
+    return vision_local
+
+
+def precargar() -> None:
+    """Si LLM_VISION_PROVIDER es local (huggingface o mlx), carga el modelo ahora (tarda) en vez de en la primera
+    foto."""
+    settings = get_settings()
+    proveedor = settings.llm_vision_provider
+    if proveedor not in PROVEEDORES_LOCALES:
+        return
+    local = _modulo_local(proveedor)
+    modelo = settings.llm_vision_model or local.MODELO_POR_DEFECTO
     logger.info("Visión: cargando el modelo local %s", modelo)
     inicio = time.perf_counter()
     try:
-        vision_local.cargar(modelo)
+        local.cargar(modelo)
     except ImportError as exc:
         raise ValueError(
-            f"LLM_VISION_PROVIDER=huggingface necesita el modelo local ({exc}): "
+            f"LLM_VISION_PROVIDER={proveedor} necesita el modelo local ({exc}): "
             "pip install -r requirements-vision-local.txt"
         ) from None
     logger.info("Visión: modelo local listo en %.0f s", time.perf_counter() - inicio)
@@ -239,8 +254,7 @@ def leer_imagen(imagen: bytes, proveedor: str | None = None, modelo: str | None 
         raise ValueError(f"Proveedor de visión no soportado: {proveedor}")
 
     datos, mime = preparar_imagen(imagen)
-    if proveedor == "huggingface":
-        from internal.services import vision_local
-
-        return vision_local.leer(datos, modelo or vision_local.MODELO_POR_DEFECTO)
+    if proveedor in PROVEEDORES_LOCALES:
+        local = _modulo_local(proveedor)
+        return local.leer(datos, modelo or local.MODELO_POR_DEFECTO)
     return _leer_con_api(datos, mime, proveedor, modelo or "", settings.llm_vision_api_key)

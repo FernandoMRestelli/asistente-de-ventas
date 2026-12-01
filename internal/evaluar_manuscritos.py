@@ -18,6 +18,7 @@ import contextlib
 import hashlib
 import json
 import math
+import os
 import random
 import re
 import unicodedata
@@ -1035,6 +1036,154 @@ def comparar(resumen_antes: dict, resumen_despues: dict) -> tuple[str, list[str]
     return "\n".join(lineas), avisos
 
 
+# --- Registro de la corrida (RF-161) ---
+
+# Las fotos versionadas van en tests/: el hook de archivos prohibidos no deja multimedia en otro lado
+FOTOS_DEL_REGISTRO = Path("tests/fixtures/benchmark_manuscritos/fotos")
+
+
+def _celda(texto: str | None) -> str:
+    return " ".join((texto or "").split()).replace("|", "/")
+
+
+def _texto_leido(leido: Leido) -> str:
+    """El renglón como lo escribió el modelo (en el nivel b, `texto` es la consulta a la búsqueda)."""
+    return _celda(leido.textos[0] or leido.texto)
+
+
+def _marca_del_par(par: Par) -> str:
+    if par.duda:
+        return "duda"
+    if not par.cantidad_ok:
+        return f"mal (cantidad {_num(par.leido.cantidad, '{:g}')})"
+    return "bien" if par.variante_ok else "mal (variante)"
+
+
+def _foto_de(puntuado: Puntuado, nivel: str, foto: str) -> Foto | None:
+    return next((f for fotos in puntuado.fotos.get(nivel, {}).values() for f in fotos if f.caso["id"] == foto), None)
+
+
+def _salidas_por_modelo(carpeta_corrida: Path) -> dict[str, dict[str, dict]]:
+    salidas = {}
+    for carpeta in sorted(p for p in carpeta_corrida.iterdir() if p.is_dir()):
+        if leidas := leer_salidas(carpeta):
+            primera = next(iter(leidas.values()))
+            salidas[f"{primera['proveedor']}:{primera['modelo']}"] = leidas
+    return salidas
+
+
+def registro_markdown(
+    carpeta_corrida: Path,
+    casos: list[dict],
+    puntuados: list[Puntuado],
+    precios: dict[str, tuple[float, float]] | None = None,
+    carpeta_fotos: Path | None = None,
+    destino: Path | None = None,
+) -> str:
+    """El registro de una corrida, para versionar (RF-161): por modelo y por foto, con cada renglón y el JSON que
+    devolvió cada modelo. Sin la persona ni el sexo: de la foto van su id, la lista, el grupo, la luz y el papel. Si
+    `carpeta_fotos` tiene `<id>.jpg`, la sección de esa foto la muestra, con la ruta relativa a `destino` (la carpeta
+    del registro)."""
+    precios = precios or {}
+    salidas = _salidas_por_modelo(carpeta_corrida)
+    modelos = [puntuado.modelo for puntuado in puntuados]
+    por_modelo = {puntuado.modelo: puntuado for puntuado in puntuados}
+    lineas = [f"# Registro de la corrida {carpeta_corrida.name}", ""]
+    huellas = sorted({(puntuado.huella or "mezcladas")[:8] for puntuado in puntuados})
+    lineas += [f"Huella del prompt: {', '.join(huellas)}. Modelos: {', '.join(f'`{m}`' for m in modelos)}.", ""]
+
+    lineas.append("## Por modelo")
+    lineas.append("")
+    grupo_de = {caso["id"]: caso["grupo"] for caso in casos}
+    filas = []
+    for modelo in modelos:
+        propias = salidas.get(modelo, {})
+        precio = precios.get(modelo)
+        for grupo, m_b in por_modelo[modelo].resumen.get("b", {}).items():
+            if not m_b:
+                continue
+            del_grupo = [salida for foto, salida in propias.items() if grupo_de.get(foto) == grupo]
+            entrada = sum(salida.get("tokens_entrada") or 0 for salida in del_grupo)
+            salida_tokens = sum(salida.get("tokens_salida") or 0 for salida in del_grupo)
+            costos = [_usd(salida, precio) for salida in del_grupo]
+            usd = "?" if any(costo is None for costo in costos) else f"{sum(costos):.4f}"
+            m_a = por_modelo[modelo].resumen.get("a", {}).get(grupo) or {}
+            filas.append((
+                modelo, grupo, str(m_b["fotos"]), _num(m_a.get("S"), "{:.3f}"), _num(m_b["S"], "{:.3f}"),
+                _num(m_b["errores_graves_pct"], "{:.1f} %"), _num(m_b["segundos_p50"], "{}"),
+                f"{entrada} / {salida_tokens}", usd,
+            ))  # fmt: skip
+    lineas += _tabla_markdown(("Modelo", "Grupo", "Fotos", "S (a)", "S (b)", "Errores graves (b)", "Segundos p50",
+                               "Tokens entrada / salida", "USD"), filas)  # fmt: skip
+
+    corridas = sorted({foto for propias in salidas.values() for foto in propias})
+    for caso in sorted((c for c in casos if c["id"] in corridas), key=lambda c: c["id"]):
+        foto = caso["id"]
+        condiciones = caso.get("condiciones", {})
+        lineas += [
+            f"## {foto}",
+            "",
+            f"Lista {caso.get('lista', '?')}, grupo {caso['grupo']}, luz {condiciones.get('luz', 'sin dato')}, "
+            f"papel {condiciones.get('papel', 'sin dato')}, {len(caso['renglones'])} renglones esperados.",
+            "",
+        ]
+        if carpeta_fotos is not None and (carpeta_fotos / f"{foto}.jpg").exists():
+            ruta = Path(os.path.relpath(carpeta_fotos / f"{foto}.jpg", destino or Path.cwd())).as_posix()
+            lineas += [f'<img src="{ruta}" alt="Foto {foto}" width="360">', ""]
+        filas = []
+        for modelo in modelos:
+            salida = salidas.get(modelo, {}).get(foto)
+            if salida is None:
+                continue
+            fotos = {nivel: _foto_de(por_modelo[modelo], nivel, foto) for nivel in NIVELES}
+            b = fotos["b"]
+            usd = _usd(salida, precios.get(modelo))
+            filas.append((
+                modelo, _num(fotos["a"].S if fotos["a"] else None, "{:.2f}"), _num(b.S if b else None, "{:.2f}"),
+                str(len(b.omitidos)) if b else "-", str(b.errores_graves) if b else "-",
+                str(len(b.sobrantes)) if b else "-", str(sum(par.duda for par in b.pares)) if b else "-",
+                _num(salida.get("segundos"), "{:.0f}"),
+                f"{salida.get('tokens_entrada') or '-'} / {salida.get('tokens_salida') or '-'}",
+                "?" if usd is None else f"{usd:.4f}",
+            ))  # fmt: skip
+        lineas += _tabla_markdown(("Modelo", "S (a)", "S (b)", "Omitidos", "Errores graves", "Sobrantes", "Dudas",
+                                   "Segundos", "Tokens entrada / salida", "USD"), filas)  # fmt: skip
+
+        renglones = []
+        fotos_b = {m: _foto_de(por_modelo[m], "b", foto) for m in modelos if foto in salidas.get(m, {})}
+        for esperado in sorted(caso["renglones"], key=lambda renglon: renglon["n"]):
+            celdas = []
+            for foto_b in fotos_b.values():
+                par = next((par for par in foto_b.pares if par.esperado is esperado), None) if foto_b else None
+                if foto_b is None:
+                    celdas.append("sin lectura")
+                elif par is None:
+                    celdas.append("omitido")
+                else:
+                    celdas.append(f"{_marca_del_par(par)}: {_texto_leido(par.leido)}")
+            renglones.append((str(esperado["n"]), _celda(esperado["texto"]), *celdas))
+        sobran = [
+            "; ".join(_texto_leido(sobrante.leido) for sobrante in foto_b.sobrantes) or "-" if foto_b else "-"
+            for foto_b in fotos_b.values()
+        ]
+        renglones.append(("", "**sobra**", *sobran))
+        lineas += ["Lo que leyó cada modelo, en el nivel (b):", ""]
+        lineas += _tabla_markdown(("#", "Esperado", *fotos_b), renglones)
+
+        for modelo in modelos:
+            salida = salidas.get(modelo, {}).get(foto)
+            if salida is None:
+                continue
+            if salida["resultado"] is not None:
+                cuerpo, lenguaje = json.dumps(salida["resultado"], ensure_ascii=False, indent=2), "json"
+            else:
+                cuerpo, lenguaje = salida.get("crudo") or f"(sin respuesta: {salida.get('error')})", "text"
+            error = f" · {salida['error'].splitlines()[0]}" if salida.get("error") else ""
+            lineas += [f"<details><summary>JSON de <code>{modelo}</code>{error}</summary>", "",
+                       f"```{lenguaje}", cuerpo, "```", "", "</details>", ""]  # fmt: skip
+    return "\n".join(lineas)
+
+
 def _detalle(puntuados: list[Puntuado]) -> str:
     lineas = []
     for puntuado in puntuados:
@@ -1097,6 +1246,10 @@ def main(argv: list[str] | None = None) -> int:
                           help="escribe ordenar.md con N pares de desarrollo para ordenar a mano")  # fmt: skip
     puntuar_.add_argument("--semilla", type=int, default=SEMILLA_ORDENAR)
     puntuar_.add_argument("--markdown", action="store_true", help="escribe resumen.md con tablas para copiar")
+    puntuar_.add_argument("--registro", type=Path, metavar="ARCHIVO",
+                          help="escribe el registro por foto de la corrida, con el JSON de cada modelo")  # fmt: skip
+    puntuar_.add_argument("--fotos", type=Path, default=FOTOS_DEL_REGISTRO,
+                          help="carpeta con las fotos <id>.jpg que muestra el registro")  # fmt: skip
 
     comparar_ = comandos.add_parser("comparar", help="Compara dos corridas: S y errores graves por modelo y nivel")
     comparar_.add_argument("antes", help="la corrida de antes: nombre de la carpeta en corridas/, o su ruta")
@@ -1163,6 +1316,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.markdown:
         (carpeta / "resumen.md").write_text(resumen_markdown(resumen), encoding="utf-8")
         print(f"\nTablas en {carpeta / 'resumen.md'}")
+    if args.registro:
+        args.registro.parent.mkdir(parents=True, exist_ok=True)
+        registro = registro_markdown(carpeta, casos, puntuados, dict(args.precio), args.fotos, args.registro.parent)
+        args.registro.write_text(registro, encoding="utf-8")
+        print(f"\nRegistro en {args.registro}")
     print(f"\nResumen en {carpeta / 'resumen.json'}")
     return 0
 

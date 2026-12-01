@@ -395,3 +395,69 @@ def test_topes_de_tokens_del_modelo_local(monkeypatch, largo):
     else:
         assert red.llamadas == []
         assert lectura.resultado is None and "100000" in lectura.error
+
+
+class _ProcesadorQuePiensa(_ProcesadorFalso):
+    """Guarda lo que recibe la plantilla y genera un razonamiento antes del JSON, como Qwen3.5."""
+
+    def __init__(self):
+        super().__init__(4000)
+        self.plantilla: dict = {}
+
+    def apply_chat_template(self, *args, **kwargs):
+        self.plantilla = kwargs
+        return super().apply_chat_template(*args, **kwargs)
+
+    def batch_decode(self, *_, **__):
+        return ['<think>\nEl renglón {1} dice keratina.\n</think>\n\n' + json.dumps(LEIDA)]
+
+
+def test_modelo_local_no_razona(monkeypatch):
+    """CA-270: la plantilla recibe enable_thinking=False y la lectura sale del JSON, sin el razonamiento."""
+    pytest.importorskip("torch")
+    procesador = _ProcesadorQuePiensa()
+    monkeypatch.setattr(vision_local, "cargar", lambda _modelo: (procesador, _RedFalsa()))
+
+    lectura = vision_local.leer(png())
+
+    assert procesador.plantilla["enable_thinking"] is False
+    assert lectura.error is None and lectura.resultado.renglones[1].marca == "Koleston"
+
+
+def test_proveedor_mlx(settings, monkeypatch):
+    """CA-271: con LLM_VISION_PROVIDER=mlx lee el modelo MLX por defecto, sin razonar, con el tope de salida."""
+    from internal.services import vision_mlx
+
+    settings(LLM_VISION_PROVIDER="mlx", LLM_VISION_MODEL="")
+    llamadas = []
+
+    class _Resultado:
+        text = f"```json\n{json.dumps(LEIDA)}\n```"
+        prompt_tokens, generation_tokens = 4000, 900
+
+    def generate(red, procesador, texto, **kwargs):
+        llamadas.append({"texto": texto, **kwargs})
+        assert Path(kwargs["image"][0]).read_bytes()  # la imagen preparada está en el archivo
+        return _Resultado()
+
+    def apply_chat_template(procesador, config, prompt, **kwargs):
+        llamadas.append({"plantilla": kwargs})
+        return prompt
+
+    monkeypatch.setattr(vision_mlx, "cargar", lambda modelo: (type("Red", (), {"config": {}})(), modelo))
+    monkeypatch.setitem(__import__("sys").modules, "mlx_vlm", type("M", (), {"generate": staticmethod(generate)}))
+    monkeypatch.setitem(
+        __import__("sys").modules,
+        "mlx_vlm.prompt_utils",
+        type("P", (), {"apply_chat_template": staticmethod(apply_chat_template)}),
+    )
+
+    lectura = vision_service.leer_imagen(png())
+
+    plantilla, generacion = llamadas
+    assert plantilla["plantilla"]["enable_thinking"] is False and plantilla["plantilla"]["num_images"] == 1
+    assert '"renglones"' in generacion["texto"]  # el esquema va en el prompt
+    assert generacion["max_tokens"] == 20_000 and generacion["enable_thinking"] is False
+    assert (lectura.proveedor, lectura.modelo) == ("mlx", vision_mlx.MODELO_POR_DEFECTO)
+    assert (lectura.tokens_entrada, lectura.tokens_salida) == (4000, 900)
+    assert lectura.resultado.renglones[1].marca == "Koleston"

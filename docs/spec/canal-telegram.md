@@ -129,7 +129,7 @@ Se suma `telegram` (`web | whatsapp | telegram`) en `IncomingMessage`, `OrderDra
 | `LLM_PROVIDER` | Sí, para el agente | `gemini`, `groq` u `openrouter` (free tier), u `openai` (pago, ej. `gpt-6-luna`; `.env.example` trae `openai`) |
 | `LLM_MODEL` | Sí, para el agente | P. ej. `nvidia/nemotron-3.5-lightning:free` en OpenRouter, `gemini-3.8-flash` o `gpt-6-luna` |
 | `LLM_API_KEY` | Sí, para el agente | API key del proveedor (OpenRouter, Groq, Google AI Studio u OpenAI) |
-| `LLM_VISION_PROVIDER`, `LLM_VISION_MODEL`, `LLM_VISION_API_KEY` | No, para leer fotos | `huggingface` (local, sin key), `openai`, `openrouter` o `gemini`. Vacío: la foto recibe el pedido de escribirla |
+| `LLM_VISION_PROVIDER`, `LLM_VISION_MODEL`, `LLM_VISION_API_KEY` | No, para leer fotos | `huggingface` (local, sin key), `mlx` (local cuantizado, solo Mac con Apple Silicon, RF-160), `openai`, `openrouter` o `gemini`. Vacío: la foto recibe el pedido de escribirla |
 | `AUDIO_ENABLED`, `AUDIO_PROVIDER`, `AUDIO_MODEL`, `AUDIO_API_KEY` | No, para audios | `gemini`, `groq`, `openai`. Vacío o false: el audio recibe el pedido de escribirlo (RF-32) |
 
 ### 4.3 Modelo con LangChain

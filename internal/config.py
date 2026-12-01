@@ -17,7 +17,8 @@ class Settings(BaseSettings):
     llm_model: str | None = None
     llm_api_key: str | None = None
 
-    # Lectura de imágenes (internal/services/vision_service.py): openai, openrouter, gemini o huggingface (local).
+    # Lectura de imágenes (internal/services/vision_service.py): openai, openrouter, gemini, huggingface (local) o mlx
+    # (local cuantizado, solo Mac con Apple Silicon).
     # Vacío: las fotos reciben el pedido de escribirlo (RF-32)
     llm_vision_provider: str | None = None
     llm_vision_model: str | None = None

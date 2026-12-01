@@ -163,6 +163,14 @@ def test_correr_con_tope_de_llamadas(carpeta):
     assert len(lector.fotos) == 2 and informe.problema is None and informe.cortada
 
 
+def test_mlx_no_pide_tope_de_llamadas(carpeta):
+    """CA-272: el proveedor mlx es local: corre sin --max-llamadas."""
+    casos = _casos(carpeta, ["p01-A"])
+    lector = Lector()
+    informe = em.correr(casos, carpeta, carpeta / "corridas" / "prueba", [("mlx", "falso")], leer=lector)
+    assert lector.fotos == ["p01-A"] and informe.problema is None
+
+
 def test_correr_con_otro_prompt_se_niega(carpeta, monkeypatch):
     """CA-230: con otras INSTRUCCIONES, la corrida que ya tiene salidas no sigue y pide otra --corrida."""
     casos = _casos(carpeta, ["p01-A", "p02-A"])
@@ -708,6 +716,61 @@ def test_resumen_markdown(carpeta):
     for dato in ("Pedido para Norma", "producto001", "persona"):
         assert dato not in texto
 
+
+def test_registro_de_la_corrida(carpeta):
+    """CA-273: el registro tiene la tabla por modelo, cada foto con sus renglones, tokens, USD y el JSON de cada
+    modelo, sin la persona ni el sexo."""
+    casos = _casos(carpeta, ["p01-A", "p02-A"])
+    (carpeta / "casos.json").write_text(json.dumps(casos), encoding="utf-8")
+    corrida = carpeta / "corridas" / "prueba"
+    em.correr(casos, carpeta, corrida, [("openai", "dos")], leer=Lector(), max_llamadas=5)
+    sobrante = RenglonLeido(texto="3 tinte rojo", cantidad=3, producto="tinte rojo")
+    parcial = Lector(resultado=_imagen(LEIDOS_REALES[0], sobrante))
+    em.correr(casos, carpeta, corrida, [("openrouter", "tres")], leer=parcial, max_llamadas=5, solo="p01-A")
+    parcial.devolver_invalido = True
+    em.correr(casos, carpeta, corrida, [("openrouter", "tres")], leer=parcial, max_llamadas=5, solo="p02-A")
+
+    registro = carpeta / "docs" / "prueba.md"
+    (carpeta / "fixtures").mkdir()
+    (carpeta / "fixtures" / "p01-A.jpg").write_bytes(b"foto")
+    argumentos = ["puntuar", str(corrida), "--casos", str(carpeta / "casos.json"), "--registro", str(registro),
+                  "--fotos", str(carpeta / "fixtures")]  # fmt: skip
+    assert em.main([*argumentos, "--precio", "openai:dos=1,5"]) == 0
+    texto = registro.read_text(encoding="utf-8")
+
+    assert "## Por modelo" in texto and "| openai:dos | desarrollo | 2 |" in texto
+    p01 = texto.split("## p01-A")[1].split("## p02-A")[0]
+    assert "Lista L01, grupo desarrollo, luz natural, papel hoja lisa, 3 renglones esperados." in p01
+    assert "| 1000 / 200 | 0.0020 |" in p01 and "| 1000 / 200 | ? |" in p01  # (1000·1 + 200·5) / 1e6
+    assert "| 1 | keratina nordika 900 | bien: 2 sh keratina Nordika x900 | bien: 2 sh keratina Nordika x900 |" in p01
+    assert "| 3 | belkor matizador 900 | bien: 4 Belkor sh matizador 900 | omitido |" in p01
+    assert "|  | **sobra** | - | 3 tinte rojo |" in p01
+    assert "<summary>JSON de <code>openai:dos</code></summary>" in p01 and '"legible": true' in p01
+    assert '<img src="../fixtures/p01-A.jpg" alt="Foto p01-A" width="360">' in p01
+    p02 = texto.split("## p02-A")[1]
+    assert "<img" not in p02
+    assert "JSON inválido" in p02 and "no es JSON" in p02
+    for dato in ("prefiero no responder", "persona", "sexo"):
+        assert dato not in texto
+
+
+def test_registro_separa_los_grupos(carpeta):
+    """CA-274: con una foto de desarrollo y otra del reservado, cada fila de la tabla por modelo lleva los tokens y
+    el USD de su grupo, no los de las dos fotos."""
+    casos = _casos(carpeta, ["p01-A", "p02-A"], grupos={"p02-A": "reservado"})
+    (carpeta / "casos.json").write_text(json.dumps(casos), encoding="utf-8")
+    corrida = carpeta / "corridas" / "prueba"
+    em.correr(casos, carpeta, corrida, [("openai", "dos")], grupo="todos", leer=Lector(), max_llamadas=5)
+
+    registro = carpeta / "docs" / "prueba.md"
+    argumentos = ["puntuar", str(corrida), "--casos", str(carpeta / "casos.json"), "--registro", str(registro)]
+    assert em.main([*argumentos, "--precio", "openai:dos=1,5"]) == 0
+    tabla = registro.read_text(encoding="utf-8").split("## Por modelo")[1].split("## p01-A")[0]
+    filas = [linea for linea in tabla.splitlines() if linea.startswith("| openai:dos |")]
+
+    assert [fila.split(" | ")[1] for fila in filas] == ["desarrollo", "reservado"]
+    for fila in filas:  # una foto por grupo: 1000 / 200 tokens y (1000·1 + 200·5) / 1e6 USD
+        assert fila.endswith("| 1000 / 200 | 0.0020 |")
 
 def test_comparar_corridas(carpeta):
     """CA-256: comparar dos corridas da la diferencia de S por modelo y nivel, y avisa si las fotos no coinciden o

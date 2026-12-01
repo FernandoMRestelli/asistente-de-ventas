@@ -9,10 +9,10 @@
 | | |
 |---|---|
 | Etapa del roadmap | 03 · Pedidos multimodales |
-| Estado | Implementado (RF-126 a RF-153); falta validar la scoring con el orden a mano |
+| Estado | Implementado (RF-126 a RF-153, RF-159 a RF-161); falta validar la scoring con el orden a mano |
 | Responsable | Federico Picado |
 | Requisitos relacionados | RF-101 a RF-110 y RNF-18 ([lectura de imágenes](lectura-de-imagenes.md)), D-50 (desarrollo y reservado) |
-| IDs que reserva | RF-126 a RF-153, CA-218 a CA-256 |
+| IDs que reserva | RF-126 a RF-153, RF-159 a RF-161, CA-218 a CA-256, CA-270 a CA-274 |
 
 ## 1. Objetivo
 
@@ -501,6 +501,9 @@ En la carpeta de la corrida (§3.5). La clave:
 | RF-151 | El resumen cuenta los tachados inventados: tachados leídos que no tienen las palabras de ningún tachado de la revisión; no entran a S ni al filtro |
 | RF-152 | El resumen cuenta cuántas veces la señal de faltante (más líneas de producto en `texto` que `renglones`) detectó, dio una falsa alarma o no detectó una salida con renglones de menos, sin las fotos de `para_revisar` |
 | RF-153 | `puntuar <corrida> --markdown` escribe `resumen.md` con una tabla por nivel (modelo, grupo, fotos, S, intervalo, elegible, errores graves %, segundos p50, USD por foto con «?» si no hay precio), las 5 peores hojas de cada modelo en el nivel (b) y las fotos para revisar. `comparar <corrida_antes> <corrida_despues>` muestra por modelo y nivel la S y los errores graves de las dos corridas y su diferencia (con `--markdown` la escribe en `comparacion.md`, en la carpeta de la segunda) y avisa si las fotos no coinciden o si un modelo está en una sola |
+| RF-159 | El modelo local de visión arma el prompt con `enable_thinking=False`, para que los modelos que razonan antes de responder (Qwen3.5) contesten directo con el JSON; a los que no razonan no les cambia nada. Si igual llega un bloque `<think>…</think>`, se saca antes de buscar el JSON. Cambia también la lectura del bot, no solo el benchmark |
+| RF-160 | El proveedor de visión `mlx` lee la imagen con un modelo de Hugging Face cuantizado para MLX (Apple Silicon, con `mlx-vlm`), por defecto `mlx-community/Qwen3.5-9B-4bit`. Usa el mismo prompt que el modelo local, sin razonar, con el tope de salida de RF-148, y no cuesta plata: `correr` no le pide `--max-llamadas`. Se elige con `--modelo mlx:<repo>` o `LLM_VISION_PROVIDER=mlx` |
+| RF-161 | `puntuar <corrida> --registro <archivo.md>` escribe el registro de la corrida, para versionar: por modelo, el S de (a) y (b) por grupo, los errores graves de (b), los segundos p50 y los tokens y USD de las fotos de ese grupo; y por foto, su id, lista, grupo, luz y papel, una tabla por modelo con S (a) y (b), omitidos, errores graves, sobrantes, dudas, segundos, tokens y USD, una tabla con cada renglón esperado y lo que leyó cada modelo en el nivel (b) (bien, con duda, mal u omitido) más lo que sobra, y el JSON que devolvió cada modelo en un bloque desplegable. Si la foto está en `--fotos` (por defecto `tests/fixtures/benchmark_manuscritos/fotos/<id>.jpg`, porque el hook de archivos prohibidos solo deja versionar imágenes dentro de `tests/`), la sección de esa foto la muestra, con la ruta relativa al registro. No lleva la persona, el sexo ni otro dato del Form |
 
 ## 6. Criterios de aceptación
 
@@ -545,6 +548,11 @@ En la carpeta de la corrida (§3.5). La clave:
 | CA-254 | Salidas con 15 líneas de producto en `texto` y 12 renglones, con 15 y 15, con 14 y 14 en una hoja de 15, y con encabezado y fecha sin números | Se cuenta la señal | Detectada, bien, no detectada, y el encabezado y la fecha no cuentan como líneas de producto | `tests/test_evaluar_manuscritos.py::test_senal_de_faltante` |
 | CA-255 | Una corrida de dos modelos con una foto para revisar y un modelo sin precio | `puntuar --markdown` | `resumen.md` tiene una tabla por nivel con sus columnas y «?» en el USD sin precio, las peores hojas del nivel (b), la foto para revisar, y solo ids de foto (`pNN-A`): ni personas ni textos de renglones | `tests/test_evaluar_manuscritos.py::test_resumen_markdown` |
 | CA-256 | Dos corridas sintéticas, la segunda con un modelo que lee mejor, una foto de menos y un modelo que la primera no tiene | `comparar` | La diferencia de S por modelo y nivel es la correcta; avisa que las fotos no coinciden y que un modelo está en una sola corrida; con `--markdown` escribe `comparacion.md` en la segunda | `tests/test_evaluar_manuscritos.py::test_comparar_corridas` |
+| CA-270 | Un modelo local que genera `<think>…</think>` y después el JSON, y la plantilla del procesador | Se lee la imagen | La plantilla recibe `enable_thinking=False` y la lectura sale del JSON, sin el razonamiento | `tests/test_vision.py::test_modelo_local_no_razona` |
+| CA-271 | `LLM_VISION_PROVIDER=mlx` y un generador falso que devuelve el JSON con 4.000 tokens de entrada y 900 de salida | Se lee la imagen | La lectura sale del proveedor `mlx`, con el modelo por defecto, el esquema en el prompt, sin razonar, con `max_tokens=20000` y los tokens del generador | `tests/test_vision.py::test_proveedor_mlx` |
+| CA-272 | Una corrida con `mlx:mlx-community/Qwen3.5-9B-4bit` sin `--max-llamadas` | `correr` | Corre la foto: el proveedor `mlx` no es de API y no pide tope de llamadas | `tests/test_evaluar_manuscritos.py::test_mlx_no_pide_tope_de_llamadas` |
+| CA-273 | Una corrida de dos modelos sobre dos fotos, uno con precio y otro con una salida de JSON inválido | `puntuar --registro` | El archivo tiene la tabla por modelo, una sección por foto con su lista, grupo y condiciones, cada renglón esperado con la marca de cada modelo (bien, mal u omitido), los sobrantes, los tokens y el USD del modelo con precio («?» en el otro), el JSON de cada modelo y el texto crudo del inválido, y la imagen de la foto que está en `--fotos`, con la ruta relativa al registro, y no la de la otra; no aparecen la persona ni el sexo | `tests/test_evaluar_manuscritos.py::test_registro_de_la_corrida` |
+| CA-274 | Una corrida de un modelo con precio sobre una foto de `desarrollo` y otra del `reservado` | `puntuar --registro` | La tabla por modelo tiene una fila por grupo, y cada una lleva los tokens y el USD de su foto, no los de las dos | `tests/test_evaluar_manuscritos.py::test_registro_separa_los_grupos` |
 
 ## 7. Errores y casos borde
 
@@ -632,7 +640,7 @@ En la carpeta de la corrida (§3.5). La clave:
   desarrollo: hacerlo en el reservado sería mirarlo.
 - **El reservado se congela.** Sin congelarlo, cada foto nueva podría ir a parar al reservado después de que ya se
   midió con él, y el número final dejaría de ser comparable.
-- **Abierta: el id exacto de GPT Terra.** Hace falta antes de correr; no cambia nada de esta spec.
+- **Cerrada: el id de GPT Terra es `gpt-6.1-terra`.** No cambia nada de esta spec.
 
 ## 9. Plan de implementación
 
@@ -650,5 +658,10 @@ En la carpeta de la corrida (§3.5). La clave:
 10. ~~Implementarlos en `evaluar_manuscritos`, con sus tests.~~
 11. ~~RF-153 y CA-255, CA-256: `puntuar --markdown` y `comparar`, con sus tests.~~
 12. Validar la scoring con el orden a mano (§3.5) sobre desarrollo.
-13. Con las fotos: armar `casos.json`, correr Qwen local sobre `desarrollo` y, con permiso de quien paga la clave,
-   `gpt-6-luna` y GPT Terra con `--max-llamadas`. El reservado se corre al final, una vez, para medir.
+13. ~~Con las fotos: armar `casos.json`, correr Qwen local sobre `desarrollo` y, con permiso de quien paga la clave,
+   `gpt-6-luna` y `gpt-6.1-terra` con `--max-llamadas`~~ (§11 del diseño). El reservado se corre al final, una vez,
+   para medir.
+14. ~~RF-159 y RF-160 con CA-270 a CA-272: el modelo local sin razonar y el proveedor `mlx`, para comparar Qwen3.5-4B
+   (transformers) con Qwen3.5-9B en 4 bits (MLX) en la misma corrida.~~
+15. ~~RF-161, CA-273 y CA-274: `puntuar --registro`, el registro por foto de cada corrida, que se versiona en
+   `docs/benchmark-manuscritos/`.~~
