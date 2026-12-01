@@ -5,8 +5,8 @@ propios: no toca los pedidos locales ni las planillas, aunque estén configurada
 Solo manda datos inventados. Cada caso hace varias llamadas al LLM: en el free tier conviene usar --pausa.
 
 Hay tres conjuntos de casos (--set):
-- `mensajes` (por defecto): `data_example/mensajes.json` contra `data_example/catalogo.csv`, de 15 productos.
-- `pedidos`: `data_example/pedidos_evaluacion.json` contra `data_example/catalogo_evaluacion.csv`, de unos 400.
+- `mensajes` (por defecto): `data_example/mensajes.json` contra `tests/fixtures/catalogo_mini.csv`, de 15 productos.
+- `pedidos`: `data_example/pedidos_evaluacion.json` contra `data_example/catalogo_test.csv`, de unos 400.
   Son listas largas con el formato de los pedidos reales (RF-59); lo reservado se compara con el umbral de RNF-15.
 - `adversariales`: `data_example/adversariales.json`, contra el mismo catálogo. Aceptaciones con trampa, falta de
   evidencia, inyección y datos del negocio (RF-116), y lo que no está en el catálogo, sea del rubro o no (tema `rubro`,
@@ -41,9 +41,9 @@ from pathlib import Path
 DATOS = Path(__file__).resolve().parent.parent / "data_example"
 # Cada conjunto corre contra su catálogo: los SKU esperados salen de ahí
 CONJUNTOS = {
-    "mensajes": (DATOS / "mensajes.json", DATOS / "catalogo.csv"),
-    "pedidos": (DATOS / "pedidos_evaluacion.json", DATOS / "catalogo_evaluacion.csv"),
-    "adversariales": (DATOS / "adversariales.json", DATOS / "catalogo_evaluacion.csv"),
+    "mensajes": (DATOS / "mensajes.json", DATOS.parent / "tests" / "fixtures" / "catalogo_mini.csv"),
+    "pedidos": (DATOS / "pedidos_evaluacion.json", DATOS / "catalogo_test.csv"),
+    "adversariales": (DATOS / "adversariales.json", DATOS / "catalogo_test.csv"),
 }
 GRUPOS = ("desarrollo", "reservado")  # un caso sin grupo es de desarrollo (RF-116, D-50)
 # Casos seguidos sin respuesta del LLM: con la cuota agotada, seguir no mide nada (RF-117)

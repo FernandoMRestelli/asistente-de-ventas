@@ -9,7 +9,7 @@
 `data/benchmark_manuscritos/corridas/<corrida>/<modelo>/<foto>.json`; lo que ya está guardado no se vuelve a pedir.
 Un modelo de API cuesta plata: sin --max-llamadas no se llama. Por defecto corre solo el grupo `desarrollo`.
 
-`puntuar` lee esas salidas y puntúa la lectura (nivel a) y la lectura + búsqueda contra catalogo_evaluacion.csv
+`puntuar` lee esas salidas y puntúa la lectura (nivel a) y la lectura + búsqueda contra catalogo_test.csv
 (nivel b), sin llamar a ningún modelo. Escribe `resumen.json` en la carpeta de la corrida y muestra una tabla.
 """
 
@@ -52,7 +52,7 @@ Buscador = Callable[[list[dict]], list[dict]]
 
 @contextlib.contextmanager
 def catalogo_de_evaluacion(ruta: Path = CATALOGO) -> Iterator[list]:
-    """`inventory_service.get_catalog` devuelve catalogo_evaluacion.csv con stock en todo, como en `evaluar_busqueda`.
+    """`inventory_service.get_catalog` devuelve catalogo_test.csv con stock en todo, como en `evaluar_busqueda`.
 
     Lo usan la búsqueda del nivel (b) y, con `VISION_MARCAS`, las marcas que se suman al prompt de visión: así el
     benchmark no lee Sheets ni la base, y las marcas son las del catálogo de las listas.

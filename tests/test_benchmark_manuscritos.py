@@ -22,7 +22,7 @@ def listas(pool):
 
 
 def test_pool_coherente_con_el_catalogo(pool):
-    """CA-218: el pool versionado no tiene problemas contra catalogo_evaluacion.csv."""
+    """CA-218: el pool versionado no tiene problemas contra catalogo_test.csv."""
     assert bm.validar_pool(pool, bm.leer_skus()) == []
 
 

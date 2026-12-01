@@ -24,8 +24,8 @@ class Settings(BaseSettings):
     llm_vision_model: str | None = None
     llm_vision_api_key: str | None = None
     # Suma las marcas del catálogo a las instrucciones de la lectura, para leer nombres de marca mal escritos.
-    # Solo marcas: ni productos ni precios
-    vision_marcas: bool = False
+    # Solo marcas: ni productos ni precios. Activo por defecto, como en el benchmark de manuscritos (RF-164)
+    vision_marcas: bool = True
 
     # Módulo de Audio (Speech-to-Text). Proveedores: gemini, groq, openai
     audio_enabled: bool = False
@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     orders_sheet_id: str | None = None
     catalog_worksheet: str | None = None  # hoja dentro de Sheet 1; vacío: la primera
     orders_worksheet: str | None = None  # hoja dentro de Sheet 2; vacío: la primera
-    catalog_file: str = "data_example/catalogo.csv"
+    catalog_file: str = "data_example/catalogo_test.csv"  # el de prueba, el mismo de las evaluaciones
     orders_file: str = "data/pedidos.csv"
     # Una fila por línea de cada orden (RF-75). Vacío: junto a ORDERS_FILE, con `_lineas` en el nombre
     order_lines_file: str | None = None

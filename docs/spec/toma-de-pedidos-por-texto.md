@@ -157,7 +157,7 @@ midió nada.
   después contesta con texto suelto.
 - `data_example/mensajes.json` tiene 32 casos. Solo `pedido-largo-con-una-duda` tiene varios renglones, y son 7. El
   caso con más productos espera 3.
-- Los casos corren contra `data_example/catalogo.csv`, de 15 productos. El catálogo de trabajo tiene 1.090, de 57
+- Los casos corren contra `tests/fixtures/catalogo_mini.csv` (antes `data_example/catalogo.csv`), de 15 productos. El catálogo de trabajo tiene 1.090, de 57
   marcas, y ahí «acondicionador» coincide con 90 productos.
 - El criterio es todo o nada sobre el último turno. Un pedido de 30 renglones con 29 bien y 1 mal cuenta igual que
   uno con todo mal.
@@ -191,7 +191,7 @@ midió nada.
    requisito mínimo es que use tools de forma confiable; hoy el modelo por defecto no lo cumple.
 
 **Archivos:** `internal/evaluar_agente.py`, `data_example/pedidos_evaluacion.json` y
-`data_example/catalogo_evaluacion.csv` (nuevos), `tests/datos_sinteticos.py`, `tests/test_evaluacion.py` (nuevo,
+`data_example/catalogo_test.csv` (nuevos), `tests/datos_sinteticos.py`, `tests/test_evaluacion.py` (nuevo,
 prueba los datos y las métricas con resultados armados a mano y con el modelo falso).
 
 **Hecho cuando:** hay una corrida completa documentada en `MEJORAS.md` con las métricas por línea, y cada mejora de

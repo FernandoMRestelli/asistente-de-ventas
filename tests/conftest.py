@@ -22,6 +22,9 @@ DATA_DIR = Path(tempfile.mkdtemp(prefix="norma-tests-"))
 os.environ["DATABASE_URL"] = f"sqlite:///{DATA_DIR / 'norma.db'}"
 os.environ["CHECKPOINT_DB"] = str(DATA_DIR / "checkpoints.db")
 os.environ["ORDERS_FILE"] = str(DATA_DIR / "pedidos.csv")
+# Los tests se escribieron contra el catálogo chico de 15 productos, no contra el de prueba del bot (RF-162)
+CATALOGO_MINI = Path(__file__).resolve().parent / "fixtures" / "catalogo_mini.csv"
+os.environ["CATALOG_FILE"] = str(CATALOGO_MINI)
 get_settings.cache_clear()
 
 from internal.database.connection import init_db  # noqa: E402

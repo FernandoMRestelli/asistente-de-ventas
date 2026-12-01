@@ -28,7 +28,7 @@ PROMPTS = sorted([*(RAIZ / "internal" / "agent").glob("*.md"), *(RAIZ / "interna
 # Los conjuntos que comparten catálogo se comparan entre sí: una consulta de búsqueda puede filtrar un adversarial
 FAMILIAS = {
     "catalogo": ["mensajes.json"],
-    "catalogo_evaluacion": ["pedidos_evaluacion.json", "adversariales.json", "consultas_busqueda.json"],
+    "catalogo_test": ["pedidos_evaluacion.json", "adversariales.json", "consultas_busqueda.json"],
 }
 N = 3
 # D-M8-1: un n-grama con dos palabras de función o más («con una persona», «la cantidad a») no dice de qué caso

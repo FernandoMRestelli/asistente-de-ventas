@@ -78,8 +78,8 @@ def mensaje(tipo: MessageType, canal: Channel = Channel.WEB) -> IncomingMessage:
 # Copia las trampas del catálogo real con marcas y precios inventados: la medida va dentro del nombre, la columna
 # de presentación está vacía, un mismo producto viene en varias medidas y la coloración no trae el tono.
 # El SKU se arma con la marca, la línea, la variante y la medida, así los casos se pueden escribir a mano.
-# `data_example/catalogo_evaluacion.csv` es la salida de `catalogo_mayorista()`. Para regenerarlo:
-#   python -m tests.datos_sinteticos > data_example/catalogo_evaluacion.csv
+# `data_example/catalogo_test.csv` es la salida de `catalogo_mayorista()`. Para regenerarlo:
+#   python -m tests.datos_sinteticos > data_example/catalogo_test.csv
 
 SEMILLA_MAYORISTA = 20261112
 

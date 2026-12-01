@@ -709,7 +709,7 @@ Reemplaza al `AgentReply` actual. Es lo que devuelve `NormaAgent.handle` al orqu
 
 - **Sin red y sin LLM real** (regla de `CONTRIBUTING.md`): un modelo falso con respuestas guionadas (tool calls)
   prueba el loop, los límites, los errores y las transiciones.
-- **Tools y orquestador**: con `tests/datos_sinteticos.py` y `data_example/catalogo.csv`, sin LLM.
+- **Tools y orquestador**: con `tests/datos_sinteticos.py` y `tests/fixtures/catalogo_mini.csv`, sin LLM.
 - **Skills y BR**: un test carga los archivos reales y falla si una skill nombra una tool que no existe
   (CA-40). Los permisos se prueban con el modelo falso (CA-37 a CA-39).
 - **Casos de `data_example/mensajes.json`**: cada caso es un criterio de aceptación de interpretación

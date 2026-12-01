@@ -104,7 +104,7 @@ formas de leakage de Kapoor y Narayanan tienen su versión acá:
    - un n-grama de 3 palabras o más (normalizado como en `busqueda_service.normalizar`) de un caso `reservado`
      aparece en un prompt, una skill o una BR;
    - dos casos de grupos distintos tienen un parecido de texto mayor a un umbral (D-M8-1).
-5. **Vocabulario no visto (opcional).** Partir los productos de `catalogo_evaluacion.csv`, como propone el
+5. **Vocabulario no visto (opcional).** Partir los productos de `catalogo_test.csv`, como propone el
    benchmark de manuscritos (§7): lo reservado pide productos que ningún caso de desarrollo nombró.
 6. **Intervalos por caso.** Las líneas de un mismo caso no son independientes: si el modelo entiende mal el
    encabezado de una marca, pierde todas sus líneas juntas. El recall por línea se reporta con un intervalo hecho por

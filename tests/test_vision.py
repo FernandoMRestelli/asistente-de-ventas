@@ -246,6 +246,20 @@ def test_instrucciones_con_marcas_del_catalogo(settings, monkeypatch):
     assert "KERATINA" not in texto and "100" not in texto and "A1" not in texto
 
 
+def test_vision_marcas_activo_por_defecto(settings, monkeypatch):
+    """CA-279, RF-164: sin VISION_MARCAS en el entorno, la lectura suma las marcas del catálogo, como el benchmark."""
+    from internal.schemas.catalog_schema import Product
+    from internal.services import inventory_service
+
+    productos = [Product(sku="K1", name="KAPRIS COLORACION X 60 G", brand="KAPRIS", price=100, stock=5)]
+    monkeypatch.setattr(inventory_service, "get_catalog", lambda: productos)
+    monkeypatch.delenv("VISION_MARCAS", raising=False)
+    settings()
+    assert vision_service.instrucciones().endswith(f"{vision_service.ENCABEZADO_MARCAS} KAPRIS.")
+    settings(VISION_MARCAS="false")
+    assert vision_service.instrucciones() == vision_service.INSTRUCCIONES
+
+
 def test_instrucciones_sin_catalogo_leen_igual(settings, monkeypatch):
     from internal.services import inventory_service
 

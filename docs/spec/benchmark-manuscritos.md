@@ -56,7 +56,7 @@ dos corridas ──► python -m internal.evaluar_manuscritos comparar ──►
 ### 3.1 Listas y Form
 
 1. **Pool.** Cada fila es un renglón tal como se copia («Kapris tintura 7.1 x3»), con su respuesta: SKU de
-   `catalogo_evaluacion.csv`, cantidad, tono y unidad si los tiene, las `palabras` del nivel (a) y sus tipos de
+   `catalogo_test.csv`, cantidad, tono y unidad si los tiene, las `palabras` del nivel (a) y sus tipos de
    dificultad. Las filas `nucleo` (N1 a N5) van en todas las listas; las `pool` (unas 100) se sortean.
 2. **Listas.** Cada lista trae el núcleo en los renglones 1 a 5, en orden, y después 10 renglones sorteados del pool,
    mezclados. El sorteo es estratificado: primero cubre cada tipo de dificultad que todavía no
@@ -123,7 +123,7 @@ foto de `casos.json` por cada modelo con `vision_service.leer_imagen`, el mismo 
 - **Huella del prompt.** Cada salida guarda la huella de lo que se le mandó al modelo: `INSTRUCCIONES`, las marcas si
   `VISION_MARCAS` está activo, el lado máximo de la imagen y los topes de tokens del modelo local (RF-148): una salida
   cortada por el tope no es comparable con una completa. Con `VISION_MARCAS`, las marcas salen de
-  `catalogo_evaluacion.csv`, el catálogo de las listas, y no del de producción. Si la huella actual no es la de las salidas ya
+  `catalogo_test.csv`, el catálogo de las listas, y no del de producción. Si la huella actual no es la de las salidas ya
   guardadas de ese modelo en esa corrida, `correr` se niega a seguir y pide otra `--corrida`: mezclar dos prompts en
   una corrida invalida la comparación.
 - **Solo desarrollo por defecto.** `--grupo` es `desarrollo` (por defecto), `reservado` o `todos`. El reservado se
@@ -147,7 +147,7 @@ Las reglas y sus razones están en el diseño, §6. Acá van como se calculan.
 parten en dos: las que no tienen números (marca y palabra que distingue) y las que sí (la medida, o el «20» de
 «20 vol»). Antes de comparar se normaliza: minúsculas, sin tildes, signos como espacios y espacios simples. Una
 palabra está en el leído si aparece en `texto`, `producto`, `marca` o `presentacion`, también con los espacios y
-guiones sacados («cocacola» en «Coca-Cola»), y una que es marca de `catalogo_evaluacion.csv` acepta además una letra
+guiones sacados («cocacola» en «Coca-Cola»), y una que es marca de `catalogo_test.csv` acepta además una letra
 de diferencia («Nordica» por «nordika»). De cada leído:
 
 - cantidad: la del renglón o, si tiene variantes, la suma de las suyas (como `comparar_vision`);
@@ -157,7 +157,7 @@ de diferencia («Nordica» por «nordika»). De cada leído:
 - duda: la del renglón o la de cualquiera de sus variantes.
 
 **Nivel (b), lectura + búsqueda.** Los renglones leídos son los de `renglones_desde_lectura`, buscados con
-`catalog_tools.buscar_renglones` contra `catalogo_evaluacion.csv` con stock suficiente en todo (como
+`catalog_tools.buscar_renglones` contra `catalogo_test.csv` con stock suficiente en todo (como
 `evaluar_busqueda`), sin Sheets ni la base. Se busca el `buscar.texto` del renglón y, si no lo tiene (le falta
 producto o cantidad), su `texto`. Según el estado:
 
@@ -311,7 +311,7 @@ diferencia en S. Si no, `validar` sale con error y lista los pares para revisar 
 | `id` | `N1`…`N5` para el núcleo, `P001`… para el pool. Único |
 | `origen` | `nucleo` o `pool` |
 | `texto` | El renglón tal como se copia |
-| `sku` | SKU de `catalogo_evaluacion.csv` |
+| `sku` | SKU de `catalogo_test.csv` |
 | `cantidad` | Número mayor que cero, ya convertido («media docena» → 6) |
 | `tono`, `unidad` | Vacíos si no tiene. `unidad` es `unidades`, `cajas` o `cada_uno`, como en `ImagenLeida` |
 | `palabras` | Las claves del nivel (a), separadas por espacio, como aparecen en `texto` sin tildes |
@@ -473,7 +473,7 @@ En la carpeta de la corrida (§3.5). La clave:
 
 | ID | Requisito |
 |---|---|
-| RF-126 | El pool tiene 5 renglones de núcleo y al menos 100 sorteables, cada uno con un SKU de `catalogo_evaluacion.csv`, una cantidad mayor que cero y al menos 5 renglones sorteables por cada tipo de dificultad |
+| RF-126 | El pool tiene 5 renglones de núcleo y al menos 100 sorteables, cada uno con un SKU de `catalogo_test.csv`, una cantidad mayor que cero y al menos 5 renglones sorteables por cada tipo de dificultad |
 | RF-127 | Cada lista tiene el núcleo en los renglones 1 a 5, 10 renglones sorteados que cubren todos los tipos de dificultad y ningún SKU repetido, sin renglones asignados para tachar; la misma semilla da las mismas listas |
 | RF-128 | Si el pool no alcanza para cubrir un tipo de dificultad, el sorteo falla con un error que nombra el tipo, en vez de dar una lista incompleta |
 | RF-129 | El script crea un Form con una sección por lista, a la que lleva el desplegable del inicio y que sigue a la sección final y no pide ni recolecta nombre ni mail |
@@ -485,7 +485,7 @@ En la carpeta de la corrida (§3.5). La clave:
 | RF-135 | Cada salida guarda la huella del prompt de visión y de los topes de tokens; si no coincide con la de las salidas ya guardadas de ese modelo en la corrida, `correr` se niega a seguir |
 | RF-136 | `correr` corre solo el grupo `desarrollo` salvo que se pida `--grupo reservado` o `todos` |
 | RF-137 | El nivel (a) empareja por las `palabras` del esperado que no tienen números, con distancia de edición 1 en las marcas del catálogo y también sin espacios ni guiones, uno a uno y en el orden de la hoja; entre los que corresponden prefiere el que también tiene las palabras con números |
-| RF-138 | El nivel (b) empareja por SKU con la búsqueda contra `catalogo_evaluacion.csv`, sin red; `varias` y `aproximado` emparejan si el SKU esperado está entre los candidatos, y cuentan como duda |
+| RF-138 | El nivel (b) empareja por SKU con la búsqueda contra `catalogo_test.csv`, sin red; `varias` y `aproximado` emparejan si el SKU esperado está entre los candidatos, y cuentan como duda |
 | RF-139 | El puntaje de un par es 0,8 con duda o sin cantidad, y si no máx(0,1; 1 − Σ penalizaciones), con 0,3 por variante (tono, y en (a) la medida), 0,4 por cantidad cerca y 0,6 por cantidad lejos; el de una foto es Σ s / (esperados + Σ costo de los sobrantes), y una salida sin `resultado` da S = 0 |
 | RF-140 | `puntuar` reporta por modelo, nivel y grupo el S micro con intervalo por bootstrap sobre fotos, fotos perfectas, precision, recall y F1, errores silenciosos, tachados pedidos, JSON válido, segundos p50 y p95, USD con precio por modelo y los cortes por dificultad, origen, luz y papel; las mismas salidas dan el mismo resumen |
 | RF-141 | La cantidad está lejos si la mayor es el doble o más de la menor, si una es 0 o si la clase de unidad (cajas contra el resto) no coincide; si no coincide sin estar lejos, está cerca |
@@ -509,7 +509,7 @@ En la carpeta de la corrida (§3.5). La clave:
 
 | ID | Dado | Cuando | Entonces | Test |
 |---|---|---|---|---|
-| CA-218 | `pool.csv` y `catalogo_evaluacion.csv` | Se valida el pool | No hay problemas: ids únicos, 5 de núcleo, ≥ 100 sorteables, SKU del catálogo, cantidades > 0, unidades válidas y ≥ 5 por tipo | `tests/test_benchmark_manuscritos.py::test_pool_coherente_con_el_catalogo` |
+| CA-218 | `pool.csv` y `catalogo_test.csv` | Se valida el pool | No hay problemas: ids únicos, 5 de núcleo, ≥ 100 sorteables, SKU del catálogo, cantidades > 0, unidades válidas y ≥ 5 por tipo | `tests/test_benchmark_manuscritos.py::test_pool_coherente_con_el_catalogo` |
 | CA-219 | El pool y la semilla 116 | Se sortean 30 listas dos veces, y otra vez con la semilla 117 | Las dos primeras son iguales y la tercera no | `tests/test_benchmark_manuscritos.py::test_listas_reproducibles` |
 | CA-220 | 30 listas sorteadas | Se mira cada una | El núcleo está en 1 a 5, hay 10 sorteados que cubren todos los tipos, las posiciones son 1 a 15 y no se repite ningún SKU | `tests/test_benchmark_manuscritos.py::test_lista_cubre_las_dificultades` |
 | CA-221 | 30 listas sorteadas | Se miran sus renglones y el texto de inicio | Ninguna lista asigna un renglón para tachar, y el inicio dice que se puede tachar si se equivocan | `tests/test_benchmark_manuscritos.py::test_sin_renglon_para_tachar` |
@@ -524,7 +524,7 @@ En la carpeta de la corrida (§3.5). La clave:
 | CA-230 | Una corrida con salidas de una huella y otras `INSTRUCCIONES`, o con otro tope de tokens de salida | Se corre otra vez | Se niega, no llama al modelo y pide otra `--corrida` | `tests/test_evaluar_manuscritos.py::test_correr_con_otro_prompt_se_niega`, `test_correr_con_otro_tope_de_tokens_se_niega` |
 | CA-231 | Casos de los dos grupos | Se corre sin `--grupo` | Solo llama con las fotos de `desarrollo` | `tests/test_evaluar_manuscritos.py::test_correr_solo_desarrollo` |
 | CA-232 | Un esperado «keratina nordika 900» × 2 y los leídos «2 keratna Nordika 900» y «2 sh keratina Nordica x300»; aparte, los mismos más «2 keratina Nordika 900» al final | Se puntúa el nivel (a) | En el primero se empareja con «Nordica x300» (una letra en la marca) con la medida mal, s = 0,7, y «keratna» sobra; en el segundo se prefiere el que tiene la medida, s = 1, y sobran los otros dos | `tests/test_evaluar_manuscritos.py::test_nivel_a_empareja_por_palabras` |
-| CA-233 | Leídos que la búsqueda deja `unico`, `varias` con el SKU esperado entre los candidatos, `aproximado` y `no_encontrado` contra `catalogo_evaluacion.csv` | Se puntúa el nivel (b) | El `unico` empareja sin duda, `varias` y `aproximado` emparejan con duda y el `no_encontrado` queda sobrante con su esperado omitido | `tests/test_evaluar_manuscritos.py::test_nivel_b_empareja_por_sku` |
+| CA-233 | Leídos que la búsqueda deja `unico`, `varias` con el SKU esperado entre los candidatos, `aproximado` y `no_encontrado` contra `catalogo_test.csv` | Se puntúa el nivel (b) | El `unico` empareja sin duda, `varias` y `aproximado` emparejan con duda y el `no_encontrado` queda sobrante con su esperado omitido | `tests/test_evaluar_manuscritos.py::test_nivel_b_empareja_por_sku` |
 | CA-234 | La hoja `p03-A` del diseño (§6.10): 12 renglones bien, N5 con «1» por «7», uno con duda, uno omitido y un tachado pedido | Se puntúa | S = 13,2 / 16 = 0,825; precision y recall 0,80; errores silenciosos 3; errores graves 3; tachados pedidos 1; no es perfecta ni elegible | `tests/test_evaluar_manuscritos.py::test_ejemplo_del_diseno` |
 | CA-235 | Una salida sin `resultado` para una foto legible de 15 renglones, y otra sin `resultado` ni `crudo` (el modelo no contestó) | Se puntúa | La primera da S = 0, 15 omitidos, y JSON válido baja; la segunda no entra al puntaje y se avisa que hay que `--reintentar` | `tests/test_evaluar_manuscritos.py::test_json_invalido_da_cero`, `test_sin_respuesta_no_cuenta` |
 | CA-236 | Un par con tono «7,1» leído y «7.1» esperado, otro con `cajas` leído y sin unidad esperada, y otro con `cada_uno` esperado y sin unidad leída | Se puntúa | El primero da s = 1, el segundo s = 0,4 (cantidad lejos) y el tercero s = 1 | `tests/test_evaluar_manuscritos.py::test_detalle_normalizado` |
@@ -532,7 +532,7 @@ En la carpeta de la corrida (§3.5). La clave:
 | CA-238 | Una corrida guardada | Se puntúa con la red cortada y sin claves | Termina sin llamar a ningún modelo | `tests/test_evaluar_manuscritos.py::test_puntuar_sin_red` |
 | CA-239 | Pares sin duda con cantidad 3 por 2, 5 por 6, 20 por 2, 1 por 10 y 1 por 2; uno con el tono mal y cantidad 3 por 2; otro con el tono mal y 20 por 2; otro sin cantidad | Se puntúa | 0,6; 0,6; 0,4; 0,4; 0,4; 0,3; 0,1 y 0,8 | `tests/test_evaluar_manuscritos.py::test_penalizaciones_de_cantidad_y_variante` |
 | CA-240 | Sobrantes: uno sin duda, uno con duda, uno que en (b) queda `no_encontrado` y un tachado con duda | Se puntúa | Suman 1, 0,2, 0,2 y 1 al denominador, y el tachado cuenta como tachado pedido | `tests/test_evaluar_manuscritos.py::test_costo_de_los_sobrantes` |
-| CA-241 | Las salidas de la tabla de casos ambiguos del diseño (§6.5) para «2 sh keratina Nordika x900», contra `catalogo_evaluacion.csv` | Se puntúan los dos niveles | Cada fila da el puntaje de la tabla, en (a) y en (b) | `tests/test_evaluar_manuscritos.py::test_casos_ambiguos_del_diseno` |
+| CA-241 | Las salidas de la tabla de casos ambiguos del diseño (§6.5) para «2 sh keratina Nordika x900», contra `catalogo_test.csv` | Se puntúan los dos niveles | Cada fila da el puntaje de la tabla, en (a) y en (b) | `tests/test_evaluar_manuscritos.py::test_casos_ambiguos_del_diseno` |
 | CA-242 | Tres configuraciones en el reservado, nivel (b): una que pide un tachado, una con 3 errores graves en 100 renglones y otra con 2 | Se resume | La primera y la segunda no son elegibles, con su motivo; la tercera sí | `tests/test_evaluar_manuscritos.py::test_filtro_de_elegibilidad` |
 | CA-243 | Seis fotos de tres personas, con letra y nitidez anotadas, y un renglón del pool que aparece en tres | Se resume | Trae el S por hoja, las 5 peores hojas de menor a mayor, el renglón entre los peores con sus tres apariciones y los cortes por persona, letra y nitidez | `tests/test_evaluar_manuscritos.py::test_cortes_y_peores` |
 | CA-244 | Una corrida con 20 fotos de desarrollo y 10 de reservado, de dos modelos | Se pide `--para-ordenar 15` dos veces | Las dos veces los mismos 15 pares, solo de desarrollo, con ids `O01`…`O15`; `ordenar.md` no nombra ningún modelo ni trae ningún S, y la clave sí | `tests/test_evaluar_manuscritos.py::test_para_ordenar` |
@@ -541,7 +541,7 @@ En la carpeta de la corrida (§3.5). La clave:
 | CA-247 | Una corrida con dos modelos cuyas salidas tienen huellas distintas | Se puntúa | El resumen trae la huella de cada uno y avisa que no se comparan entre sí | `tests/test_evaluar_manuscritos.py::test_huellas_distintas_se_avisan` |
 | CA-248 | Una revisión con `letra: dificil` y `nitidez: nitida` en una foto, nada en otra y `letra: regular` en una tercera | Se arman los casos | La primera trae esos valores en `condiciones`, la segunda «sin dato», y la tercera es un problema que nombra su foto | `tests/test_benchmark_manuscritos.py::test_letra_y_nitidez` |
 | CA-249 | El modelo local con una entrada de 3.900 tokens y otra de 100.001 | Se lee la imagen | La primera genera con `max_new_tokens=20000`; la segunda devuelve la lectura con el error y no genera | `tests/test_vision.py::test_topes_de_tokens_del_modelo_local` |
-| CA-250 | `VISION_MARCAS=true` y un catálogo de producción con otra marca | Se corre una foto | El prompt que recibe el modelo trae las marcas de `catalogo_evaluacion.csv` y no la de producción, y el catálogo de producción vuelve a su lugar al terminar | `tests/test_evaluar_manuscritos.py::test_correr_manda_las_marcas_del_catalogo_de_evaluacion` |
+| CA-250 | `VISION_MARCAS=true` y un catálogo de producción con otra marca | Se corre una foto | El prompt que recibe el modelo trae las marcas de `catalogo_test.csv` y no la de producción, y el catálogo de producción vuelve a su lugar al terminar | `tests/test_evaluar_manuscritos.py::test_correr_manda_las_marcas_del_catalogo_de_evaluacion` |
 | CA-251 | Una corrida con dos modelos: en una foto los dos leen 12 de 15 (uno, además, el encabezado «Pedido para Norma» como renglón) y en otra uno lee 15; aparte, una corrida con un solo modelo que lee 12 | Se puntúa | La primera foto está en `para_revisar` con 15 esperados y 12 leídos por cada modelo; la segunda no; con un solo modelo no hay fotos para revisar | `tests/test_evaluar_manuscritos.py::test_fotos_para_revisar` |
 | CA-252 | Una hoja de 15 esperados con 14 renglones bien leídos y uno que no aparece | Se resume | Errores silenciosos 1, errores graves 1 (6,7 %), y no es elegible | `tests/test_evaluar_manuscritos.py::test_omitido_es_error_grave` |
 | CA-253 | Una foto sin tachados en la revisión con 3 tachados leídos, y otra con un tachado en la revisión que el modelo lee | Se resume | 3 tachados inventados en la primera y 0 en la segunda; S y el filtro no cambian | `tests/test_evaluar_manuscritos.py::test_tachados_inventados` |

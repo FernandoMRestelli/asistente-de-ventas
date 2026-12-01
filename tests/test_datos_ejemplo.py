@@ -10,6 +10,7 @@ import pytest
 
 from internal.schemas.catalog_schema import Product
 from internal.schemas.order_schema import IncomingMessage, Order, OrderItem
+from tests.conftest import CATALOGO_MINI
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data_example"
 
@@ -39,7 +40,8 @@ EXPECTED_RESULTS = {
 
 
 def read_csv(name: str) -> list[dict[str, str]]:
-    with open(DATA_DIR / name, encoding="utf-8", newline="") as file:
+    path = CATALOGO_MINI if name == "catalogo.csv" else DATA_DIR / name
+    with open(path, encoding="utf-8", newline="") as file:
         return list(csv.DictReader(file))
 
 
@@ -82,7 +84,7 @@ def parse_order(row: dict[str, str], catalog: dict[str, Product]) -> Order:
 
 
 def test_catalog_has_expected_columns():
-    with open(DATA_DIR / "catalogo.csv", encoding="utf-8", newline="") as file:
+    with open(CATALOGO_MINI, encoding="utf-8", newline="") as file:
         assert next(csv.reader(file)) == list(CATALOG_COLUMNS)
 
 
