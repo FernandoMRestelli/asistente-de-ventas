@@ -186,3 +186,13 @@ def test_describir_catalogo_con_planilla_no_llama_a_google(monkeypatch, tmp_path
     get_settings.cache_clear()
     assert sheets_service.describe_catalog() == "Catálogo: Sheet 1 (Catálogo); VISION_MARCAS activo"
     get_settings.cache_clear()
+
+
+def test_los_catalogos_versionados_no_se_reescriben(tmp_path):
+    """CA-136: el catálogo de prueba (`data_example/`) y el de los tests (`tests/`) son versionados; otro, no."""
+    from internal.services import sheets_service
+
+    assert sheets_service._is_versioned(CATALOGO_TEST)
+    assert sheets_service._is_versioned(sheets_service.FALLBACK_CATALOG_CSV)
+    assert sheets_service._is_versioned(Path(__file__).resolve().parent / "fixtures" / "catalogo_mini.csv")
+    assert not sheets_service._is_versioned(tmp_path / "catalogo.csv")
