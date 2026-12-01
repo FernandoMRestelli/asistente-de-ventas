@@ -116,7 +116,8 @@ def describe_catalog() -> str:
     except (OSError, ValueError) as exc:
         return f"Catálogo: no se pudo leer {configured} ({type(exc).__name__}); VISION_MARCAS {marcas}"
     brands = {product.brand.strip().upper() for product in products if product.brand}
-    shown = path.relative_to(ROOT_DIR) if path.is_relative_to(ROOT_DIR) else path
+    # Con / en todos los sistemas: en Windows, relative_to devuelve la ruta con \
+    shown = path.relative_to(ROOT_DIR).as_posix() if path.is_relative_to(ROOT_DIR) else path
     respaldo = f" (respaldo: no existe {settings.catalog_file})" if path != configured else ""
     return f"Catálogo: {shown}{respaldo}, {len(products)} productos de {len(brands)} marcas; VISION_MARCAS {marcas}"
 
