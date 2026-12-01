@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse
 
 from internal.api import chat, dashboard, orders, telegram_webhook
 from internal.config import get_settings
-from internal.services import conversation_service, order_service
+from internal.services import conversation_service, order_service, sheets_service
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +43,8 @@ DASHBOARD_HTML_PATH = ROOT_DIR / "frontend" / "src" / "Dashboard" / "index.html"
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     conversation_service.startup()
+    # Con el logger de uvicorn, porque el de `internal` no está configurado en la API y el INFO no saldría (RF-163)
+    logging.getLogger("uvicorn.error").info(sheets_service.describe_catalog())
     app.state.reintento_pedidos = asyncio.create_task(reintentar_pedidos_pendientes(SYNC_INTERVAL_SECONDS))
     try:
         yield

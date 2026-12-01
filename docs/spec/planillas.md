@@ -10,6 +10,7 @@
 | Estado | Implementado con un cliente falso de Google; falta la prueba contra las planillas reales ([§10](#10-verificación-con-las-planillas-reales)) |
 | Responsable | Federico |
 | Requisitos de la spec del MVP | RF-07, RF-14, RF-19, RNF-04, RNF-10, RNF-13, CA-19, CA-53 |
+| Requisitos propios | RF-50 a RF-54 y RF-162 a RF-164; CA-93 a CA-102 y CA-277 a CA-279 |
 
 ## 1. Objetivo
 
@@ -50,7 +51,7 @@ flowchart TD
 - **Sin planilla configurada** el catálogo sale del CSV de `CATALOG_FILE`, con el fallback de CA-53, y se lee en
   cada consulta como en la 0.1.1. No se crea ningún cliente de Google.
 - **Con planilla** se lee la primera hoja de Sheet 1 (o la que diga `CATALOG_WORKSHEET`). La primera fila es el
-  encabezado, con las mismas columnas que [`catalogo.csv`](../../data_example/catalogo.csv); no importan las
+  encabezado, con las mismas columnas que [`catalogo_test.csv`](../../data_example/catalogo_test.csv); no importan las
   mayúsculas, los espacios ni el orden de las columnas. Los valores se piden sin formato, así un precio
   `$ 4.200,00` llega como el número `4200`.
 - **Caché:** la copia sirve 5 minutos para buscar. Si Google no responde, se sigue usando la última copia buena
@@ -102,6 +103,26 @@ reintento de la API y una confirmación del bot agreguen la misma orden a la vez
 Los textos se guardan como texto, nunca como fórmula. Los números de la hoja de líneas (cantidad, precio,
 subtotal) quedan como números para poder sumarlos.
 
+### 3.5 Qué catálogo usa cada entorno
+
+El bot de prueba y las evaluaciones tienen que buscar en el **mismo** catálogo. Si el benchmark de manuscritos se
+mide contra un catálogo y el bot corre con otro, una foto que el benchmark lee bien no encuentra sus productos en
+el bot, y no hay forma de verlo sin abrir la traza.
+
+| Archivo | Versionado | Lo usa |
+|---|---|---|
+| `data_example/catalogo_test.csv` | Sí: ~400 productos y 12 marcas inventadas, con el formato del real | El bot y la API en desarrollo (es el valor por defecto de `CATALOG_FILE` y el respaldo de CA-53), la evaluación de la búsqueda, los conjuntos `pedidos` y `adversariales` del agente y el benchmark de manuscritos |
+| `data/catalogo.csv` | No (`data/` está en `.gitignore`) | Solo producción: `docker-compose.prod.yml` fija `CATALOG_FILE=data/catalogo.csv` |
+| `tests/fixtures/catalogo_mini.csv` | Sí: 15 productos | Solo los tests y el conjunto `mensajes` del agente, que se escribieron contra esos SKU |
+
+- **El catálogo de prueba no se descuenta.** Como cualquier catálogo versionado (`data_example/` o `tests/`), una
+  orden que pasa a `Despachado` o `Retirado` no lo reescribe y sigue reservando su stock (CA-136).
+- **Al arrancar, el bot y la API dicen qué catálogo cargaron**: la ruta (o «Sheet 1»), cuántos productos y cuántas
+  marcas tiene, si se usó el respaldo porque la ruta configurada no existe, y si `VISION_MARCAS` está activo. Sin
+  planilla se lee el CSV; con planilla no se llama a Google para esto.
+- **`VISION_MARCAS` está activo por defecto**: la lectura de fotos suma las marcas del catálogo al prompt, igual que
+  en el benchmark (`docs/benchmark-manuscritos/README.md`). Se apaga con `VISION_MARCAS=false`.
+
 ## 4. Contratos
 
 ### 4.1 Variables de entorno
@@ -143,6 +164,9 @@ salen de `format_order_row` y `ORDER_COLUMNS` (frente C): si suma columnas, Shee
 | RF-52 | Con `ORDERS_SHEET_ID`, cada orden se agrega una sola vez en Sheet 2 (encabezado si la hoja está vacía, búsqueda del `order_id` antes de agregar, valores sin interpretar), además del CSV local; la escritura de pedidos se hace bajo un bloqueo de archivo compartido por la API y el bot; tras una falla de Sheet 2, durante 1 minuto la confirmación no llama a Google y deja la orden para el reintento |
 | RF-53 | La API reintenta cada 3 minutos, en segundo plano, las órdenes con `sheets_synced = false`; una falla del reintento no tumba la API |
 | RF-54 | El operador descarga las órdenes en `.xlsx` desde `GET /orders/export`, con una hoja de órdenes y otra de líneas |
+| RF-162 | Sin `CATALOG_FILE`, o si la ruta configurada no existe, el catálogo local es `data_example/catalogo_test.csv`, el mismo de la evaluación de la búsqueda, del agente (`pedidos` y `adversariales`) y del benchmark de manuscritos. `data/catalogo.csv` es solo de producción (§3.5) |
+| RF-163 | Al arrancar, el bot y la API escriben en el log de dónde sale el catálogo (ruta o Sheet 1), cuántos productos y marcas tiene, si se usó el respaldo y si `VISION_MARCAS` está activo, sin mostrar productos ni precios |
+| RF-164 | `VISION_MARCAS` está activo por defecto, para que el bot lea las fotos con el mismo prompt que el benchmark |
 
 ## 6. Criterios de aceptación
 
@@ -206,7 +230,7 @@ Los tests usan un cliente falso. La prueba con Google la hace una persona del eq
    **Lector** y Sheet 2 como **Editor**, sin notificar.
 3. **Sheet 1.** La primera hoja (o la de `CATALOG_WORKSHEET`) con el encabezado
    `sku, nombre, marca, presentacion, categoria, precio, stock, stock_minimo` en la fila 1. Para probar sin datos
-   reales, se puede importar [`data_example/catalogo.csv`](../../data_example/catalogo.csv).
+   reales, se puede importar [`data_example/catalogo_test.csv`](../../data_example/catalogo_test.csv).
 4. **Sheet 2.** Una planilla vacía (el sistema escribe el encabezado).
 5. **`.env`.** Completar `GOOGLE_CREDENTIALS_FILE`, `CATALOG_SHEET_ID` y `ORDERS_SHEET_ID` con el tramo de la URL
    entre `/d/` y `/edit`.

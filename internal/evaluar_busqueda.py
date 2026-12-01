@@ -1,6 +1,6 @@
 """Evalúa el buscador solo, sin LLM ni red: python -m internal.evaluar_busqueda (RF-119)
 
-Corre las consultas de `data_example/consultas_busqueda.json` contra `data_example/catalogo_evaluacion.csv`. Un buen
+Corre las consultas de `data_example/consultas_busqueda.json` contra `data_example/catalogo_test.csv`. Un buen
 buscador no garantiza un buen agente, pero si acá no aparece lo relevante, el agente no lo puede proponer.
 
 Cada consulta dice qué SKU son relevantes (`relevantes`, con comodines; vacío: no hay respuesta en el catálogo):
@@ -22,7 +22,7 @@ from internal.tools import catalog_tools
 
 DATOS = Path(__file__).resolve().parent.parent / "data_example"
 CONSULTAS = DATOS / "consultas_busqueda.json"
-CATALOGO = DATOS / "catalogo_evaluacion.csv"
+CATALOGO = DATOS / "catalogo_test.csv"
 K = 3  # los candidatos que ve el LLM en cada renglón (catalog_tools.MAX_CANDIDATOS)
 
 

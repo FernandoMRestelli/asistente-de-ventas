@@ -41,7 +41,7 @@ def _renglones(caso: dict) -> int:
 
 def test_catalogo_de_evaluacion_es_el_del_generador():
     """El CSV versionado es la salida de `catalogo_mayorista()`: si cambia uno, hay que regenerar el otro."""
-    with open(DATOS / "catalogo_evaluacion.csv", encoding="utf-8", newline="") as archivo:
+    with open(DATOS / "catalogo_test.csv", encoding="utf-8", newline="") as archivo:
         filas = list(csv.reader(archivo))
     productos = datos_sinteticos.catalogo_mayorista()
     assert filas[0] == datos_sinteticos.COLUMNAS_CATALOGO

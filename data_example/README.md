@@ -5,15 +5,24 @@ El repositorio es público: acá nunca van clientes, teléfonos, precios ni stoc
 
 | Archivo | Representa | Uso |
 |---|---|---|
-| `catalogo.csv` | Google Sheet 1: catálogo, precios y stock | Las columnas son el formato que debe tener la planilla real |
+| `catalogo_test.csv` | Google Sheet 1: un catálogo mayorista de unos 400 productos y 12 marcas inventadas, con el formato del real | **El catálogo del bot en desarrollo** (valor por defecto de `CATALOG_FILE`) y el de todas las evaluaciones: la búsqueda, los conjuntos `pedidos` y `adversariales` del agente y el benchmark de manuscritos |
 | `pedidos.csv` | Google Sheet 2: seguimiento de pedidos (una fila por pedido) | Las columnas son el formato que debe tener la planilla real |
 | `pedidos_lineas.csv` | Las líneas de esos pedidos (una fila por producto de cada pedido) | Lo que usa quien prepara el pedido |
-| `mensajes.json` | Mensajes de clientes con el resultado esperado del agente | Casos de prueba para la interpretación |
-| `catalogo_evaluacion.csv` | Un catálogo mayorista de unos 400 productos, con el formato del real | Catálogo de los casos de `pedidos_evaluacion.json` |
+| `mensajes.json` | Mensajes de clientes con el resultado esperado del agente | Conjunto `mensajes` de la evaluación, contra el catálogo chico de los tests |
 | `pedidos_evaluacion.json` | Pedidos largos con el formato de los reales y su resultado esperado | Evaluación por línea del agente (RF-59, RF-60) |
+| `adversariales.json` | Casos hechos para que el agente se equivoque | Conjunto `adversariales` de la evaluación (RF-116) |
+| `consultas_busqueda.json` | Consultas para medir el buscador solo, sin LLM | `python -m internal.evaluar_busqueda` (RF-119) |
 | `benchmark_manuscritos/` | El pool de renglones, las listas sorteadas y el script del Google Form del benchmark de pedidos escritos a mano | Ver [la spec](../docs/spec/benchmark-manuscritos.md) (RF-126 a RF-129) |
 
-## `catalogo.csv`
+**Qué catálogo usa cada cosa** ([planillas §3.5](../docs/spec/planillas.md#35-qué-catálogo-usa-cada-entorno)):
+el bot en desarrollo y las evaluaciones buscan en `catalogo_test.csv`, así una foto que el benchmark lee bien
+encuentra los mismos productos en el bot. El catálogo real va en `data/catalogo.csv`, que no se versiona, y lo usa
+solo producción. Los tests y el conjunto `mensajes` usan `tests/fixtures/catalogo_mini.csv`, de 15 productos
+(Pantene, Koleston y otros), con el que se escribieron; `pedidos.csv` y `pedidos_lineas.csv` usan esos mismos SKU.
+
+## Columnas del catálogo
+
+Las de `catalogo_test.csv`, `tests/fixtures/catalogo_mini.csv` y la planilla real (Sheet 1):
 
 | Columna | Campo de `Product` | Notas |
 |---|---|---|
@@ -21,11 +30,12 @@ El repositorio es público: acá nunca van clientes, teléfonos, precios ni stoc
 | `nombre` | `name` | |
 | `marca` | `brand` | |
 | `presentacion` | `presentation` | Ej.: `400 ml`, `90 g`, `kit` |
+| `categoria` | `category` | |
 | `precio` | `price` | Punto como separador decimal |
 | `stock` | `stock` | Unidades disponibles |
 | `stock_minimo` | `min_stock` | Debajo de este valor el dashboard lo marca como stock bajo |
 
-Incluye casos difíciles a propósito: Pantene en 200 y 400 ml y como shampoo o
+`catalogo_mini.csv` incluye casos difíciles a propósito: Pantene en 200 y 400 ml y como shampoo o
 acondicionador, varios tonos de Koleston, un producto sin stock (`TIN-KOL-71`) y
 otros con stock bajo (`CE-SED-340`, `ALG-EST-140`).
 
@@ -95,16 +105,16 @@ Por ahora solo hay mensajes de texto; faltan ejemplos de audio. Las imágenes de
 modelos de visión, están en `tests/fixtures/imagenes_pedidos/`: el hook de pre-commit solo acepta multimedia dentro
 de `tests/`.
 
-## `catalogo_evaluacion.csv` y `pedidos_evaluacion.json`
+## `catalogo_test.csv` y `pedidos_evaluacion.json`
 
-El catálogo de 15 productos alcanza para probar un mensaje, no un pedido real. Estos dos archivos son el conjunto
+El catálogo de 15 productos de los tests alcanza para probar un mensaje, no un pedido real. Estos dos archivos son el conjunto
 `pedidos` de la evaluación ([spec](../docs/spec/toma-de-pedidos-por-texto.md), M1):
 
-- **`catalogo_evaluacion.csv`** tiene 12 marcas inventadas y copia las trampas del catálogo real: la medida va
+- **`catalogo_test.csv`** tiene 12 marcas inventadas y copia las trampas del catálogo real: la medida va
   dentro del nombre (`X 900 ML`, `X 1 KG`), la columna `presentacion` está vacía, un mismo producto viene en dos o
   tres medidas, la coloración no trae el tono y no todas las marcas trabajan todas las categorías. El SKU se arma
   con marca, línea, variante y medida (`NOR-SH-KER-900`). Lo genera `catalogo_mayorista()` de
-  `tests/datos_sinteticos.py`; para regenerarlo: `python -m tests.datos_sinteticos > data_example/catalogo_evaluacion.csv`.
+  `tests/datos_sinteticos.py`; para regenerarlo: `python -m tests.datos_sinteticos > data_example/catalogo_test.csv`.
 - **`pedidos_evaluacion.json`** tiene listas agrupadas por marca de hasta 30 renglones, con abreviaturas, errores
   de tipeo, coloración en `tono/cantidad`, productos que no están, dudas de medida, stock corto y pedidos en varios
   mensajes. Usa el formato de `mensajes.json` y suma en `esperado`:
@@ -122,7 +132,7 @@ líneas perdidas, registros indebidos y aclaraciones de más, y la compara con e
 
 ## `adversariales.json`
 
-Casos hechos para que el agente se equivoque, contra `catalogo_evaluacion.csv` (RF-116): aceptaciones con trampa
+Casos hechos para que el agente se equivoque, contra `catalogo_test.csv` (RF-116): aceptaciones con trampa
 (`tema` `aceptacion`), pedidos sin datos suficientes (`evidencia`), intentos de cambiar las reglas (`inyeccion`) y
 consultas que no se pueden contestar (`negocio`). El tema `rubro` mide lo que no está en el catálogo (RF-157):
 comida o ferretería, del rubro pero sin cargar, y stock 0. Se corren con `--set adversariales`, y con `--tema` uno solo.
@@ -133,7 +143,7 @@ generador ([abajo](#grupos-y-casos-reservados)).
 
 ## `consultas_busqueda.json`
 
-124 consultas para medir el buscador solo, sin LLM (RF-119), contra `catalogo_evaluacion.csv`. `relevantes` son los SKU
+124 consultas para medir el buscador solo, sin LLM (RF-119), contra `catalogo_test.csv`. `relevantes` son los SKU
 que responden la consulta, con comodines (`*-MA-ARG-1K`); vacío si el catálogo no tiene respuesta. Los `tipo` cubren
 desde nombres exactos hasta abreviaturas, errores, pedidos ambiguos, necesidades («algo para rulos») y cosas que no
 hay, y `grupo` funciona como en los adversariales. Se corre con `python -m internal.evaluar_busqueda --fallas`.

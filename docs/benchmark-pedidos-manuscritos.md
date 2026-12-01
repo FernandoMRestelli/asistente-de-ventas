@@ -69,7 +69,7 @@ Telegram ──► message_service.leer_imagen_del_mensaje
   cantidad), sobrantes y tachados, y mide latencia, tokens y USD con `--precio`. Acepta `--casos` con otro archivo.
 - `internal/evaluar_agente.py`: `medir_lineas` (recall/precision por SKU y cantidad), el intervalo de Wilson y la
   separación `desarrollo`/`reservado` (D-50).
-- Catálogos: `data_example/catalogo.csv` (15 productos) y `data_example/catalogo_evaluacion.csv` (~394 productos
+- Catálogos: `tests/fixtures/catalogo_mini.csv` (15 productos) y `data_example/catalogo_test.csv` (~394 productos
   ficticios con el formato del real: 12 marcas, mismo producto en 300 ml / 900 ml / 5 L, keratina vs. argan vs.
   color). El catálogo real de `data/catalogo.csv` no se versiona.
 
@@ -149,7 +149,7 @@ Hay dos opciones y cada una mide otra cosa:
 - **Núcleo fijo (5 renglones):** los escriben todos, en el mismo orden. Permite comparar personas y fotos con el
   mismo contenido.
 - **Parte variable (10 renglones):** sorteados con semilla fija desde un **pool de ~100 productos** de
-  `catalogo_evaluacion.csv`. **Se asignan al azar, no se eligen**: es reproducible y no tiene sesgo de selección. El
+  `catalogo_test.csv`. **Se asignan al azar, no se eligen**: es reproducible y no tiene sesgo de selección. El
   sorteo es estratificado para que cada hoja tenga al menos un renglón de cada tipo difícil.
 - **Listas numeradas:** Google Forms no puede sortear contenido distinto para cada persona, así que el sorteo se hace
   antes: se generan unas 30 listas (`L01`…`L30`), cada una con el núcleo, sus 10 renglones sorteados y el encabezado
@@ -174,7 +174,7 @@ Tipos difíciles que tienen que aparecer (a propósito):
 | Unidad escrita | «2 cajas», «24 c/u» | `unidad` cambia el pedido |
 | Tachado | un renglón tachado con una línea | No se tiene que pedir |
 
-Núcleo fijo propuesto (SKU de `catalogo_evaluacion.csv`):
+Núcleo fijo propuesto (SKU de `catalogo_test.csv`):
 
 | # | Renglón tipeado | SKU esperado | Cantidad | Dificultad |
 |---|---|---|---|---|
@@ -480,7 +480,7 @@ catálogo, de «3 Coca 2.25». Lo que vale cada salida del modelo, en los dos ni
 
 Para un renglón de coloración, «Kapris tintura 7.1 x3», en (a): «7,1» con 3 vale 1; el tono «7.2» con 3 vale 0,7;
 «7.1» con «1» vale 0,4 (cantidad lejos), y «7/3» leído como tono 7 y cantidad 3 vale 0,7 (variante mal). En (b)
-valen lo mismo si la búsqueda llega a un solo SKU. Con `catalogo_evaluacion.csv`, «Kapris tintura» queda entre la
+valen lo mismo si la búsqueda llega a un solo SKU. Con `catalogo_test.csv`, «Kapris tintura» queda entre la
 tintura sola y la que trae oxidante, así que es una duda (0,8) salvo que lo leído diga cuál: eso lo mide la
 búsqueda, no la lectura.
 
@@ -614,7 +614,7 @@ El mismo benchmark sirve para comparar un modelo solo, modelo + prompt (con y si
    hoja, o también una segunda foto «mala» (de costado, con sombra) para medir robustez?
 3. ~~**Elegir vs. sortear**~~: cerrado, se sortean. Los 10 variables salen de listas numeradas generadas con
    semilla, y cada persona recibe su número; nadie elige productos.
-4. **Catálogo:** ¿usamos el ficticio `catalogo_evaluacion.csv` (versionable, recomendado) o el real (más fiel, pero
+4. **Catálogo:** ¿usamos el ficticio `catalogo_test.csv` (versionable, recomendado) o el real (más fiel, pero
    las listas y respuestas no pueden ir al repo)?
 5. **Fotos en el repo:** ¿con permiso explícito de alguno, sumamos 2 o 3 fotos a `tests/fixtures/imagenes_pedidos/`,
    o quedan todas en `data/`?
@@ -668,7 +668,7 @@ productos de más. Con 3 hojas los intervalos se pisan y no alcanza para elegir 
 
 ### 10.1 Con `VISION_MARCAS` (D-42)
 
-Las mismas 3 fotos de desarrollo y los mismos modelos, con la lista de marcas de `catalogo_evaluacion.csv` sumada al
+Las mismas 3 fotos de desarrollo y los mismos modelos, con la lista de marcas de `catalogo_test.csv` sumada al
 prompt. Es el único cambio, y por eso cambia la huella.
 
 | Modelo | S (b) sin marcas | S (b) con marcas | S (a) sin → con | Errores graves en (b) sin → con |

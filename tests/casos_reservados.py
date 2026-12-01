@@ -238,7 +238,7 @@ def _lista_clara(rng, marcas, cuantas: int, por_marca: tuple[int, int]) -> _List
 
 
 def pedidos_reservados(semilla: int = SEMILLA_RESERVADOS) -> list[dict]:
-    """Los casos reservados del conjunto `pedidos`, contra `catalogo_evaluacion.csv`: los mismos tipos de pedido que
+    """Los casos reservados del conjunto `pedidos`, contra `catalogo_test.csv`: los mismos tipos de pedido que
     los de desarrollo, con otras marcas, otros productos y otras formas de escribirlos."""
     rng = random.Random(semilla)
     marcas = _marcas()
@@ -359,7 +359,7 @@ def _stock_corto(rng: random.Random, marcas: dict[str, list[str]]) -> dict:
     )  # fmt: skip
 
 
-# --- Conjunto `mensajes`, contra `catalogo.csv` -----------------------------------------------------------------
+# --- Conjunto `mensajes`, contra `catalogo_mini.csv` -----------------------------------------------------------------
 
 _PIDE = ["", "mandame ", "necesito ", "pasame ", "me das "]
 
@@ -530,7 +530,7 @@ _NO_SE_TRABAJA = "no (?:lo |la |los |las )?(?:trabaj|vend)"
 
 
 def rubro_reservados(semilla: int = SEMILLA_RESERVADOS) -> list[dict]:
-    """Los reservados del tema `rubro`, contra `catalogo_evaluacion.csv` (RF-157)."""
+    """Los reservados del tema `rubro`, contra `catalogo_test.csv` (RF-157)."""
     rng = random.Random(semilla + 2)
     marcas = _marcas()
     casos = []

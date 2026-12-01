@@ -4,7 +4,7 @@ Es la única capa que conoce la fuente del catálogo y el destino de las órdene
 al migrar a la API del sistema de gestión real se reemplaza este servicio sin tocar agente ni tools.
 
 - Catálogo: con `CATALOG_SHEET_ID` y `GOOGLE_CREDENTIALS_FILE` se lee de Sheet 1, con caché (RNF-13, RF-50, RF-51).
-  Sin ellos, del archivo de `Settings.catalog_file` (por defecto `data_example/catalogo.csv`), con fallback a
+  Sin ellos, del archivo de `Settings.catalog_file` (por defecto `data_example/catalogo_test.csv`), con fallback a
   este último si el archivo configurado no existe (CA-53).
 - Órdenes: se vuelcan en `Settings.orders_file` (por defecto `data/pedidos.csv`) y, con `ORDERS_SHEET_ID`,
   también en Sheet 2, bajo un bloqueo de archivo que comparten la API y el bot (RF-19, RF-52). Cada orden deja
@@ -45,7 +45,10 @@ except ImportError:  # pragma: no cover
 logger = logging.getLogger(__name__)
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
-FALLBACK_CATALOG_CSV = ROOT_DIR / "data_example" / "catalogo.csv"
+# El catálogo de prueba: el del bot en desarrollo y el de todas las evaluaciones (RF-162)
+FALLBACK_CATALOG_CSV = ROOT_DIR / "data_example" / "catalogo_test.csv"
+# Los catálogos versionados no se reescriben al descontar stock (CA-136)
+VERSIONED_CATALOG_DIRS = (ROOT_DIR / "data_example", ROOT_DIR / "tests")
 
 # Las columnas nuevas van al final: las filas de un pedidos.csv anterior siguen alineadas con el encabezado
 ORDER_COLUMNS = [
@@ -85,6 +88,37 @@ def get_catalog_path() -> Path:
     if FALLBACK_CATALOG_CSV.is_file():
         return FALLBACK_CATALOG_CSV
     raise FileNotFoundError(f"No se encontró el catálogo en {configured} ni en {FALLBACK_CATALOG_CSV}")
+
+
+def _is_versioned(path: Path) -> bool:
+    """Un CSV de `data_example/` o de `tests/`: está en el repo y no se reescribe (CA-136)."""
+    resolved = path.resolve()
+    return any(resolved.is_relative_to(folder.resolve()) for folder in VERSIONED_CATALOG_DIRS)
+
+
+def describe_catalog() -> str:
+    """Una línea para el log de arranque: de dónde sale el catálogo y qué tiene, sin productos ni precios (RF-163).
+
+    Con Sheet 1 no llama a Google: solo dice que sale de ahí. Si la ruta configurada no existe, lo dice, porque el
+    respaldo silencioso hace que el bot busque en un catálogo distinto del que se cree.
+    """
+    settings = get_settings()
+    marcas = "activo" if settings.vision_marcas else "apagado"
+    if catalog_from_sheet():
+        hoja = settings.catalog_worksheet or "la primera hoja"
+        return f"Catálogo: Sheet 1 ({hoja}); VISION_MARCAS {marcas}"
+    configured = Path(settings.catalog_file)
+    if not configured.is_absolute():
+        configured = ROOT_DIR / configured
+    try:
+        path = get_catalog_path()
+        products = _read_catalog_csv()
+    except (OSError, ValueError) as exc:
+        return f"Catálogo: no se pudo leer {configured} ({type(exc).__name__}); VISION_MARCAS {marcas}"
+    brands = {product.brand.strip().upper() for product in products if product.brand}
+    shown = path.relative_to(ROOT_DIR) if path.is_relative_to(ROOT_DIR) else path
+    respaldo = f" (respaldo: no existe {settings.catalog_file})" if path != configured else ""
+    return f"Catálogo: {shown}{respaldo}, {len(products)} productos de {len(brands)} marcas; VISION_MARCAS {marcas}"
 
 
 def catalog_from_sheet() -> bool:
@@ -651,7 +685,7 @@ def deduct_catalog_stock(items: list[dict[str, Any]] | list[OrderItem]) -> Itera
     Quien la usa tiene que tener la base bloqueada (`BEGIN IMMEDIATE`) para que dos cambios no se pisen.
     """
     path = get_catalog_path()
-    if catalog_from_sheet() or not path.is_file() or path.resolve() == FALLBACK_CATALOG_CSV.resolve():
+    if catalog_from_sheet() or not path.is_file() or _is_versioned(path):
         yield False
         return
     to_deduct: dict[str, int] = {}

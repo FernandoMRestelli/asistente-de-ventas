@@ -26,7 +26,7 @@ CARPETA = Path("data_example/benchmark_manuscritos")
 POOL = CARPETA / "pool.csv"
 LISTAS = CARPETA / "listas.json"
 FORM = CARPETA / "crear_form.gs"
-CATALOGO = Path("data_example/catalogo_evaluacion.csv")
+CATALOGO = Path("data_example/catalogo_test.csv")
 
 # Lo de cada experimento: letra de personas reales, no se versiona
 DATOS = Path("data/benchmark_manuscritos")

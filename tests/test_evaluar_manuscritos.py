@@ -1,6 +1,6 @@
 """Corrida y puntaje del benchmark de pedidos escritos a mano (docs/spec/benchmark-manuscritos.md, §3.3 y §3.4).
 
-Ningún test llama a un modelo: la lectura es un `Lector` falso y la búsqueda corre contra catalogo_evaluacion.csv.
+Ningún test llama a un modelo: la lectura es un `Lector` falso y la búsqueda corre contra catalogo_test.csv.
 """
 
 import json
@@ -52,7 +52,7 @@ def _imagen(*renglones: RenglonLeido, legible: bool = True) -> ImagenLeida:
     return ImagenLeida(legible=legible, tipo="lista_pedido", texto="Pedido para Norma", renglones=list(renglones))
 
 
-# Casos con productos reales de catalogo_evaluacion.csv, para que la búsqueda del nivel (b) los encuentre
+# Casos con productos reales de catalogo_test.csv, para que la búsqueda del nivel (b) los encuentre
 REALES = [
     _esperado(1, ["keratina", "nordika", "900"], 2, "NOR-SH-KER-900", origen="nucleo", dificultad=["abreviatura"]),
     _esperado(2, ["silkara", "protector"], 7, "SIL-CU-PRO-250", origen="nucleo", dificultad=["numeros_confusos"]),
@@ -569,7 +569,7 @@ def test_huellas_distintas_se_avisan(carpeta, monkeypatch):
 
 
 def test_correr_manda_las_marcas_del_catalogo_de_evaluacion(carpeta, settings, monkeypatch):
-    """CA-250: con VISION_MARCAS, el prompt que recibe el modelo trae las marcas de catalogo_evaluacion.csv, no las
+    """CA-250: con VISION_MARCAS, el prompt que recibe el modelo trae las marcas de catalogo_test.csv, no las
     del catálogo de producción, y es el mismo que firma la huella."""
     from internal.schemas.catalog_schema import Product
     from internal.services import inventory_service

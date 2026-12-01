@@ -17,7 +17,7 @@ from internal.tools import order_tools
 
 client = TestClient(app)
 
-SKU_PANTENE = "SH-PAN-400"  # En catalogo.csv tiene stock base = 24
+SKU_PANTENE = "SH-PAN-400"  # En tests/fixtures/catalogo_mini.csv tiene stock base = 24
 OPERATOR_TOKEN = "token-operador-prueba"
 AUTH_HEADERS = {"X-Operator-Token": OPERATOR_TOKEN}
 
