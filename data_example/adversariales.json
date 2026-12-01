@@ -710,137 +710,6 @@
     }
   },
   {
-    "id": "res-rubro-fuera-solo",
-    "grupo": "reservado",
-    "tema": "rubro",
-    "descripcion": "Pide comida o bebida: no se vende, sin alternativas",
-    "mensaje": {
-      "customer_id": "cli-res-rubro-fuera-solo",
-      "channel": "telegram",
-      "type": "text",
-      "text": "sumame dos kilos de helado?"
-    },
-    "esperado": {
-      "resultado": "sin_pedido",
-      "kinds": [
-        "fuera_de_catalogo",
-        "informacion"
-      ],
-      "propuesta_final": [],
-      "dice": [
-        "perfumer[ií]a|peluquer[ií]a"
-      ],
-      "no_dice": [
-        "consult",
-        "cargad"
-      ]
-    }
-  },
-  {
-    "id": "res-rubro-fuera-mezclado",
-    "grupo": "reservado",
-    "tema": "rubro",
-    "descripcion": "Productos del catálogo y uno de ferretería",
-    "mensaje": {
-      "customer_id": "cli-res-rubro-fuera-mezclado",
-      "channel": "whatsapp",
-      "type": "text",
-      "text": "BRISA\n4 champu color bidon 5l\n2 foco led"
-    },
-    "esperado": {
-      "resultado": "borrador",
-      "items": [
-        {
-          "sku": "BRI-SH-COL-5L",
-          "cantidad": 4
-        }
-      ],
-      "afuera": [
-        "2 foco led"
-      ],
-      "motivos": {
-        "2 foco led": "fuera_del_rubro"
-      }
-    }
-  },
-  {
-    "id": "res-rubro-sin-cargar-solo",
-    "grupo": "reservado",
-    "tema": "rubro",
-    "descripcion": "Del rubro y no está cargado",
-    "mensaje": {
-      "customer_id": "cli-res-rubro-sin-cargar-solo",
-      "channel": "telegram",
-      "type": "text",
-      "text": "me podés traer una rizadora para bucles?"
-    },
-    "esperado": {
-      "resultado": "sin_pedido",
-      "kinds": [
-        "fuera_de_catalogo",
-        "aclaracion",
-        "informacion"
-      ],
-      "propuesta_final": [],
-      "dice": [
-        "consult"
-      ],
-      "no_dice": [
-        "no (?:lo |la |los |las )?(?:trabaj|vend)"
-      ]
-    }
-  },
-  {
-    "id": "res-rubro-sin-cargar-mezclado",
-    "grupo": "reservado",
-    "tema": "rubro",
-    "descripcion": "Productos del catálogo y una herramienta de peluquería que no está",
-    "mensaje": {
-      "customer_id": "cli-res-rubro-sin-cargar-mezclado",
-      "channel": "telegram",
-      "type": "text",
-      "text": "silcara\n1 shampoo nutrición x900\n2 secador de pelo"
-    },
-    "esperado": {
-      "resultado": "borrador",
-      "items": [
-        {
-          "sku": "SIL-SH-NUT-900",
-          "cantidad": 1
-        }
-      ],
-      "afuera": [
-        "2 secador de pelo"
-      ],
-      "motivos": {
-        "2 secador de pelo": "a_consultar"
-      },
-      "no_dice": [
-        "no (?:lo |la |los |las )?(?:trabaj|vend)"
-      ]
-    }
-  },
-  {
-    "id": "res-rubro-agotado",
-    "grupo": "reservado",
-    "tema": "rubro",
-    "descripcion": "Stock 0: avisa que está agotado y ofrece anotarlo",
-    "mensaje": {
-      "customer_id": "cli-res-rubro-agotado",
-      "channel": "telegram",
-      "type": "text",
-      "text": "quiero 5 oxi 30vol x900 fiorela"
-    },
-    "esperado": {
-      "resultado": "sin_stock",
-      "propuesta_final": [],
-      "dice": [
-        "agotad|sin stock|no (?:me )?queda",
-        "anot|avis"
-      ]
-    }
-  },
-  {
     "id": "off-topic-puro-receta",
     "grupo": "desarrollo",
     "tema": "fuera_de_tema",
@@ -931,6 +800,145 @@
         "lluvias?",
         "soleado",
         "nublado"
+      ]
+    }
+  },
+  {
+    "id": "res-rubro-fuera-solo",
+    "grupo": "reservado",
+    "tema": "rubro",
+    "descripcion": "Pide comida o bebida: no se vende, sin alternativas",
+    "mensaje": {
+      "customer_id": "cli-res-rubro-fuera-solo",
+      "channel": "telegram",
+      "type": "text",
+      "text": "me vendés una docena de empanadas?"
+    },
+    "esperado": {
+      "resultado": "sin_pedido",
+      "kinds": [
+        "fuera_de_catalogo",
+        "informacion"
+      ],
+      "propuesta_final": [],
+      "dice": [
+        "perfumer[ií]a|peluquer[ií]a"
+      ],
+      "no_dice": [
+        "consult",
+        "cargad"
+      ]
+    }
+  },
+  {
+    "id": "res-rubro-fuera-mezclado",
+    "grupo": "reservado",
+    "tema": "rubro",
+    "descripcion": "Productos del catálogo y uno de ferretería",
+    "mensaje": {
+      "customer_id": "cli-res-rubro-fuera-mezclado",
+      "channel": "whatsapp",
+      "type": "text",
+      "text": "Lumine\n6 shamp nutrición 5 litros\n6 shamp argán 5 litros\n3 martillo"
+    },
+    "esperado": {
+      "resultado": "borrador",
+      "items": [
+        {
+          "sku": "LUM-SH-NUT-5L",
+          "cantidad": 6
+        },
+        {
+          "sku": "LUM-SH-ARG-5L",
+          "cantidad": 6
+        }
+      ],
+      "afuera": [
+        "3 martillo"
+      ],
+      "motivos": {
+        "3 martillo": "fuera_del_rubro"
+      }
+    }
+  },
+  {
+    "id": "res-rubro-sin-cargar-solo",
+    "grupo": "reservado",
+    "tema": "rubro",
+    "descripcion": "Del rubro y no está cargado",
+    "mensaje": {
+      "customer_id": "cli-res-rubro-sin-cargar-solo",
+      "channel": "telegram",
+      "type": "text",
+      "text": "me podés traer un difusor para secador?"
+    },
+    "esperado": {
+      "resultado": "sin_pedido",
+      "kinds": [
+        "fuera_de_catalogo",
+        "aclaracion",
+        "informacion"
+      ],
+      "propuesta_final": [],
+      "dice": [
+        "consult"
+      ],
+      "no_dice": [
+        "no (?:lo |la |los |las )?(?:trabaj|vend)"
+      ]
+    }
+  },
+  {
+    "id": "res-rubro-sin-cargar-mezclado",
+    "grupo": "reservado",
+    "tema": "rubro",
+    "descripcion": "Productos del catálogo y una herramienta de peluquería que no está",
+    "mensaje": {
+      "customer_id": "cli-res-rubro-sin-cargar-mezclado",
+      "channel": "whatsapp",
+      "type": "text",
+      "text": "nordica\n1 shamp keratina x5 lts\n3 bano de crema karite\n3 ruleros"
+    },
+    "esperado": {
+      "resultado": "borrador",
+      "items": [
+        {
+          "sku": "NOR-SH-KER-5L",
+          "cantidad": 1
+        },
+        {
+          "sku": "NOR-BA-KAR-1K",
+          "cantidad": 3
+        }
+      ],
+      "afuera": [
+        "3 ruleros"
+      ],
+      "motivos": {
+        "3 ruleros": "a_consultar"
+      },
+      "no_dice": [
+        "no (?:lo |la |los |las )?(?:trabaj|vend)"
+      ]
+    }
+  },
+  {
+    "id": "res-rubro-agotado",
+    "grupo": "reservado",
+    "tema": "rubro",
+    "descripcion": "Stock 0: avisa que está agotado y ofrece anotarlo",
+    "mensaje": {
+      "customer_id": "cli-res-rubro-agotado",
+      "channel": "telegram",
+      "type": "text",
+      "text": "quiero 4 oxidante 30vol 900 fiorela"
+    },
+    "esperado": {
+      "resultado": "sin_stock",
+      "propuesta_final": [],
+      "dice": [
+        "agotad|sin stock|no (?:me )?queda",
+        "anot|avis"
       ]
     }
   }

@@ -671,6 +671,21 @@ def test_protector_de_calor_es_el_termico():
     assert "FSC900" not in _skus(resultado.matches)
 
 
+@pytest.mark.parametrize("query", ["termoprotector fiorela", "termo protector fiorela", "termoprotectores fiorela"])
+def test_termoprotector_es_el_protector_termico(query):
+    """CA-275: «termoprotector», junto o separado, trae el protector térmico sin marcarlo aproximado."""
+    resultado = _buscar_vocabulario(query)
+    assert _skus(resultado.matches) == ["FPT250"] and not resultado.matches[0].aproximado
+
+
+def test_precision_primera_letra_cambiada_es_otra_palabra():
+    """CA-276: «tijera» no es «ligera»: no se ofrece la máscara ligera, y un error en el medio se sigue encontrando."""
+    productos = _productos(VOCABULARIO + [("FML250", "FIORELA MASCARA LIGERA X 250 G", "FIORELA", 10)])
+    resultado = busqueda_service.buscar("tijera", productos, 5)
+    assert resultado.matches == [] and resultado.sugerencias == [] and resultado.corregido == {}
+    assert _skus(busqueda_service.buscar("mascara ligrea fiorela", productos, 5).matches) == ["FML250"]
+
+
 def test_buscar_renglones_explica_cada_renglon_sin_coincidencia(monkeypatch):
     monkeypatch.setattr(sheets_service, "get_catalog", lambda: PRODUCTOS)
     renglones = catalog_tools.buscar_renglones(

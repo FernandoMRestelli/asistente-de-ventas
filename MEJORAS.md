@@ -20,12 +20,9 @@ el punto X». El historial de mediciones anteriores está en el historial de git
 
 En orden. Cada punto es una PR o una decisión del equipo.
 
-1. **Pasar el umbral de release (RNF-15) en el reservado.**
-   - «termoprotector», en una palabra, no encuentra el protector térmico, y el agente lo deja «para consultar». Se
-     arregla en la búsqueda y, como salió de un caso reservado, se regeneran los reservados con otra semilla (D-50).
-   - La búsqueda tolerante toma «tijera» por «ligera» y ofrece una máscara (parecido 0,83 con dos letras cambiadas).
-     No manda nada sin preguntar, pero ofrece un producto que no tiene nada que ver: hay que endurecer el parecido
-     entre palabras cortas sin perder los errores de tipeo que hoy se encuentran (CA-63, CA-64).
+1. **Pasar el umbral de release (RNF-15) en el reservado.** La búsqueda ya encuentra «termoprotector» y «tijera» no
+   ofrece «ligera» (CA-275, CA-276); los reservados se regeneraron con otra semilla (D-50). Falta medir el reservado
+   nuevo con `--set pedidos --repeticiones 3` y confirmar que pasa el umbral.
 2. **Medir los tres sets con el código final** y fijar con esa corrida los umbrales de release (D-28), el modelo de
    producción (D-21; hoy se usa `gpt-6-luna`) y el tope de iteraciones (D-51). `mensajes` y `adversariales` se
    midieron por última vez el 2026-11-24, con otro prompt:
