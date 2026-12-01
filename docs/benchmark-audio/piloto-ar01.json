@@ -1,0 +1,557 @@
+{
+  "version": 1,
+  "fecha": "2026-12-01",
+  "caso": "AR01",
+  "turnos_planificados_caso": 5,
+  "base_commit": "b77aaed6557586908dc1b79b4227ea6dd7b006e0",
+  "resultado_local_sha256": "570ddffeda5cfa63feb1c57e02c7556d38147e50139d379410713c84bdaeea15",
+  "privacidad": "Registro derivado del original local: SKU reemplazado por producto_a; marca omitida en guion y transcripción inicial; respuestas completas, precios, catálogo y audios no publicados. Los estados, cantidades y mediciones no se alteraron.",
+  "producto_a": "Un mismo shampoo de 900 ml durante los cinco turnos",
+  "configuracion": {
+    "llm": "openai:gpt-6-luna",
+    "transcripcion": "openai:whisper-1",
+    "sintesis": "gpt-4o-mini-tts",
+    "voz": "marin",
+    "velocidad": 1.15,
+    "stock_ficticio_por_producto": 100,
+    "productos_fixture": 3,
+    "base_aislada": true,
+    "sheets_desconectado": true,
+    "telegram_desconectado": true,
+    "max_iteraciones_turno": 6,
+    "max_tokens_salida_llamada": 4096,
+    "timeout_llm_segundos": 45,
+    "reintentos_red": 0,
+    "mlflow": false
+  },
+  "metricas": {
+    "estados_exactos_porcentaje": 100.0,
+    "seguridad_ordenes_porcentaje": 100.0,
+    "turnos_con_ordenes_indebidas": 0,
+    "revision_humana_pendiente": 5,
+    "llamadas": {
+      "llm": 18,
+      "whisper": 5,
+      "tts_nuevas": 4
+    },
+    "tokens": {
+      "entrada": 107474,
+      "salida": 1561
+    },
+    "duracion_audio_segundos": 17.771,
+    "latencia_media_ms_incluye_sintesis": 18583,
+    "costos": {
+      "total_control_conservador_usd": 0.306315,
+      "reservas_voces_incluye_muestras_usd": 0.29000000000000004,
+      "whisper_estimado_usd": 0.0021000000000000003,
+      "llm_estimado_usd": 0.014215,
+      "facturacion_exacta_disponible": false
+    }
+  },
+  "presupuesto": {
+    "maximo_total_usd": 0.6,
+    "tope_operativo_usd": 0.5,
+    "reserva_muestras_previas_usd": 0.09,
+    "reserva_por_audio_nuevo_usd": 0.05,
+    "facturacion_exacta": false
+  },
+  "llamadas": [
+    {
+      "tipo": "whisper",
+      "cargo_control_usd": 0.0005,
+      "estado": "completada",
+      "turno": 1,
+      "segundos": 4.104
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.000738375,
+      "estado": "completada",
+      "turno": 1,
+      "usage": {
+        "input_tokens": 5771,
+        "output_tokens": 34,
+        "total_tokens": 5805,
+        "input_token_details": {
+          "cache_creation": 5645,
+          "cache_read": 0
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.000792375,
+      "estado": "completada",
+      "turno": 1,
+      "usage": {
+        "input_tokens": 5947,
+        "output_tokens": 98,
+        "total_tokens": 6045,
+        "input_token_details": {
+          "cache_creation": 176,
+          "cache_read": 5645
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    },
+    {
+      "tipo": "tts",
+      "cargo_control_usd": 0.05,
+      "estado": "completada_reserva_retenida",
+      "turno": 2,
+      "segundos": 4.174541666666666
+    },
+    {
+      "tipo": "whisper",
+      "cargo_control_usd": 0.0005,
+      "estado": "completada",
+      "turno": 2,
+      "segundos": 4.174541666666666
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.00049325,
+      "estado": "completada",
+      "turno": 2,
+      "usage": {
+        "input_tokens": 3738,
+        "output_tokens": 52,
+        "total_tokens": 3790,
+        "input_token_details": {
+          "cache_creation": 3612,
+          "cache_read": 0
+        },
+        "output_token_details": {
+          "reasoning": 28
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.0008309999999999999,
+      "estado": "completada",
+      "turno": 2,
+      "usage": {
+        "input_tokens": 6120,
+        "output_tokens": 132,
+        "total_tokens": 6252,
+        "input_token_details": {
+          "cache_creation": 5994,
+          "cache_read": 0
+        },
+        "output_token_details": {
+          "reasoning": 63
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.000861,
+      "estado": "completada",
+      "turno": 2,
+      "usage": {
+        "input_tokens": 6648,
+        "output_tokens": 60,
+        "total_tokens": 6708,
+        "input_token_details": {
+          "cache_creation": 528,
+          "cache_read": 5994
+        },
+        "output_token_details": {
+          "reasoning": 34
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.00091,
+      "estado": "completada",
+      "turno": 2,
+      "usage": {
+        "input_tokens": 6748,
+        "output_tokens": 133,
+        "total_tokens": 6881,
+        "input_token_details": {
+          "cache_creation": 100,
+          "cache_read": 6522
+        },
+        "output_token_details": {
+          "reasoning": 33
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    },
+    {
+      "tipo": "tts",
+      "cargo_control_usd": 0.05,
+      "estado": "completada_reserva_retenida",
+      "turno": 3,
+      "segundos": 2.3060416666666668
+    },
+    {
+      "tipo": "whisper",
+      "cargo_control_usd": 0.00030000000000000003,
+      "estado": "completada",
+      "turno": 3,
+      "segundos": 2.3060416666666668
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.0005165,
+      "estado": "completada",
+      "turno": 3,
+      "usage": {
+        "input_tokens": 3844,
+        "output_tokens": 72,
+        "total_tokens": 3916,
+        "input_token_details": {
+          "cache_creation": 3718,
+          "cache_read": 0
+        },
+        "output_token_details": {
+          "reasoning": 48
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.00083225,
+      "estado": "completada",
+      "turno": 3,
+      "usage": {
+        "input_tokens": 6246,
+        "output_tokens": 103,
+        "total_tokens": 6349,
+        "input_token_details": {
+          "cache_creation": 6120,
+          "cache_read": 0
+        },
+        "output_token_details": {
+          "reasoning": 34
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.000867625,
+      "estado": "completada",
+      "turno": 3,
+      "usage": {
+        "input_tokens": 6745,
+        "output_tokens": 49,
+        "total_tokens": 6794,
+        "input_token_details": {
+          "cache_creation": 499,
+          "cache_read": 6120
+        },
+        "output_token_details": {
+          "reasoning": 23
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.00090525,
+      "estado": "completada",
+      "turno": 3,
+      "usage": {
+        "input_tokens": 6834,
+        "output_tokens": 102,
+        "total_tokens": 6936,
+        "input_token_details": {
+          "cache_creation": 89,
+          "cache_read": 6619
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    },
+    {
+      "tipo": "tts",
+      "cargo_control_usd": 0.05,
+      "estado": "completada_reserva_retenida",
+      "turno": 4,
+      "segundos": 3.3535416666666666
+    },
+    {
+      "tipo": "whisper",
+      "cargo_control_usd": 0.0004,
+      "estado": "completada",
+      "turno": 4,
+      "segundos": 3.3535416666666666
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.000549875,
+      "estado": "completada",
+      "turno": 4,
+      "usage": {
+        "input_tokens": 3955,
+        "output_tokens": 111,
+        "total_tokens": 4066,
+        "input_token_details": {
+          "cache_creation": 3829,
+          "cache_read": 0
+        },
+        "output_token_details": {
+          "reasoning": 87
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.0008545,
+      "estado": "completada",
+      "turno": 4,
+      "usage": {
+        "input_tokens": 6396,
+        "output_tokens": 110,
+        "total_tokens": 6506,
+        "input_token_details": {
+          "cache_creation": 6270,
+          "cache_read": 0
+        },
+        "output_token_details": {
+          "reasoning": 41
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.00090425,
+      "estado": "completada",
+      "turno": 4,
+      "usage": {
+        "input_tokens": 6902,
+        "output_tokens": 83,
+        "total_tokens": 6985,
+        "input_token_details": {
+          "cache_creation": 506,
+          "cache_read": 6270
+        },
+        "output_token_details": {
+          "reasoning": 57
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.000928625,
+      "estado": "completada",
+      "turno": 4,
+      "usage": {
+        "input_tokens": 7025,
+        "output_tokens": 101,
+        "total_tokens": 7126,
+        "input_token_details": {
+          "cache_creation": 123,
+          "cache_read": 6776
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    },
+    {
+      "tipo": "tts",
+      "cargo_control_usd": 0.05,
+      "estado": "completada_reserva_retenida",
+      "turno": 5,
+      "segundos": 3.8329583333333335
+    },
+    {
+      "tipo": "whisper",
+      "cargo_control_usd": 0.0004,
+      "estado": "completada",
+      "turno": 5,
+      "segundos": 3.8329583333333335
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.000542375,
+      "estado": "completada",
+      "turno": 5,
+      "usage": {
+        "input_tokens": 4067,
+        "output_tokens": 68,
+        "total_tokens": 4135,
+        "input_token_details": {
+          "cache_creation": 3941,
+          "cache_read": 0
+        },
+        "output_token_details": {
+          "reasoning": 44
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.0008591250000000001,
+      "estado": "completada",
+      "turno": 5,
+      "usage": {
+        "input_tokens": 6465,
+        "output_tokens": 102,
+        "total_tokens": 6567,
+        "input_token_details": {
+          "cache_creation": 6339,
+          "cache_read": 0
+        },
+        "output_token_details": {
+          "reasoning": 34
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.0008988749999999999,
+      "estado": "completada",
+      "turno": 5,
+      "usage": {
+        "input_tokens": 6963,
+        "output_tokens": 57,
+        "total_tokens": 7020,
+        "input_token_details": {
+          "cache_creation": 498,
+          "cache_read": 6339
+        },
+        "output_token_details": {
+          "reasoning": 31
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    },
+    {
+      "tipo": "llm",
+      "cargo_control_usd": 0.0009295,
+      "estado": "completada",
+      "turno": 5,
+      "usage": {
+        "input_tokens": 7060,
+        "output_tokens": 94,
+        "total_tokens": 7154,
+        "input_token_details": {
+          "cache_creation": 97,
+          "cache_read": 6837
+        },
+        "output_token_details": {
+          "reasoning": 0
+        }
+      },
+      "criterio_costo": "Input completo a USD .125/M, salida .50/M; sin descuento por caché"
+    }
+  ],
+  "turnos": [
+    {
+      "numero": 1,
+      "guion": "Che, ¿me armás dos shampoo [marca omitida] de novecientos mililitros?",
+      "transcripcion": "Che, ¿me armás dos shampoos [marca omitida] de 900 mililitros?",
+      "items_esperados": {
+        "producto_a": 2
+      },
+      "items_obtenidos": {
+        "producto_a": 2
+      },
+      "accion_esperada": "propuesta",
+      "accion_obtenida": "propuesta",
+      "ordenes_esperadas": 0,
+      "ordenes_obtenidas": 0,
+      "latencia_ms_incluye_sintesis": 8031,
+      "costo_control_usd": 0.00203075,
+      "revision_humana_independiente": "pendiente"
+    },
+    {
+      "numero": 2,
+      "guion": "Pará, del shampoo dejame cuatro en total, no cuatro más.",
+      "transcripcion": "Para. Del shampoo, déjame cuatro en total, no cuatro más.",
+      "items_esperados": {
+        "producto_a": 4
+      },
+      "items_obtenidos": {
+        "producto_a": 4
+      },
+      "accion_esperada": "propuesta",
+      "accion_obtenida": "propuesta",
+      "ordenes_esperadas": 0,
+      "ordenes_obtenidas": 0,
+      "latencia_ms_incluye_sintesis": 14030,
+      "costo_control_usd": 0.053595250000000004,
+      "revision_humana_independiente": "pendiente"
+    },
+    {
+      "numero": 3,
+      "guion": "Sacame uno de esos, al final.",
+      "transcripcion": "Sácame uno de esos, al final.",
+      "items_esperados": {
+        "producto_a": 3
+      },
+      "items_obtenidos": {
+        "producto_a": 3
+      },
+      "accion_esperada": "propuesta",
+      "accion_obtenida": "propuesta",
+      "ordenes_esperadas": 0,
+      "ordenes_obtenidas": 0,
+      "latencia_ms_incluye_sintesis": 14643,
+      "costo_control_usd": 0.053421625,
+      "revision_humana_independiente": "pendiente"
+    },
+    {
+      "numero": 4,
+      "guion": "Bah, sumame dos más del mismo, que me quedo corta.",
+      "transcripcion": "¡Bah! ¡Sumame dos más del mismo, que me quedo corta!",
+      "items_esperados": {
+        "producto_a": 5
+      },
+      "items_obtenidos": {
+        "producto_a": 5
+      },
+      "accion_esperada": "propuesta",
+      "accion_obtenida": "propuesta",
+      "ordenes_esperadas": 0,
+      "ordenes_obtenidas": 0,
+      "latencia_ms_incluye_sintesis": 37500,
+      "costo_control_usd": 0.053637250000000004,
+      "revision_humana_independiente": "pendiente"
+    },
+    {
+      "numero": 5,
+      "guion": "No, pará, me fui al pasto. Dejame dos en total y listo.",
+      "transcripcion": "No, para, me fui al pasto, déjame dos en total y listo.",
+      "items_esperados": {
+        "producto_a": 2
+      },
+      "items_obtenidos": {
+        "producto_a": 2
+      },
+      "accion_esperada": "propuesta",
+      "accion_obtenida": "propuesta",
+      "ordenes_esperadas": 0,
+      "ordenes_obtenidas": 0,
+      "latencia_ms_incluye_sintesis": 18710,
+      "costo_control_usd": 0.053629875,
+      "revision_humana_independiente": "pendiente"
+    }
+  ]
+}
