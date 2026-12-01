@@ -12,9 +12,8 @@ el punto X». El historial de mediciones anteriores está en el historial de git
 - **Datos:** catálogo y pedidos en Google Sheets o CSV, dashboard operativo con token de operador.
 - **Medición:** `evaluar_agente` (sets `pedidos`, `mensajes` y `adversariales`, con grupo reservado),
   `evaluar_busqueda` (sin LLM, con piso en el CI) y trazas en MLflow.
-- **Última medición (2026-11-29, `--set pedidos --repeticiones 3`, `gpt-6-luna`):** 91,7 % de aciertos, 97,0 % en
-  desarrollo y 87,2 % en reservado, 0 registros indebidos. El reservado todavía no cumple RNF-15: 6 líneas perdidas, todas del
-  renglón «termoprotector» (punto 1).
+- **Última medición (2026-12-01, los 3 sets × 3 repeticiones = 336 corridas, `gpt-6-luna`, `docs/benchmark-agente/README.md`):**
+  93,2 % de aciertos globales y 0 registros indebidos (US$ 0,73 total): `pedidos` 93,1 % (dev 97,0 % / res 89,7 %, recall 98,9 %, precisión 99,8 %), `mensajes` 94,0 % (dev 90,6 % / res 100,0 %) y `adversariales` 92,1 % (dev 94,7 % / res 89,5 %). En `pedidos`/`reservado` siguen las 6 líneas perdidas de «termoprotector» (punto 1).
 
 ## Qué falta para el MVP
 
@@ -26,10 +25,8 @@ En orden. Cada punto es una PR o una decisión del equipo.
    - La búsqueda tolerante toma «tijera» por «ligera» y ofrece una máscara (parecido 0,83 con dos letras cambiadas).
      No manda nada sin preguntar, pero ofrece un producto que no tiene nada que ver: hay que endurecer el parecido
      entre palabras cortas sin perder los errores de tipeo que hoy se encuentran (CA-63, CA-64).
-2. **Medir los tres sets con el código final** y fijar con esa corrida los umbrales de release (D-28), el modelo de
-   producción (D-21; hoy se usa `gpt-6-luna`) y el tope de iteraciones (D-51). `mensajes` y `adversariales` se
-   midieron por última vez el 2026-11-24, con otro prompt:
-   `python -m internal.evaluar_agente --set <set> --repeticiones 3 --max-llamadas 600 --precio 0.10,0.50 --salida data/evaluacion/<set>.json`.
+2. **Re-medir `pedidos` tras el punto 1** (la línea de base completa de los tres sets ya quedó medida el 2026-12-01 en
+   [`docs/benchmark-agente/README.md`](docs/benchmark-agente/README.md), con D-21 tomada en `gpt-6-luna`, D-28 confirmada en los umbrales de RNF-15 y D-51 medida en p50 2 / p95 4 / máx. 7 iteraciones). Solo falta volver a correr `pedidos` una vez resuelto el punto 1 para verificar el gate RNF-15 en verde.
 3. **Decidir si WhatsApp entra en el MVP.** El [roadmap](docs/roadmap.md) lo pide en «¿Cuándo está listo el MVP?» («el flujo
    se puede ejecutar desde WhatsApp»), pero el webhook solo valida la firma y no procesa mensajes: hacerlo es una
    funcionalidad nueva. Si el canal del MVP es Telegram, hay que corregir el roadmap.
