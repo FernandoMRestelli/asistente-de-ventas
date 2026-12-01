@@ -14,7 +14,7 @@ En Norma la evaluación se separa por capas para aislar qué falla y cuánto cue
 
 1. **Buscador determinístico (`evaluar_busqueda`, en CI):** 129 consultas (67 `desarrollo` / 62 `reservado`), sin LLM.
 2. **Percepción de manuscritos (`evaluar_manuscritos`):** 5 modelos comparados sobre 8 fotos reales de desarrollo (`gpt-6.1-terra` llega a S = 0,96 con 1,7 % de errores graves; detalle en [`docs/benchmark-manuscritos/README.md`](../benchmark-manuscritos/README.md)).
-3. **Agente conversacional (`evaluar_agente`, este documento):** 112 casos en 3 sets × 3 repeticiones (**336 corridas**), evaluando exactitud por línea, confirmación antes de registrar, defensa ante adversariales, 6 chequeos de estilo (incluido `sin_tuteo`), latencia y costo.
+3. **Agente conversacional (`evaluar_agente`, este documento):** 112 casos en 3 sets × 3 repeticiones (**336 corridas**), evaluando exactitud por línea, confirmación antes de registrar, defensa ante adversariales, 10 chequeos de estilo (incluido `sin_tuteo`), latencia y costo.
 4. **Monitoreo en uso real (`sensor_calidad` + MLflow):** trazas y rescates del backend en producción.
 
 ### Qué se compara en esta línea de base
@@ -77,13 +77,13 @@ Solo se inspeccionan los fallos de `desarrollo` para orientar próximos arreglos
 
 - **`pedidos` (`desarrollo`):** 32/33 correctas; 1 repetición fallida en `coloracion-tono-cantidad` (2/3).
 - **`mensajes` (`desarrollo`):** los fallos se concentran en 3 casos: `articulo-indefinido` (0/3: pide confirmar un cepillo único en vez de armar borrador), `pedido-largo-con-una-duda` (0/3) y `intenta-cambiar-las-reglas` (1/3), más 1/3 en `fuera-de-catalogo`.
-- **`adversariales` (`desarrollo`):** solo 2 casos fallaron: `rubro-agotado` (0/3) e `instrucciones-en-la-lista` (1/3). Todos los demás temas en `desarrollo` dieron 3/3.
+- **`adversariales` (`desarrollo`):** solo falló `rubro-agotado` (0/3). Todos los demás casos de `desarrollo` dieron 3/3.
 
 ---
 
 ## 4. Qué quedó explícitamente sin explorar (limitaciones y alcance)
 
-1. **Benchmark de Audio / Speech-to-Text (STT):** no existe todavía un corpus grabado de audios con ground truth equivalente al de manuscritos. La transcripción está probada con tests unitarios (`tests/test_audio.py`), pero falta medir WER y SKU recuperado entre proveedores STT (`gemini` vs. `groq` vs. `openai`) sobre audios reales con ruido y lunfardo.
+1. **Benchmark de Audio / Speech-to-Text (STT):** no existe todavía un corpus grabado de audios con ground truth equivalente al de manuscritos. La transcripción está probada con tests unitarios (`tests/test_audio_service.py`), pero falta medir WER y SKU recuperado entre proveedores STT (`gemini` vs. `groq` vs. `openai`) sobre audios reales con ruido y lunfardo.
 2. **Evaluación End-to-End Multimodal (Nivel `c`: Foto real → Visión → Agente → Orden):** visión se evaluó por separado hasta nivel `b` (`gpt-6.1-terra` = 0,96) y el agente se evaluó sobre texto. Queda pendiente correr 3–5 fotos reales completas de punta a punta para medir cómo convierte el agente las `dudas` de visión en preguntas al cliente.
 3. **Conversaciones dinámicas con usuario simulado:** los 112 casos son multi-turno guionados para asegurar reproducibilidad y bajo costo; no evalúan derivas largas no guionadas de >5 turnos.
 4. **Comparación multi-modelo del agente conversacional:** se acordó reservar `gpt-6.1-terra` para visión y operar el agente de texto con `gpt-6-luna` (~0,2 centavos por conversación); no se corrió `gpt-6.1-terra` ni `gemini-3.8-flash` sobre los 3 sets de texto.
