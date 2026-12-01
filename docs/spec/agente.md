@@ -568,7 +568,7 @@ El cliente confirma conversando (RF-13). El LLM interpreta si aceptó, pero **no
 | Catálogo no disponible al buscar | Se usa la última copia en caché si tiene menos de 1 h; si no, `catalogo_no_disponible` | Sin cambio |
 | Catálogo no disponible al confirmar | No se confirma; «No pude verificar el stock, probá en unos minutos» | `borrador_pendiente` |
 | Falla al escribir en Google Sheet 2 | La orden ya existe en la base; reintento en segundo plano | `confirmada` |
-| Mensaje de WhatsApp repetido (mismo id de Meta) | Se ignora y se responde 200 | Sin cambio |
+| Mensaje de Telegram repetido (mismo id de mensaje, RF-31) | Se ignora y se responde 200 | Sin cambio |
 | **2 fallas** en la misma conversación, o **3 aclaraciones seguidas** sin llegar a un borrador | Derivación automática (§7) | `derivada` |
 
 Todas las situaciones quedan registradas con `conversation_id` para poder reconstruir el turno (RNF-07). Con MLflow
@@ -622,7 +622,6 @@ texto de clientes: aplica la misma retención que al resto de la conversación (
 internal/
 ├── api/
 │   ├── chat.py                  # chat web: mensajes
-│   ├── whatsapp_webhook.py      # webhook de Meta: firma, deduplicación, respuesta 200 rápida
 │   ├── telegram_webhook.py      # NUEVO: webhook del bot de Telegram (canal de prueba de la beta)
 │   └── dashboard.py             # NUEVO: endpoints del dashboard, con autenticación
 ├── agent/
@@ -652,7 +651,6 @@ internal/
 │   ├── order_service.py         # el único lugar donde nace una Order
 │   ├── sheets_service.py        # única capa que conoce Google Sheets (con caché del catálogo)
 │   ├── skill_service.py         # NUEVO: carga skills y BR al arrancar y las sirve desde un índice
-│   ├── whatsapp_service.py      # NUEVO: enviar mensajes, descargar multimedia
 │   ├── telegram_service.py      # NUEVO: Bot API de Telegram, lista blanca y traducción de updates
 │   └── dashboard_service.py     # NUEVO: indicadores, pedidos, stock y conversaciones derivadas
 ├── schemas/
@@ -688,7 +686,7 @@ flowchart LR
 - Solo `skill_service` lee los archivos de skills y BR. Los lee al arrancar: `PyYAML` pasa a ser dependencia de
   producción para leer el encabezado.
 - Solo `order_service` crea una `Order`; solo `sheets_service` conoce gspread; solo `agent/llm.py` crea el modelo
-  del proveedor; solo `whatsapp_service` conoce la API de Meta.
+  del proveedor.
 - Solo `telegram_service` conoce la Bot API de Telegram (`internal/telegram_polling.py` es el proceso que la
   consulta en desarrollo).
 - Cambiar Google Sheets por el sistema de gestión real (v2) es reemplazar `sheets_service` sin tocar agente ni tools.

@@ -1,6 +1,6 @@
 # Norma Agentic AI
 
-Agente que recibe pedidos de compra de los clientes por **texto, audio o imagen** (chat web o WhatsApp),
+Agente que recibe pedidos de compra de los clientes por **texto, audio o imagen** por Telegram,
 los interpreta contra el catálogo, le propone el pedido por el mismo chat y, solo cuando el cliente
 lo acepta, registra la orden para su seguimiento.
 
@@ -191,7 +191,7 @@ API. Lo que se manda a una API puede quedar guardado del lado del proveedor: **s
 
 ## Cómo funciona
 
-1. El mensaje del cliente entra por `api/` (chat web, webhook de WhatsApp con la firma de Meta validada, o el bot de Telegram de la beta).
+1. El mensaje del cliente entra por `api/` (el bot de Telegram, por polling o webhook; WhatsApp y el chat web quedan para la v2).
 2. `services/message_service.py` lo convierte en texto (transcribe audio, lee imágenes).
 3. El agente (`agent/`) interpreta el pedido y usa las `tools/` para buscar productos y stock en el catálogo.
 4. Con eso arma un **borrador** (`OrderDraft`) y `validation_service.py` le muestra el resumen al cliente.
@@ -205,7 +205,7 @@ El detalle de cada pieza está en [docs/architecture.md](docs/architecture.md).
 |---|---|
 | `internal/main.py` | App FastAPI y rutas; la versión sale de `APP_VERSION`, que fija la imagen de cada release |
 | `internal/config.py` | Configuración y secretos por variables de entorno (`.env`) |
-| `internal/api/` | Entradas: chat web, webhook de WhatsApp y webhook de Telegram |
+| `internal/api/` | Entradas: webhook de Telegram y chat web (responde `501`) |
 | `internal/agent/` | Agente Norma, sus instrucciones e interfaz neutral del LLM (Gemini, Groq u OpenRouter) |
 | `internal/skills/` | Skills del agente: cada una con su `skill.md` y sus BR |
 | `internal/tools/` | Acciones que el agente puede usar (catálogo, stock, borradores) |

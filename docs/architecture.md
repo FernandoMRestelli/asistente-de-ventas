@@ -6,13 +6,13 @@
 
 ## 🎯 Qué estamos construyendo
 
-Un cliente envía un pedido por **texto, audio o imagen** mediante WhatsApp o chat web. Un agente interpreta el contenido, consulta catálogo, precio y disponibilidad, y prepara un **borrador**. El cliente recibe la propuesta en el chat y responde escribiendo si la acepta o qué quiere cambiar. Solo si la acepta, la aplicación registra la orden y la incorpora al seguimiento. Norma ve el estado de pedidos y stock en un dashboard.
+Un cliente envía un pedido por **texto, audio o imagen** por Telegram (WhatsApp y chat web quedan para la v2, D-53). Un agente interpreta el contenido, consulta catálogo, precio y disponibilidad, y prepara un **borrador**. El cliente recibe la propuesta en el chat y responde escribiendo si la acepta o qué quiere cambiar. Solo si la acepta, la aplicación registra la orden y la incorpora al seguimiento. Norma ve el estado de pedidos y stock en un dashboard.
 
 ## 🔄 El circuito completo
 
 ```mermaid
 flowchart TD
-    A[💬 WhatsApp / chat web<br/>Texto · Audio · Imagen] --> B[api: whatsapp_webhook.py / chat.py]
+    A[💬 Telegram<br/>Texto · Audio · Imagen] --> B[api: telegram_webhook.py / telegram_polling.py]
     B --> C[services: message_service.py<br/>Preparar texto, audio o imagen]
     C --> D[agent: norma_agent.py<br/>Interpretar pedido]
     D --> E[services: interpretation_service.py<br/>Normalizar productos y cantidades]
@@ -35,7 +35,7 @@ flowchart TD
 
 | Parte | Archivos principales | Responsabilidad |
 |---|---|---|
-| **Entradas** | `internal/api/chat.py`, `whatsapp_webhook.py`, `telegram_webhook.py`; `internal/telegram_polling.py` | Recibir mensajes del chat, WhatsApp o Telegram (canal de prueba de la beta) |
+| **Entradas** | `internal/api/chat.py`, `telegram_webhook.py`; `internal/telegram_polling.py` | Recibir mensajes de Telegram, el canal del MVP (`chat.py` responde `501`) |
 | **Gestión de órdenes** | `internal/api/orders.py` | Consultar y cancelar órdenes con token de operador |
 | **Orquestador** | `internal/services/conversation_service.py` | Abrir y cerrar la conversación y pasar cada turno al agente, de a uno por cliente |
 | **Preprocesamiento** | `internal/services/message_service.py` | Preparar texto, transcribir audio y analizar imágenes |
@@ -99,8 +99,7 @@ norma-agentic-ai/
 │   ├── api/
 │   │   ├── chat.py
 │   │   ├── orders.py
-│   │   ├── telegram_webhook.py
-│   │   └── whatsapp_webhook.py
+│   │   └── telegram_webhook.py
 │   ├── agent/
 │   │   ├── norma_agent.py
 │   │   ├── graph.py

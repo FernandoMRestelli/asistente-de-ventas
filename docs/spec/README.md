@@ -108,17 +108,17 @@ orden clara para que el equipo la prepare.
 
 | Actor | Qué hace |
 |---|---|
-| **Cliente** | Pide por WhatsApp o chat web (en la beta, por Telegram); confirma o corrige el borrador |
+| **Cliente** | Pide por Telegram (WhatsApp y chat web quedan para la v2, D-53); confirma o corrige el borrador |
 | **Equipo de Norma** | Prepara los pedidos, actualiza su estado y mira el dashboard; atiende las conversaciones derivadas |
 | **Sistema** (backend) | Orquesta la conversación, valida, confirma y registra |
 | **Agente** (LLM + tools) | Interpreta el pedido y arma el borrador o pregunta |
-| **Servicios externos** | WhatsApp Cloud API, Google Sheets, proveedor de LLM (D-01) |
+| **Servicios externos** | Telegram Bot API, Google Sheets, proveedor de LLM (D-01) |
 
 ### 2.3 Alcance
 
 | ✅ Dentro del MVP | ⏭️ Fuera del MVP (v2) |
 |---|---|
-| Pedidos por texto, audio e imagen, por chat web y WhatsApp | Atención humana completa y avisos al equipo |
+| Pedidos por texto, audio e imagen, por Telegram (D-53) | Atención humana completa y avisos al equipo |
 | Catálogo, precios y stock desde Google Sheet 1 | API del sistema de gestión real |
 | Interpretación con aclaraciones; nunca inventa productos | Órdenes en el sistema real |
 | Propuesta del pedido, que el cliente acepta o corrige escribiendo | Reposición sugerida a proveedores |
@@ -162,7 +162,7 @@ La base es el plan de Fernando, con sus 8 pasos. Lo que cambia respecto de la im
 | Paso | Qué pasa | Componente |
 |---|---|---|
 | 1 · Cliente | Envía texto, audio o imagen | WhatsApp / chat web |
-| 2 · Recepción | Recibe y autentica el mensaje | `api/whatsapp_webhook.py`, `api/chat.py`; en la beta, `api/telegram_webhook.py` y `telegram_polling.py` |
+| 2 · Recepción | Recibe y autentica el mensaje | `api/telegram_webhook.py` y `telegram_polling.py`; `api/chat.py` responde `501` |
 | 2½ · Orquestación | Carga la conversación y decide qué hacer con el evento (**nuevo**, C-05) | `services/conversation_service.py` |
 | 3 · Procesamiento de entrada | Audio → texto, imagen → texto, normalización | `services/message_service.py` |
 | 4 · Agente Norma | Interpreta y arma el borrador o pregunta, con tools | `agent/`, `tools/`, `services/interpretation_service.py` |
@@ -173,7 +173,7 @@ La base es el plan de Fernando, con sus 8 pasos. Lo que cambia respecto de la im
 
 ```mermaid
 flowchart TD
-    A[💬 Cliente<br/>texto · audio · imagen] --> B[api/<br/>chat.py · whatsapp_webhook.py]
+    A[💬 Cliente<br/>texto · audio · imagen] --> B[api/<br/>telegram_webhook.py · chat.py]
     B --> O[services/conversation_service.py<br/>orquestador y estados]
     O --> C[services/message_service.py<br/>audio y imagen → texto]
     C --> O
@@ -200,7 +200,7 @@ El diseño detallado del agente, el orquestador y la organización del código e
 
 | Componente | Archivos | Responsabilidad | No hace |
 |---|---|---|---|
-| Entradas | `api/chat.py`, `api/whatsapp_webhook.py`, `api/telegram_webhook.py` | HTTP, firma de Meta, secret de Telegram, deduplicación, respuesta rápida | Lógica de negocio |
+| Entradas | `api/chat.py`, `api/telegram_webhook.py` | HTTP, secret de Telegram, deduplicación, respuesta rápida | Lógica de negocio |
 | Gestión de órdenes | `api/orders.py` | Consultar y cancelar órdenes con token de operador (RF-20) | Crear órdenes |
 | Orquestador | `services/conversation_service.py`, `services/palabras_clave.py` | Estados de la conversación, lock, persistencia del turno; reconoce `OK` y `CONFIRMAR` exactos | Interpretar lenguaje |
 | Preprocesamiento | `services/message_service.py` | Normalizar texto, transcribir audio, leer imágenes | Decidir productos |
@@ -280,7 +280,10 @@ El cliente acepta la propuesta conversando («dale»). El agente llama a `armar_
 stock, crea la orden en una transacción, responde con el número de orden y agrega la fila en Sheet 2 (hoy, en el
 CSV local de `ORDERS_FILE`, [§5.4](#54-orden-order--google-sheet-2)) ([agente §5](agente.md#5-confirmación), RF-13 a RF-19).
 
-### F7 · WhatsApp de punta a punta
+### F7 · WhatsApp de punta a punta (v2)
+
+Fuera del MVP (D-53): queda como diseño para la v2. El webhook de Meta se sacó del código.
+
 
 1. Meta envía el POST; el webhook valida la firma, guarda el id del mensaje y responde **200 enseguida**.
 2. En segundo plano: si el id ya se procesó, se descarta; si es multimedia, `whatsapp_service` descarga el archivo.
@@ -407,8 +410,6 @@ Definido en la [spec del agente](agente.md#92-agentoutcome). Sus valores de `kin
 | Método y ruta | Entrada | Salida | Estado hoy |
 |---|---|---|---|
 | `GET /health` | — | `{"status": "ok"}` | Hecho |
-| `GET /webhook/whatsapp` | `hub.mode`, `hub.verify_token`, `hub.challenge` | `challenge` o `403` | Hecho |
-| `POST /webhook/whatsapp` | Payload de Meta + `X-Hub-Signature-256` | `200` o `403` | Firma hecha; procesamiento pendiente |
 | `POST /webhook/telegram` | Update de Telegram + `X-Telegram-Bot-Api-Secret-Token` | `200` o `403` | Hecho (beta, [spec del canal](canal-telegram.md)) |
 | `POST /chat/messages` | `IncomingMessage` | `{state, outcome: AgentOutcome}` | `501` |
 | `GET /orders/{order_id}` | `order_id`, credencial de operador | `Order` o `404` (`401` sin autenticación) | Hecho |
@@ -435,8 +436,8 @@ Esta versión de la spec está en revisión: todo lo que no está implementado f
 | ID | Requisito | Etapa | Estado |
 |---|---|---|---|
 | RF-01 | El sistema recibe mensajes de texto del chat web y rechaza los que no tienen contenido para su tipo | 03 | P (validación: I) |
-| RF-02 | El sistema recibe mensajes de texto, audio e imagen por WhatsApp; verifica el webhook y la firma de Meta | 07 | P (verificación y firma: I) |
-| RF-03 | El webhook responde 200 antes de procesar, y un mensaje de Meta repetido se procesa una sola vez | 07 | P |
+| RF-02 | El sistema recibe mensajes de texto, audio e imagen por WhatsApp; verifica el webhook y la firma de Meta | 07 | v2 (D-53) |
+| RF-03 | El webhook responde 200 antes de procesar, y un mensaje de Meta repetido se procesa una sola vez | 07 | v2 (D-53) |
 | RF-04 | Los audios se transcriben a texto antes de llegar al agente; si no hay texto útil, se pide escribirlo | 03 | P |
 | RF-05 | De las imágenes se extrae el texto o la lista de productos; si no hay texto útil, se pide escribirlo | 03 | P |
 | RF-06 | El texto se normaliza (espacios) antes de llegar al agente | 03 | I |
@@ -546,7 +547,7 @@ Mismas 7 etapas que [`roadmap.md`](../roadmap.md). Cerrar una etapa es una versi
 | 04 · Confirmación del cliente | Ningún pedido sin confirmación | RF-11 a RF-14, RF-16, RF-26 a RF-28 | Pasan CA-13, CA-14, CA-16, CA-17, CA-21 a CA-23, CA-28 | 0.4.0 | ✅ Completa: propuesta, corrección, aceptación, descarte (CA-23), derivación (CA-21, CA-22) y vencimiento (CA-28) |
 | 05 · Registro y seguimiento | Pedido confirmado = trabajo operativo | RF-15, RF-17 a RF-21 | Pasan CA-15, CA-19 y CA-48 a CA-52 | 0.5.0 | En curso: órdenes en SQLite y CSV local; faltan Sheet 2 real y `order_items` |
 | 06 · Dashboard | Ver qué pasa en el negocio | RF-22 a RF-25, RF-80 a RF-83 | Pasan CA-24, CA-25 y CA-135 a CA-142 | 0.6.0 | En curso: dashboard de una página (D-11), estados y KPIs de ventas |
-| 07 · WhatsApp de punta a punta | Operar desde el canal del cliente | RF-02, RF-03 | Pasan CA-05 y CA-18, y un pedido real de prueba por WhatsApp llega al dashboard | 0.7.0 | Pendiente |
+| 07 · WhatsApp de punta a punta | Operar desde el canal del cliente | RF-02, RF-03 | Pasan CA-05 y CA-18, y un pedido real de prueba por WhatsApp llega al dashboard | v2 | Fuera del MVP (D-53) |
 
 Orden sugerido dentro de la etapa 03: primero el loop con texto (orquestador, tools y un modelo falso), después audio e
 imagen. El MVP está listo cuando se cumplen los criterios de [`roadmap.md`](../roadmap.md#-cuándo-está-listo-el-mvp)
@@ -564,10 +565,10 @@ prueba hoy; «pendiente» significa que el test se escribe con la etapa.
 | ID | Dado | Cuando | Entonces | RF | Test |
 |---|---|---|---|---|---|
 | CA-01 | La API levantada | Se pide `GET /health` | Responde `200 {"status": "ok"}` | — | `test_api.py::test_health` |
-| CA-02 | `WHATSAPP_VERIFY_TOKEN` configurado | Meta verifica con el token correcto / incorrecto | Devuelve `challenge` / `403` | RF-02 | `test_api.py::test_whatsapp_verify` |
-| CA-03 | `WHATSAPP_APP_SECRET` configurado | Llega un POST con firma válida / inválida | `200` / `403` | RF-02 | `test_api.py::test_whatsapp_post_*` |
+| CA-02 | `WHATSAPP_VERIFY_TOKEN` configurado | Meta verifica con el token correcto / incorrecto | Devuelve `challenge` / `403` | RF-02 | v2 (D-53): se sacó con el webhook |
+| CA-03 | `WHATSAPP_APP_SECRET` configurado | Llega un POST con firma válida / inválida | `200` / `403` | RF-02 | v2 (D-53): se sacó con el webhook |
 | CA-04 | Cualquier canal | Llega un mensaje de texto sin texto, o un audio o imagen sin `media_url` o con `media_url` insegura/privada | Se rechaza (`422` en la API) | RF-01, RNF-02 | `test_orders.py`, `test_api.py` |
-| CA-05 | Un mensaje de WhatsApp ya procesado | Meta lo reenvía con el mismo id | Se responde `200` y no se procesa de nuevo | RF-03 | pendiente |
+| CA-05 | Un mensaje de WhatsApp ya procesado | Meta lo reenvía con el mismo id | Se responde `200` y no se procesa de nuevo | RF-03 | v2 (D-53) |
 | CA-06 | Un audio con un pedido | Llega por cualquier canal | El agente recibe la transcripción marcada como `audio transcripto`; si está vacía, se pide escribirlo sin llamar al LLM | RF-04 | `test_audio_service.py` |
 | CA-07 | Una imagen con un pedido | Llega por cualquier canal (hoy solo Telegram baja la foto) | Igual que CA-06, con `imagen leída`; sin texto útil, «No pude entender la imagen, ¿me lo escribís?» sin llamar al LLM | RF-05 | `test_conversation.py::test_imagen_*`, `test_vision.py` |
 | CA-26 | — | Se construyen borradores y órdenes | Un borrador sin ítems o con cantidad ≤ 0 es inválido; nace `pendiente_confirmacion`; los precios son `Decimal` | RF-08 | `test_orders.py`, `test_invariantes.py::test_un_borrador_nace_sin_confirmar` |
@@ -679,6 +680,7 @@ prueba hoy; «pendiente» significa que el test se escribe con la etapa.
 | D-09 | BR usadas por varias skills | Cerrada | No hay BR compartidas: las que se usan juntas (BR-01, BR-03, BR-04 y BR-05) quedaron en `tomar_pedido`, y BR-02 está en el system prompt. Si otra skill necesita una, lee `tomar_pedido`, como ya hace `confirmar_pedido` con BR-01 |
 | D-10 | Trazas y evaluación del agente | **Tomada en parte**: MLflow en desarrollo (`docker compose --profile mlflow`, apagado por defecto) y, desde la 0.2.0, en la producción local de cada integrante (`docker-compose.prod.yml`, siempre prendido, publicado solo en 127.0.0.1), sin el texto de los mensajes | Siguen abiertos el login del servidor, si se publica fuera de la máquina (D-03), y la retención de las trazas, que depende de D-08 |
 | D-11 | Dashboard sin build | **Tomada para la beta** | Una sola página (`frontend/src/Dashboard/index.html`) con Tailwind y Chart.js desde CDN, sin paso de build. El token de operador queda en `localStorage` del navegador: aceptable para una beta interna en equipos del negocio. Para producción: servir los assets locales y revisar el guardado del token |
+| D-53 | Canal del MVP | **Cerrada (2026-12-01)** | WhatsApp no entra en el MVP: el canal es Telegram. Se sacan el webhook de Meta (`/webhook/whatsapp`), sus variables `WHATSAPP_*` y sus tests (CA-02, CA-03); RF-02, RF-03, CA-05 y la etapa 07 pasan a la v2. `whatsapp` sigue como valor de `channel` para no invalidar los datos y los casos de evaluación que ya lo usan |
 
 ### 10.2 Riesgos
 

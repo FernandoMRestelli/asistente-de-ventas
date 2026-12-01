@@ -827,5 +827,5 @@ aviso «esto es lo que entendí» antes de proponer, y un umbral de confianza po
 - **La latencia no está medida** contra el p95 de 10 s de RNF-06. M1 la reporta.
 - **`tomar_pedido` usa `explorar_catalogo` y no la tiene en su lista `tools`.** Funciona porque es una tool de
   base, pero la skill no declara todo lo que usa.
-- **El chat web responde `501`** y el webhook de WhatsApp solo verifica la firma. El único canal que funciona es
+- **El chat web responde `501`** y WhatsApp quedó fuera del MVP (D-53). El único canal que funciona es
   Telegram.

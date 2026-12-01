@@ -27,18 +27,17 @@ En orden. Cada punto es una PR o una decisión del equipo.
    producción (D-21; hoy se usa `gpt-6-luna`) y el tope de iteraciones (D-51). `mensajes` y `adversariales` se
    midieron por última vez el 2026-11-24, con otro prompt:
    `python -m internal.evaluar_agente --set <set> --repeticiones 3 --max-llamadas 600 --precio 0.10,0.50 --salida data/evaluacion/<set>.json`.
-3. **Decidir si WhatsApp entra en el MVP.** El [roadmap](docs/roadmap.md) lo pide en «¿Cuándo está listo el MVP?» («el flujo
-   se puede ejecutar desde WhatsApp»), pero el webhook solo valida la firma y no procesa mensajes: hacerlo es una
-   funcionalidad nueva. Si el canal del MVP es Telegram, hay que corregir el roadmap.
-4. **Probar contra las planillas reales:** `python -m internal.verificar_claves` y un pedido de punta a punta que
+3. **Probar contra las planillas reales:** `python -m internal.verificar_claves` y un pedido de punta a punta que
    aparezca en Sheet 2 y en el dashboard. La medición del 2026-11-29 se hizo con los CSV.
-5. **Desplegar:** hoy cada integrante corre producción en el Docker de su máquina (D-03). Falta un servidor siempre
+4. **Desplegar:** hoy cada integrante corre producción en el Docker de su máquina (D-03). Falta un servidor siempre
    prendido para el bot compartido, y la release del MVP con su changelog.
-6. **Decidir la ventana para agrupar mensajes seguidos (D-26):** está implementada y apagada
+5. **Decidir la ventana para agrupar mensajes seguidos (D-26):** está implementada y apagada
    (`MESSAGE_GROUP_SECONDS=0`). Prenderla suma esa espera a cada respuesta.
 
 ## Decisiones cerradas
 
+- **WhatsApp no entra en el MVP (D-53, 2026-12-01).** El canal del MVP es Telegram. Se sacaron el webhook de Meta,
+  las variables `WHATSAPP_*` y sus tests; la etapa 07 del [roadmap](docs/roadmap.md) pasa a la v2.
 - **El orquestador con sub-loops no se queda (D-36, 2026-11-29).** Con el mismo código, prompt y casos, hizo un 11 % más de llamadas que el
   loop único (2,57 contra 2,32 por caso), el sub-loop usó el 81 % de los tokens por llamada del loop (el umbral de
   RNF-17 era el 50 %), dio los mismos aciertos y subió el p95 de 18 s a 31 s. Ahorra llamadas en las listas claras
@@ -58,6 +57,6 @@ En orden. Cada punto es una PR o una decisión del equipo.
 
 ## Fuera del MVP
 
-Chat web (`POST /chat/messages` devuelve `501`), embeddings para las búsquedas por necesidad (D-29), sub-loops en
+WhatsApp (D-53), chat web (`POST /chat/messages` devuelve `501`), embeddings para las búsquedas por necesidad (D-29), sub-loops en
 paralelo (D-35), umbrales del sensor de calidad con uso real (D-52) y lo que el [roadmap](docs/roadmap.md) deja para
 la v2.

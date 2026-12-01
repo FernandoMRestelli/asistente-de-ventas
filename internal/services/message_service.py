@@ -130,7 +130,7 @@ def transcribe_audio(media_url: str) -> str:
 
 
 def download_media(media_url: str) -> bytes:
-    """Baja el archivo de un mensaje. Hoy solo Telegram (`telegram:<file_id>`); WhatsApp y la web, más adelante."""
+    """Baja el archivo de un mensaje. Solo Telegram (`telegram:<file_id>`), el canal del MVP (D-53)."""
     if media_url.startswith("telegram:"):
         from internal.services import telegram_service  # import local: telegram_service importa este módulo
 
