@@ -7,6 +7,7 @@ corre el modelo. Necesita `mlx-vlm`, que está en requirements-vision-local.txt 
 
 import tempfile
 from functools import lru_cache
+from pathlib import Path
 
 from internal.services.vision_local import REPETITION_PENALTY, leer_con
 from internal.services.vision_service import MAX_TOKENS_SALIDA
@@ -29,15 +30,16 @@ def generar(imagen: bytes, modelo: str, prompt: str) -> tuple[str, int, int]:
 
     red, procesador = cargar(modelo)
     texto = apply_chat_template(procesador, red.config, prompt, num_images=1, enable_thinking=False)
-    # mlx-vlm abre la imagen desde un archivo; la imagen ya viene achicada por preparar_imagen
-    with tempfile.NamedTemporaryFile(suffix=".img") as archivo:
-        archivo.write(imagen)
-        archivo.flush()
+    # mlx-vlm abre la imagen desde un archivo; la imagen ya viene achicada por preparar_imagen. Un directorio
+    # temporal en vez de NamedTemporaryFile: en Windows ese archivo no se puede volver a abrir mientras está abierto.
+    with tempfile.TemporaryDirectory() as carpeta:
+        archivo = Path(carpeta) / "imagen.img"
+        archivo.write_bytes(imagen)
         resultado = generate(
             red,
             procesador,
             texto,
-            image=[archivo.name],
+            image=[str(archivo)],
             max_tokens=MAX_TOKENS_SALIDA,
             temperature=0.0,
             repetition_penalty=REPETITION_PENALTY,

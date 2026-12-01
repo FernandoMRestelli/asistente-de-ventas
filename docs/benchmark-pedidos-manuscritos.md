@@ -778,7 +778,7 @@ Terra es el único que pasa el filtro del 2 % (§6.8). Lo que mostró:
 
 - **Terra es el mejor en las 8 hojas**, y con 8 hojas su intervalo ya no se pisa con el de Luna. La diferencia
   más grande está en las letras difíciles: p06-A (0,51 → 0,87) y p07-A (0,55 → 0,97). Le quedan 2 errores graves en
-  117 renglones (1,7 %), los dos en p06-A: un renglón omitido y una cantidad mal leída sin duda.
+  116 renglones (1,7 %), los dos en p06-A: un renglón omitido y una cantidad mal leída sin duda.
 - **Los Qwen3.5 no superan al Qwen3-VL 2B que ya teníamos.** El motivo principal no es la lectura: en 2 de las 8
   hojas cada uno escribe un JSON que no cumple el esquema (una `unidad` «docena» o «baños», que no es una de las
   permitidas, o un `null` donde va texto), y la hoja vale 0. Contando solo las hojas con JSON válido, el 4B llega a

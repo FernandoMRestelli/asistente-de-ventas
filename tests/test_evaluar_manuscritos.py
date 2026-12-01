@@ -754,6 +754,24 @@ def test_registro_de_la_corrida(carpeta):
         assert dato not in texto
 
 
+def test_registro_separa_los_grupos(carpeta):
+    """CA-274: con una foto de desarrollo y otra del reservado, cada fila de la tabla por modelo lleva los tokens y
+    el USD de su grupo, no los de las dos fotos."""
+    casos = _casos(carpeta, ["p01-A", "p02-A"], grupos={"p02-A": "reservado"})
+    (carpeta / "casos.json").write_text(json.dumps(casos), encoding="utf-8")
+    corrida = carpeta / "corridas" / "prueba"
+    em.correr(casos, carpeta, corrida, [("openai", "dos")], grupo="todos", leer=Lector(), max_llamadas=5)
+
+    registro = carpeta / "docs" / "prueba.md"
+    argumentos = ["puntuar", str(corrida), "--casos", str(carpeta / "casos.json"), "--registro", str(registro)]
+    assert em.main([*argumentos, "--precio", "openai:dos=1,5"]) == 0
+    tabla = registro.read_text(encoding="utf-8").split("## Por modelo")[1].split("## p01-A")[0]
+    filas = [linea for linea in tabla.splitlines() if linea.startswith("| openai:dos |")]
+
+    assert [fila.split(" | ")[1] for fila in filas] == ["desarrollo", "reservado"]
+    for fila in filas:  # una foto por grupo: 1000 / 200 tokens y (1000·1 + 200·5) / 1e6 USD
+        assert fila.endswith("| 1000 / 200 | 0.0020 |")
+
 def test_comparar_corridas(carpeta):
     """CA-256: comparar dos corridas da la diferencia de S por modelo y nivel, y avisa si las fotos no coinciden o
     si falta un modelo."""

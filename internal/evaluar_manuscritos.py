@@ -1094,17 +1094,19 @@ def registro_markdown(
 
     lineas.append("## Por modelo")
     lineas.append("")
+    grupo_de = {caso["id"]: caso["grupo"] for caso in casos}
     filas = []
     for modelo in modelos:
         propias = salidas.get(modelo, {})
         precio = precios.get(modelo)
-        entrada = sum(salida.get("tokens_entrada") or 0 for salida in propias.values())
-        salida_tokens = sum(salida.get("tokens_salida") or 0 for salida in propias.values())
-        costos = [_usd(salida, precio) for salida in propias.values()]
-        usd = "?" if any(costo is None for costo in costos) else f"{sum(costos):.4f}"
         for grupo, m_b in por_modelo[modelo].resumen.get("b", {}).items():
             if not m_b:
                 continue
+            del_grupo = [salida for foto, salida in propias.items() if grupo_de.get(foto) == grupo]
+            entrada = sum(salida.get("tokens_entrada") or 0 for salida in del_grupo)
+            salida_tokens = sum(salida.get("tokens_salida") or 0 for salida in del_grupo)
+            costos = [_usd(salida, precio) for salida in del_grupo]
+            usd = "?" if any(costo is None for costo in costos) else f"{sum(costos):.4f}"
             m_a = por_modelo[modelo].resumen.get("a", {}).get(grupo) or {}
             filas.append((
                 modelo, grupo, str(m_b["fotos"]), _num(m_a.get("S"), "{:.3f}"), _num(m_b["S"], "{:.3f}"),

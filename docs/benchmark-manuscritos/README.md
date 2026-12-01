@@ -26,7 +26,7 @@ de 9 B cuantizado, se quedan entre 0,46 y 0,56.
 5. **Mismo prompt para todos**, con la lista de marcas del catálogo (`VISION_MARCAS`). Los modelos de API devuelven el
    JSON con el esquema forzado; los locales lo escriben como texto.
 
-## Resultado por modelo (8 hojas de desarrollo, 117 renglones)
+## Resultado por modelo (8 hojas de desarrollo, 116 renglones)
 
 | Modelo | Dónde corre | S (a) lectura | S (b) lectura + búsqueda | Intervalo de (b) | Errores graves (b) | Elegible | JSON válido | Segundos por hoja | USD por foto |
 |---|---|---|---|---|---|---|---|---|---|
@@ -58,7 +58,7 @@ la tabla de renglones (lo esperado al lado de lo que leyó cada modelo) y el JSO
 
 - **Terra gana en las 8 hojas, y la ventaja crece con la letra difícil.** Con letra clara Luna está cerca (0,97 en
   `p01-A` y `p08-A`); con letra difícil se separan: `p06-A` 0,51 → 0,87 y `p07-A` 0,55 → 0,97.
-- **Los errores graves de Terra son dos en 117 renglones:** un renglón omitido y una cantidad mal leída sin duda,
+- **Los errores graves de Terra son dos en 116 renglones:** un renglón omitido y una cantidad mal leída sin duda,
   los dos en `p06-A`. Luna tiene 18: 13 renglones omitidos, 2 cantidades mal leídas sin duda y 3 renglones de más que
   saldrían en el pedido.
 - **Los modelos locales no alcanzan.** El mejor, Qwen3-VL 2B, llega a 0,56. Los Qwen3.5 leen un poco mejor cuando
