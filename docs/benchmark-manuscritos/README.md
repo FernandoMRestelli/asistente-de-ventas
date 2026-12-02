@@ -95,12 +95,13 @@ En otra foto real más corta (3 renglones, en `tests/fixtures/imagenes_pedidos/`
 El estado y los pasos en orden están en la [§10 de la spec](../spec/benchmark-manuscritos.md#10-dónde-estamos-y-próximos-pasos).
 En corto:
 
-1. Validar la scoring con el orden a mano sobre desarrollo, sin costo.
+1. Validar la scoring con el orden a mano sobre desarrollo, sin costo. El resultado queda en este directorio.
 2. Ajustar la búsqueda sobre desarrollo (un tono `5.0` se toma como 5 L) y volver a puntuar, sin costo.
 3. Con la aprobación del equipo, medir a Terra una sola vez sobre las 8 fotos del reservado y congelarlo (unos
    USD 0,12). Es el número que vale como «así lee el modelo elegido».
 4. Probar el bot de punta a punta con 3 a 5 fotos nuevas. Desde #133 el bot busca en el mismo catálogo
-   (`catalogo_test.csv`) y lee con el mismo prompt que el benchmark.
+   (`catalogo_test.csv`) y lee con el mismo prompt que el benchmark. El resumen por foto, sin datos de las personas,
+   queda en este directorio: las trazas de MLflow son locales.
 5. Juntar más fotos: con 8 hojas los intervalos de Terra y Luna ya no se pisan, pero el filtro del 2 % se decide por
    uno o dos renglones.
 6. Si se quiere un modelo local, forzar el JSON Schema al generar para que no pierda hojas enteras.

@@ -647,6 +647,9 @@ En la carpeta de la corrida (§3.5). La clave:
 - **No se aparta una foto para probar el bot.** El bot mide otra cosa (el nivel (c): si el agente arma bien el
   pedido) y ningún modelo aprende de las fotos; lo que contamina una medición es ajustar mirándola, y para eso ya está
   el reservado. La prueba con el bot se hace con fotos nuevas (§10, paso 4).
+- **Todo número que va a la presentación está en el repo.** Las salidas de los modelos, las fotos y las trazas de
+  MLflow quedan en `data/` o en local; lo que se presenta (registros por foto, la validación de la scoring y la prueba
+  con el bot) se resume en `docs/benchmark-manuscritos/`, sin datos de las personas, para que se pueda verificar.
 - **Medir el reservado necesita la aprobación del equipo.** Es una sola vez y cuesta plata: se corre cuando el PR que
   deja escrito este estado (§10) está aprobado por Pablo y Fernando y terminaron los ajustes sobre desarrollo.
 
@@ -720,14 +723,23 @@ persona con la semilla (§3.2). El reservado todavía no está congelado.
 ### 10.4 Próximos pasos, en orden
 
 1. **Validar la scoring** con el orden a mano sobre desarrollo (§3.5, paso 12 del plan). No cuesta plata: alguien
-   que conoce el negocio ordena 15 pares sin ver el modelo ni el puntaje.
+   que conoce el negocio ordena 15 pares sin ver el modelo ni el puntaje. **El resultado se versiona** en
+   `docs/benchmark-manuscritos/<fecha>-validacion-scoring.md`: la corrida, el orden a mano, el porcentaje de pares en
+   el mismo orden, los pares invertidos con su diferencia de S y si la scoring quedó válida (≥ 80 % y ningún par
+   invertido por más de 0,1). El README lo resume en una línea.
 2. **Ajustar la búsqueda sobre desarrollo.** Pendiente conocido: un tono terminado en `.0` se toma como medida
    («Nordika tintura 5.0» trae shampoos de 5 L en vez de la coloración `NOR-CO-60`; con 5.1 anda bien). Va con su
    spec en [búsqueda tolerante](busqueda-tolerante.md), `evaluar_busqueda --fallas` y una nueva puntuación de
    desarrollo, sin costo.
 3. **Congelar y medir el reservado**, con la aprobación del equipo (§8): `casos --congelar`, y `correr --grupo
-   reservado` con Terra (y Luna para comparar) y `--max-llamadas`. Unos USD 0,12 con Terra. El registro va a
-   `docs/benchmark-manuscritos/` y el número al README.
+   reservado` con Terra (y Luna para comparar) y `--max-llamadas`. Unos USD 0,12 con Terra. El registro por foto
+   (`puntuar --registro`) va a `docs/benchmark-manuscritos/` y el número al README.
 4. **Probar el bot de punta a punta con 3 a 5 fotos nuevas**: personas que copian una lista de `listas.json` y se la
    mandan al bot. Se mira en la traza qué leyó, qué encontró y qué propuso contra la lista esperada. Las personas
-   nuevas van a `desarrollo` (§3.2), así el reservado ya medido no cambia.
+   nuevas van a `desarrollo` (§3.2), así el reservado ya medido no cambia. **El resultado se versiona** en
+   `docs/benchmark-manuscritos/<fecha>-bot-punta-a-punta.md`, porque las trazas de MLflow son locales y no van al
+   repo: por foto, la lista (`L01`…), los renglones esperados, cuántos leyó, cuántos encontró como producto seguro,
+   cuántos preguntó, cuántos entraron bien a la propuesta y los errores graves (producto o cantidad mal sin avisar,
+   renglón omitido o de más), más el modelo, la versión del prompt y el costo del turno. Sin datos de las personas:
+   ni nombres, ni ids de Telegram, ni las fotos, ni textos copiados de la conversación (los renglones salen de
+   `listas.json`, que es ficticio). El README lo resume.
