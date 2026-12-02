@@ -9,7 +9,7 @@
 | | |
 |---|---|
 | Etapa del roadmap | 03 · Pedidos multimodales |
-| Estado | Implementado (RF-126 a RF-153, RF-159 a RF-161). Desarrollo medido (8 fotos, 2026-11-30); falta validar la scoring, ajustar la búsqueda y medir el reservado. Ver [§10](#10-dónde-estamos-y-próximos-pasos) |
+| Estado | Implementado (RF-126 a RF-153, RF-159 a RF-161). Desarrollo medido (2026-11-30) y reservado medido una vez (2026-12-01); falta probar el bot con fotos nuevas. Ver [§10](#10-dónde-estamos-y-próximos-pasos) |
 | Responsable | Federico Picado |
 | Requisitos relacionados | RF-101 a RF-110 y RNF-18 ([lectura de imágenes](lectura-de-imagenes.md)), D-50 (desarrollo y reservado) |
 | IDs que reserva | RF-126 a RF-153, RF-159 a RF-161, CA-218 a CA-256, CA-270 a CA-274 |
@@ -650,6 +650,10 @@ En la carpeta de la corrida (§3.5). La clave:
 - **Todo número que va a la presentación está en el repo.** Las salidas de los modelos, las fotos y las trazas de
   MLflow quedan en `data/` o en local; lo que se presenta (registros por foto, la validación de la scoring y la prueba
   con el bot) se resume en `docs/benchmark-manuscritos/`, sin datos de las personas, para que se pueda verificar.
+- **La validación de la scoring con el orden a mano no se hizo** (§3.5). Nadie del equipo tiene criterio de negocio
+  para decir qué hoja propuesta es mejor que otra, y un orden sin ese criterio no valida nada. Queda como límite del
+  resultado: S no está validado contra el juicio de alguien del negocio. Lo compensa que las medidas que no dependen
+  de los pesos (F1 y errores graves) dan el mismo ganador en desarrollo y en el reservado.
 - **Medir el reservado necesita la aprobación del equipo.** Es una sola vez y cuesta plata: se corre cuando el PR que
   deja escrito este estado (§10) está aprobado por Pablo y Fernando y terminaron los ajustes sobre desarrollo.
 
@@ -687,7 +691,8 @@ Estado al 2026-12-01. El resumen de resultados está en
 ### 10.1 Las fotos
 
 16 fotos de 14 personas (p02 y p07 copiaron dos hojas), en `data/benchmark_manuscritos/imagenes/`, repartidas por
-persona con la semilla (§3.2). El reservado todavía no está congelado.
+persona con la semilla (§3.2). El reservado está **congelado desde el 2026-12-01** (`congelado.json`): p03, p04, p05,
+p09, p10, p11, p12 y p13. Las personas nuevas van a `desarrollo`.
 
 | Grupo | Fotos | Para qué |
 |---|---|---|
@@ -712,6 +717,11 @@ persona con la semilla (§3.2). El reservado todavía no está congelado.
   instrucciones y las marcas, no del nombre del archivo.
 - **El bot usa el mismo catálogo y el mismo prompt que el benchmark** (#133), y se puede abrir a cualquier usuario
   para probarlo (#135).
+- **La búsqueda trata un tono `N.0` junto a una tintura como tono, no como medida** (#138).
+- **Reservado medido una sola vez** (corrida `2026-12-01-reservado`, Terra y Luna, USD 0,13): Terra saca S (b) = 0,95
+  con 2,6 % de errores graves (3 en 116 renglones), apenas arriba del filtro del 2 %; Luna 0,86 con 8,6 %. `p10-A` se
+  revisó a mano por §3.6 (la hoja tiene 12 de 15 renglones) y se anotó en `revision.json` como `p02-A`. Detalle en el
+  [README de resultados](../benchmark-manuscritos/README.md#resultado-en-el-reservado).
 
 ### 10.3 Qué cuesta cada ajuste
 
@@ -722,16 +732,16 @@ persona con la semilla (§3.2). El reservado todavía no está congelado.
 
 ### 10.4 Próximos pasos, en orden
 
-1. **Validar la scoring** con el orden a mano sobre desarrollo (§3.5, paso 12 del plan). No cuesta plata: alguien
+1. ~~**Validar la scoring**~~ (no se hizo: ver §8) con el orden a mano sobre desarrollo (§3.5, paso 12 del plan). No cuesta plata: alguien
    que conoce el negocio ordena 15 pares sin ver el modelo ni el puntaje. **El resultado se versiona** en
    `docs/benchmark-manuscritos/<fecha>-validacion-scoring.md`: la corrida, el orden a mano, el porcentaje de pares en
    el mismo orden, los pares invertidos con su diferencia de S y si la scoring quedó válida (≥ 80 % y ningún par
    invertido por más de 0,1). El README lo resume en una línea.
-2. **Ajustar la búsqueda sobre desarrollo.** Pendiente conocido: un tono terminado en `.0` se toma como medida
+2. ~~**Ajustar la búsqueda sobre desarrollo.**~~ Hecho en #138. Pendiente conocido: un tono terminado en `.0` se toma como medida
    («Nordika tintura 5.0» trae shampoos de 5 L en vez de la coloración `NOR-CO-60`; con 5.1 anda bien). Va con su
    spec en [búsqueda tolerante](busqueda-tolerante.md), `evaluar_busqueda --fallas` y una nueva puntuación de
    desarrollo, sin costo.
-3. **Congelar y medir el reservado**, con la aprobación del equipo (§8): `casos --congelar`, y `correr --grupo
+3. ~~**Congelar y medir el reservado**~~, hecho el 2026-12-01 con la aprobación de #137 (§10.2): `casos --congelar`, y `correr --grupo
    reservado` con Terra (y Luna para comparar) y `--max-llamadas`. Unos USD 0,12 con Terra. El registro por foto
    (`puntuar --registro`) va a `docs/benchmark-manuscritos/` y el número al README.
 4. **Probar el bot de punta a punta con 3 a 5 fotos nuevas**: personas que copian una lista de `listas.json` y se la

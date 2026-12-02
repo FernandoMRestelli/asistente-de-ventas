@@ -2,7 +2,7 @@
 
 > Frente A del [plan de mejora del asistente](../plan-mejora-asistente.md#a--búsqueda-tolerante-a-errores).
 > Detalla RF-07 y RF-08 de la [spec maestra](README.md) y agrega RF-36 a RF-39 y CA-59 a CA-68. Después sumó
-> RF-118, RF-119 y RF-158, con CA-204 a CA-206 y CA-266 a CA-269.
+> RF-118, RF-119, RF-158 y RF-167, con CA-204 a CA-206, CA-266 a CA-269 y CA-283.
 
 | | |
 |---|---|
@@ -48,6 +48,14 @@ falso positivo hace que el agente proponga algo que el cliente no pidió.
 
    Un número sin unidad queda como número suelto. Una unidad sin número se descarta, salvo `kilo` y `litro`
    escritos enteros, que valen uno: «masc nutrición de kilo» es la de 1 kg y «el de litro», el de 1 l (RF-158).
+
+   **Tono de coloración (RF-167).** Si la búsqueda nombra una coloración (`coloracion`, `tintura` o `tinte`), un
+   número suelto con punto y forma de tono (hasta dos cifras antes del punto, la parte entera hasta 12, y una o dos
+   después: `5.0`, `7.1`, `8.21`) es un tono, no una medida: solo coincide con un número suelto del producto (el
+   tono escrito en el nombre) y nunca con una medida. Así «Nordika tintura 5.0» no trae el shampoo `X 5 L`.
+   Cuando el tono no está en el producto, la pista no lista las medidas que hay: un tono no se elige entre
+   `60 g` y `60 g + 90 ml`. Las medidas con unidad (`5 l`, `5 lts`, `1.5 l`), los enteros (`x 500`, `tintura
+   7`) y un `5.0` sin coloración en la búsqueda («shampoo 5.0») siguen como antes.
 4. Las palabras pasan a singular (`jabones` = `jabón`, `cremas` = `crema`), se descartan las de relleno («de»,
    «con», «para»…), las de envase (`bidón`, `caja`, `frasco`, `pote`, `botella`: dicen en qué viene, no qué es,
    RF-158) y las de una sola letra, y se llevan a su forma canónica:
@@ -89,6 +97,7 @@ lo bien que aparece cada término en él (de 0 a 1).
 | Número sin unidad | El mismo valor, solo o como medida (`400` = `400 ml`; `1000` = `1 kg`) | 1 |
 | Número sin unidad | Un tono que empieza igual (`6` abarca `6.0` y `6.1`) | 1 |
 | Número sin unidad | Un tono escrito sin punto (`821` = `8.21`, `71` = `7.1`), según V-01 | 1 |
+| Tono, en una búsqueda de coloración (RF-167) | El mismo número suelto en el producto; una medida (`X 5 L`) no cuenta | 1 |
 
 Las palabras de hasta 3 letras y las que tienen cifras (`system3`) no admiten errores de tipeo, solo de sonido o
 exactas. Entre dos palabras de 4 letras tampoco: ahí una letra cambiada ya es otra palabra (`baño` no es `mano`,
@@ -177,6 +186,7 @@ no cambian en esta PR; la regla que usa `sugerencias` es BR-07 (frente E).
 | RF-118 | Las palabras con las que el cliente pide («tenés algo para…») no cuentan en la búsqueda, salvo que estén en un producto. Si una palabra no existe en el catálogo, la pista dice qué productos tienen todo lo demás: puede ser una marca que no está en el catálogo o para qué lo quiere |
 | RF-119 | El buscador se mide solo, sin LLM: consultas con sus juicios de relevancia, de varios tipos, con y sin respuesta y en dos grupos (D-50). El CI exige un piso de recall, MRR y acierto, ningún falso único y que sin respuesta no proponga |
 | RF-158 | Las palabras con que el cliente escribe un pedido y que no están en el nombre no vuelven aproximado un producto que coincide en todo lo demás: el envase (`bidón`, `caja`, `frasco`, `pote`, `botella`) no cuenta, ni en la búsqueda ni en el catálogo; `ox` es `oxidante`; `kilo` y `litro` sin número valen uno; `calor` es sinónimo de `termico`, y `termoprotector`, junto o separado, es `protector termico` |
+| RF-167 | En una búsqueda que nombra una coloración (`coloracion`, `tintura`, `tinte`), un número suelto con forma de tono (`5.0`, `7.1`, `8.21`: parte entera hasta 12, uno o dos decimales) es un tono: coincide solo con un número suelto del producto, nunca con una medida, y si falta, la pista no lista medidas. Las medidas con unidad, los enteros y los números de una búsqueda sin coloración no cambian |
 
 ## 6. Criterios de aceptación
 
@@ -204,6 +214,7 @@ precios inventados.
 | CA-269 | Un protector térmico y otros productos de la marca | Se busca «protector de calor» | Sale el protector térmico, sin `aproximado` | `tests/test_busqueda.py::test_protector_de_calor_es_el_termico` |
 | CA-275 | Un protector térmico y otros productos de la marca | Se busca «termoprotector», «termo protector» o «termoprotectores» | Sale el protector térmico, sin `aproximado` | `tests/test_busqueda.py::test_termoprotector_es_el_protector_termico` |
 | CA-276 | Una máscara `… LIGERA …` y ningún producto que se llame tijera | Se busca «tijera» o «mascara ligrea» | «tijera» no trae nada, ni en `matches` ni en `sugerencias`; «ligrea», con el error en el medio, sigue encontrando la máscara | `tests/test_busqueda.py::test_precision_primera_letra_cambiada_es_otra_palabra` |
+| CA-283 | Una coloración Nordika `X 60 G` sin tono en el nombre y shampoos Nordika y Kapris `X 5 L` | Se busca «Nordika tintura 5.0», «2 Nordika tintura 5.0», «Kapris tintura 5.0» o «Nordika coloracion 5.0» | Sale la coloración primero (`aproximado`, porque el tono no está en el nombre), ningún shampoo `X 5 L` aparece y la pista no lista medidas. «Nordika shampoo keratina 5 l», «… 5 lts» y «… x 500» siguen comparando medidas, «shampoo 5.0» sin coloración sigue trayendo el de 5 L, una medida que no existe («x 500», «1.5 l») sigue listando las que hay, y con el tono en el nombre («tintura koleston 7.0») sale ese tono. El renglón «tintura 5.0» de Nordika queda `aproximado` con la coloración primero | `tests/test_busqueda.py::test_tono_con_punto_cero_no_es_medida`, `::test_tono_con_punto_cero_no_lista_medidas`, `::test_medidas_reales_siguen_siendo_medidas`, `::test_medida_inexistente_sigue_listando_medidas`, `::test_tono_con_punto_cero_encuentra_el_tono_del_nombre`, `::test_renglon_de_tintura_con_punto_cero` |
 
 Siguen pasando CA-29 y CA-45 (`tests/test_tools.py`) y CA-58 (`tests/test_agent_graph.py`).
 
@@ -217,6 +228,7 @@ Siguen pasando CA-29 y CA-45 (`tests/test_tools.py`) y CA-58 (`tests/test_agent_
 | El cliente escribe una medida que no existe para ese producto | El producto puede salir, pero con `aproximado: true` y puntaje menor a 1 (CA-45) |
 | La búsqueda empieza con la cantidad («2 mascara argan x 1k», «3 sh pantene 400») | Si ningún producto que coincide tiene ese número, se ignora: mismo resultado que sin la cantidad |
 | La búsqueda es solo un número («6») o el número no está al principio («pantene 340») | Cuenta como siempre: `6` abarca los tonos 6.0 y 6.1, y `340` no es `400` |
+| Un tono con punto cero junto a una coloración («tintura 5.0») y el catálogo tiene productos `X 5 L` | Es un tono (RF-167): no coincide con los `X 5 L`. Sin la palabra de coloración («nordika 5.0») sigue siendo un número suelto |
 | Dos productos empatan | Primero el que tiene menos palabras de sobra; si siguen empatados, el orden del catálogo |
 | El catálogo no se puede leer | Error `catalogo_no_disponible`, como antes |
 

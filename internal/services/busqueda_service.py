@@ -10,7 +10,7 @@ cada búsqueda, que `inventory_service` calcula en el momento.
 import re
 import threading
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from internal.schemas.catalog_schema import Cercano, Pistas, Product, ProductMatch, SearchResult
@@ -114,6 +114,7 @@ class Numero:
     dimension: str | None  # None si no tiene unidad
     base: float  # el valor en la unidad base (ml, g…); sin unidad, igual a valor
     es_decimal: bool
+    es_tono: bool = False  # en una búsqueda de coloración, «5.0» es un tono y no una medida (RF-167)
 
 
 @dataclass(frozen=True)
@@ -348,6 +349,8 @@ class _Termino:
 
 
 def _numero_coincide(q: Numero, p: Numero) -> tuple[float, Tipo | None]:
+    if q.es_tono and p.dimension:
+        return 0.0, None  # el tono 5.0 no es el shampoo «X 5 L» (RF-167)
     if q.dimension:
         if p.dimension is None:
             return (1.0, "exacta") if p.valor in (q.valor, q.base) else (0.0, None)
@@ -507,7 +510,8 @@ def _pistas(
         for p in parciales[:MAX_CERCANOS]
     ]
     medidas: list[str] = []
-    if busqueda.palabras and busqueda.numeros:
+    # Un tono que falta no se elige entre medidas: «tintura 5.0» no se responde con «hay 60 g» (RF-167)
+    if busqueda.palabras and any(not numero.es_tono for numero in busqueda.numeros):
         # Lo buscado existe con todas sus palabras, pero en otra medida: lo útil es saber cuáles hay
         con_las_palabras = [
             p for p in puntuados if all(t.valor_sugerencia for q, t in p.terminos if isinstance(q, Palabra))
@@ -537,6 +541,22 @@ def _sin_lo_que_no_esta(no_estan: list[str], puntuados: list[_Puntuado]) -> list
 
 def _es_coloracion(producto: ProductoIndexado) -> bool:
     return any(SINONIMOS.get(canon) == "coloracion" for canon in producto.canones)
+
+
+_FORMA_DE_TONO = re.compile(r"(\d{1,2})\.\d{1,2}")
+
+
+def _con_tonos(busqueda: Texto) -> Texto:
+    """Si la búsqueda nombra una coloración, sus números con forma de tono («5.0», «8.21») son tonos (RF-167)."""
+    if not any(palabra.grupo == "coloracion" for palabra in busqueda.palabras):
+        return busqueda
+
+    def es_tono(numero: Numero) -> bool:
+        forma = _FORMA_DE_TONO.fullmatch(numero.original)
+        return numero.dimension is None and forma is not None and int(forma.group(1)) <= 12
+
+    numeros = tuple(replace(numero, es_tono=True) if es_tono(numero) else numero for numero in busqueda.numeros)
+    return Texto(busqueda.palabras, numeros)
 
 
 def _sin_conversacion(busqueda: Texto, indice: Indice) -> Texto:
@@ -573,7 +593,7 @@ def buscar(
     if sku:
         exacto = ProductMatch(**por_sku[sku].model_dump(exclude={"is_low_stock"}), score=1)
         return SearchResult(matches=[exacto], total=1)
-    busqueda = _sin_conversacion(normalizar(query), indice)
+    busqueda = _con_tonos(_sin_conversacion(normalizar(query), indice))
     if not busqueda.palabras and not busqueda.numeros:
         return SearchResult()
     parecidos = [indice.parecidos(palabra) for palabra in busqueda.palabras]
@@ -590,10 +610,12 @@ def buscar(
         return puntuados, _cortar([p for p in puntuados if p.score >= MIN_SCORE], lambda p: p.score, preferidos)
 
     puntuados, matches = puntuar_todos()
+    usada = busqueda  # sin la cantidad, si se descartó: las pistas hablan de los números que se buscaron
     if _cantidad_al_principio(query, busqueda):
         # El término del número va después de las palabras. Si el mejor match no lo tiene, es la cantidad del pedido
         if not matches or matches[0].terminos[len(busqueda.palabras)][1].valor < 1:
-            puntuados, matches = puntuar_todos(Texto(busqueda.palabras, busqueda.numeros[1:]))
+            usada = Texto(busqueda.palabras, busqueda.numeros[1:])
+            puntuados, matches = puntuar_todos(usada)
     if matches:
         return SearchResult(
             matches=[_match(p, p.score, p.aproximado, preferidos) for p in matches[:limit]],
@@ -601,9 +623,9 @@ def buscar(
             total=len(matches),
             difieren_en=_difieren_en(matches, indice),
             # Un match aproximado puede ser una palabra mal escrita o una medida que no existe: las pistas lo dicen
-            pistas=_pistas(busqueda, parecidos, puntuados, indice) if matches[0].aproximado else None,
+            pistas=_pistas(usada, parecidos, puntuados, indice) if matches[0].aproximado else None,
         )
-    pistas = _pistas(busqueda, parecidos, puntuados, indice)
+    pistas = _pistas(usada, parecidos, puntuados, indice)
     sugeribles = [p for p in puntuados if p.sugerible and p.score_sugerencia >= MIN_SUGERENCIA]
     sugerencias = _cortar(sugeribles, lambda p: p.score_sugerencia, preferidos)
     if not sugerencias:
