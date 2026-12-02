@@ -737,10 +737,9 @@ p09, p10, p11, p12 y p13. Las personas nuevas van a `desarrollo`.
    `docs/benchmark-manuscritos/<fecha>-validacion-scoring.md`: la corrida, el orden a mano, el porcentaje de pares en
    el mismo orden, los pares invertidos con su diferencia de S y si la scoring quedó válida (≥ 80 % y ningún par
    invertido por más de 0,1). El README lo resume en una línea.
-2. ~~**Ajustar la búsqueda sobre desarrollo.**~~ Hecho en #138. Pendiente conocido: un tono terminado en `.0` se toma como medida
-   («Nordika tintura 5.0» trae shampoos de 5 L en vez de la coloración `NOR-CO-60`; con 5.1 anda bien). Va con su
-   spec en [búsqueda tolerante](busqueda-tolerante.md), `evaluar_busqueda --fallas` y una nueva puntuación de
-   desarrollo, sin costo.
+2. ~~**Ajustar la búsqueda sobre desarrollo.**~~ Hecho en #138: un tono terminado en `.0` junto a una tintura ya no
+   se toma como medida («Nordika tintura 5.0» traía shampoos de 5 L en vez de la coloración `NOR-CO-60`). Spec en
+   [búsqueda tolerante](busqueda-tolerante.md) (RF-167, CA-283).
 3. ~~**Congelar y medir el reservado**~~, hecho el 2026-12-01 con la aprobación de #137 (§10.2): `casos --congelar`, y `correr --grupo
    reservado` con Terra (y Luna para comparar) y `--max-llamadas`. Unos USD 0,12 con Terra. El registro por foto
    (`puntuar --registro`) va a `docs/benchmark-manuscritos/` y el número al README.

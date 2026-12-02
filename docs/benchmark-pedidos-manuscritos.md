@@ -794,5 +794,7 @@ Con dos fotos reales, Terra leyó sin errores las cantidades y los tonos de un p
 dudar un «1» con rayita como «2» en la del fixture (resumen en
 [`benchmark-manuscritos/README.md`](benchmark-manuscritos/README.md#prueba-con-un-pedido-real)).
 
-Próximos pasos: medir a Terra una sola vez sobre las 8 fotos del reservado y congelarlo. Si se quiere seguir con un
+Próximos pasos: medir a Terra una sola vez sobre las 8 fotos del reservado y congelarlo (hecho el 2026-12-01: S = 0,95
+con 2,6 % de errores graves, en
+[`benchmark-manuscritos/README.md`](benchmark-manuscritos/README.md#resultado-en-el-reservado)). Si se quiere seguir con un
 modelo local, lo primero es forzar el JSON Schema al generar, para que no pierda hojas enteras por un campo.

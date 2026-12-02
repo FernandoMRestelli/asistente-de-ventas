@@ -96,7 +96,10 @@ se versionan.
 - **Con la búsqueda de `develop`** (sin #138), Terra da 0,94 y 3,4 %: el arreglo del tono «5.0» recupera un renglón de
   `p09-A`. Los números de esta sección son con #138.
 
-## Lo que mostró
+## Lo que mostró desarrollo
+
+Sobre las 8 hojas de desarrollo y los cinco modelos (las dos primeras tablas). El reservado, con solo los dos modelos
+de API, está en la sección anterior.
 
 - **Terra gana en las 8 hojas, y la ventaja crece con la letra difícil.** Con letra clara Luna está cerca (0,97 en
   `p01-A` y `p08-A`); con letra difícil se separan: `p06-A` 0,51 → 0,87 y `p07-A` 0,55 → 0,97.
