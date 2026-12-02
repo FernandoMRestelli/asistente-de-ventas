@@ -8,6 +8,10 @@ Cómo mantenerlo: ver [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Ventana de agrupación de mensajes seguidos activada por defecto en 6 segundos (`MESSAGE_GROUP_SECONDS=6`, tope máximo 20 s, RF-74 / D-26): cuando un cliente manda un pedido partido en varios mensajes consecutivos en Telegram, el bot los junta en un solo turno. Quien prefiera respuesta inmediata por mensaje puede fijar `MESSAGE_GROUP_SECONDS=0` en `.env`. No requiere migraciones.
+
 ### Agregado
 
 - README general reescrito: qué hace el asistente, con un diagrama del flujo; una puesta en marcha con Docker en seis pasos (las cuatro variables mínimas, `verificar_claves`, levantar la API, el bot y MLflow con sus perfiles y qué tiene que decir el arranque); y una guía de configuración por tema (modelos, catálogo y pedidos, Telegram y operador, agente, MLflow y base). Corrige lo que había quedado viejo: el LLM por defecto es OpenAI, `docker compose up` sin perfiles levanta solo la API, el dashboard pide `OPERATOR_TOKEN`, el catálogo por defecto es el de prueba y el bot se puede abrir con `*`. En `docs/benchmark-manuscritos/README.md`, «Lo que mostró» pasa a «Lo que mostró desarrollo», para que no se lea como el resultado del reservado, y la §10.4 de la spec y la §12 del diseño del benchmark dejan de dar por pendientes el tono `5.0` y el reservado. Es solo documentación.
