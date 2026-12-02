@@ -9,7 +9,7 @@
 | | |
 |---|---|
 | Etapa del roadmap | 03 · Pedidos multimodales |
-| Estado | Implementado (RF-126 a RF-153, RF-159 a RF-161); falta validar la scoring con el orden a mano |
+| Estado | Implementado (RF-126 a RF-153, RF-159 a RF-161). Desarrollo medido (8 fotos, 2026-11-30); falta validar la scoring, ajustar la búsqueda y medir el reservado. Ver [§10](#10-dónde-estamos-y-próximos-pasos) |
 | Responsable | Federico Picado |
 | Requisitos relacionados | RF-101 a RF-110 y RNF-18 ([lectura de imágenes](lectura-de-imagenes.md)), D-50 (desarrollo y reservado) |
 | IDs que reserva | RF-126 a RF-153, RF-159 a RF-161, CA-218 a CA-256, CA-270 a CA-274 |
@@ -33,7 +33,7 @@ volver a pagar.
 | El Google Apps Script que crea el Form (`crear_form.gs`) | El nivel (c), con el agente completo: lo cubre `evaluar_agente` y cuesta plata |
 | Armar `casos.json` desde las respuestas del Form y la revisión de cada foto | Optimizar `INSTRUCCIONES` con DSPy/GEPA |
 | Medir una señal de «puede faltar un renglón» que el bot podría usar sin conocer la hoja | Sumar esa señal al bot, o decirle al cliente cuántos productos se leyeron: se decide con lo que mida el benchmark, en otra spec |
-| Correr los modelos de visión sobre las fotos y guardar cada salida | Cambiar el modelo de visión de producción: se decide con los resultados, en otra PR |
+| Correr los modelos de visión sobre las fotos y guardar cada salida | Cambiar el modelo de visión de producción: con los resultados de desarrollo se eligió `gpt-6.1-terra`, que es el ejemplo de `.env.example`; cada entorno lo configura en su `.env` |
 | Puntuar los niveles (a) lectura y (b) lectura + búsqueda, con costo y latencia | |
 | Validar la scoring contra un orden hecho a mano, y congelar el reservado | |
 
@@ -641,6 +641,14 @@ En la carpeta de la corrida (§3.5). La clave:
 - **El reservado se congela.** Sin congelarlo, cada foto nueva podría ir a parar al reservado después de que ya se
   midió con él, y el número final dejaría de ser comparable.
 - **Cerrada: el id de GPT Terra es `gpt-6.1-terra`.** No cambia nada de esta spec.
+- **El bot y el benchmark buscan en el mismo catálogo** (`data_example/catalogo_test.csv`) y leen con el mismo
+  prompt (`VISION_MARCAS` activo por defecto), desde #133. Antes el bot buscaba en otro catálogo y una foto bien leída
+  no encontraba sus productos: el nivel (b) no decía nada del bot.
+- **No se aparta una foto para probar el bot.** El bot mide otra cosa (el nivel (c): si el agente arma bien el
+  pedido) y ningún modelo aprende de las fotos; lo que contamina una medición es ajustar mirándola, y para eso ya está
+  el reservado. La prueba con el bot se hace con fotos nuevas (§10, paso 4).
+- **Medir el reservado necesita la aprobación del equipo.** Es una sola vez y cuesta plata: se corre cuando el PR que
+  deja escrito este estado (§10) está aprobado por Pablo y Fernando y terminaron los ajustes sobre desarrollo.
 
 ## 9. Plan de implementación
 
@@ -665,3 +673,61 @@ En la carpeta de la corrida (§3.5). La clave:
    (transformers) con Qwen3.5-9B en 4 bits (MLX) en la misma corrida.~~
 15. ~~RF-161, CA-273 y CA-274: `puntuar --registro`, el registro por foto de cada corrida, que se versiona en
    `docs/benchmark-manuscritos/`.~~
+16. Los pasos de [§10.4](#104-próximos-pasos-en-orden): validar la scoring, ajustar la búsqueda, medir el reservado
+   (con aprobación) y probar el bot con fotos nuevas.
+
+## 10. Dónde estamos y próximos pasos
+
+Estado al 2026-12-01. El resumen de resultados está en
+[`docs/benchmark-manuscritos/README.md`](../benchmark-manuscritos/README.md).
+
+### 10.1 Las fotos
+
+16 fotos de 14 personas (p02 y p07 copiaron dos hojas), en `data/benchmark_manuscritos/imagenes/`, repartidas por
+persona con la semilla (§3.2). El reservado todavía no está congelado.
+
+| Grupo | Fotos | Para qué |
+|---|---|---|
+| `desarrollo` | p01-A, p02-A, p02-B, p06-A, p07-A, p07-B, p08-A, p14-A | Ajustar: se miran, se cambia el prompt o la búsqueda y se vuelven a medir las veces que haga falta |
+| `reservado` | p03-A, p04-A, p05-A, p09-A, p10-A, p11-A, p12-A, p13-A | Medir al final: nadie las mira ni ajusta nada viéndolas, y se corren **una sola vez** |
+
+```
+1. Ajustar ──► medir desarrollo ──► ¿se puede mejorar? ──sí──► volver a 1
+                                         │ no
+                                         ▼
+2. Congelar el reservado ──► correrlo una vez ──► el número que vale («así lee el modelo elegido»)
+                                         ▼
+3. Fotos nuevas en el bot ──► nivel (c): si el agente arma bien el pedido en uso real
+```
+
+### 10.2 Lo hecho
+
+- **Desarrollo medido con 5 modelos** (corrida `2026-11-30-desarrollo-8`): `gpt-6.1-terra` saca S (b) = 0,96 con
+  1,7 % de errores graves y es el único elegible.
+- **Las 40 salidas siguen valiendo.** Tienen la huella de prompt `268e151f`, la misma que da hoy el prompt con
+  `VISION_MARCAS`: el renombre del catálogo a `catalogo_test.csv` no la cambió, porque la huella depende de las
+  instrucciones y las marcas, no del nombre del archivo.
+- **El bot usa el mismo catálogo y el mismo prompt que el benchmark** (#133), y se puede abrir a cualquier usuario
+  para probarlo (#135).
+
+### 10.3 Qué cuesta cada ajuste
+
+| Si cambia | Hay que | Costo |
+|---|---|---|
+| La búsqueda, el catálogo o la scoring | Volver a puntuar (`puntuar`), sin llamar a los modelos | Ninguno |
+| Las instrucciones de lectura, `VISION_MARCAS` o el tamaño de la imagen | Correr desarrollo en una corrida nueva (cambia la huella) | Unos USD 0,13 por pasada con Terra y Luna |
+
+### 10.4 Próximos pasos, en orden
+
+1. **Validar la scoring** con el orden a mano sobre desarrollo (§3.5, paso 12 del plan). No cuesta plata: alguien
+   que conoce el negocio ordena 15 pares sin ver el modelo ni el puntaje.
+2. **Ajustar la búsqueda sobre desarrollo.** Pendiente conocido: un tono terminado en `.0` se toma como medida
+   («Nordika tintura 5.0» trae shampoos de 5 L en vez de la coloración `NOR-CO-60`; con 5.1 anda bien). Va con su
+   spec en [búsqueda tolerante](busqueda-tolerante.md), `evaluar_busqueda --fallas` y una nueva puntuación de
+   desarrollo, sin costo.
+3. **Congelar y medir el reservado**, con la aprobación del equipo (§8): `casos --congelar`, y `correr --grupo
+   reservado` con Terra (y Luna para comparar) y `--max-llamadas`. Unos USD 0,12 con Terra. El registro va a
+   `docs/benchmark-manuscritos/` y el número al README.
+4. **Probar el bot de punta a punta con 3 a 5 fotos nuevas**: personas que copian una lista de `listas.json` y se la
+   mandan al bot. Se mira en la traza qué leyó, qué encontró y qué propuso contra la lista esperada. Las personas
+   nuevas van a `desarrollo` (§3.2), así el reservado ya medido no cambia.
