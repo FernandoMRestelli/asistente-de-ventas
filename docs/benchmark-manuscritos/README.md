@@ -12,7 +12,7 @@ de 9 B cuantizado, se quedan entre 0,46 y 0,56.
 ## Cómo se midió
 
 1. **Las fotos.** 14 personas copiaron a mano una lista ficticia de 15 renglones y subieron la foto con un Google
-   Form (16 fotos). Cada lista sale de un pool de productos del catálogo de evaluación, sorteado, con trampas a
+   Form (16 fotos). Cada lista sale de un pool de productos del catálogo de prueba (`data_example/catalogo_test.csv`), sorteado, con trampas a
    propósito: abreviaturas, números que se confunden («1» y «7»), marcas parecidas, medidas y cantidades en palabras.
 2. **Desarrollo y reservado.** Las personas se reparten 40/60: con las 8 fotos de `desarrollo` (6 personas) se
    elige el modelo; las 8 del `reservado` quedan sin mirar, para medir una sola vez al final.
@@ -92,11 +92,19 @@ En otra foto real más corta (3 renglones, en `tests/fixtures/imagenes_pedidos/`
 
 ## Qué falta
 
-1. Medir a Terra una sola vez sobre las 8 fotos del reservado y congelarlo (unos USD 0,12). Es el número que vale como
-   «así lee el modelo elegido».
-2. Juntar más fotos: con 8 hojas los intervalos de Terra y Luna ya no se pisan, pero el filtro del 2 % se decide por
+El estado y los pasos en orden están en la [§10 de la spec](../spec/benchmark-manuscritos.md#10-dónde-estamos-y-próximos-pasos).
+En corto:
+
+1. Validar la scoring con el orden a mano sobre desarrollo, sin costo. El resultado queda en este directorio.
+2. Ajustar la búsqueda sobre desarrollo (un tono `5.0` se toma como 5 L) y volver a puntuar, sin costo.
+3. Con la aprobación del equipo, medir a Terra una sola vez sobre las 8 fotos del reservado y congelarlo (unos
+   USD 0,12). Es el número que vale como «así lee el modelo elegido».
+4. Probar el bot de punta a punta con 3 a 5 fotos nuevas. Desde #133 el bot busca en el mismo catálogo
+   (`catalogo_test.csv`) y lee con el mismo prompt que el benchmark. El resumen por foto, sin datos de las personas,
+   queda en este directorio: las trazas de MLflow son locales.
+5. Juntar más fotos: con 8 hojas los intervalos de Terra y Luna ya no se pisan, pero el filtro del 2 % se decide por
    uno o dos renglones.
-3. Si se quiere un modelo local, forzar el JSON Schema al generar para que no pierda hojas enteras.
+6. Si se quiere un modelo local, forzar el JSON Schema al generar para que no pierda hojas enteras.
 
 ## Registros de cada corrida
 
