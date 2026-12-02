@@ -175,6 +175,7 @@ los tres:
 | RNF-14 | El token del bot y las API keys no aparecen en logs, URLs guardadas ni datos persistidos |
 | RF-165 | Con `*` en `TELEGRAM_ALLOWED_USER_IDS`, el bot atiende a cualquier usuario en chats privados, por polling y por webhook, y al arrancar dice que está abierto |
 | RF-166 | Con el bot abierto, las trazas de MLflow no llevan el texto de los mensajes aunque `MLFLOW_TRACE_TEXT` esté prendido, y el arranque avisa que se ignora |
+| RF-168 | `AUDIO_MARCAS` está activo por defecto (`true`): la transcripción de audio incluye la lista de nombres de marcas del catálogo en el prompt (sin productos ni precios) para OpenAI, Groq y Gemini, reduciendo errores fonéticos de marca; si el proveedor devuelve el propio prompt como eco en un audio silencioso, se trata como `AudioEmptyError`. Se apaga con `AUDIO_MARCAS=false` |
 
 ## 6. Criterios de aceptación
 
@@ -188,6 +189,7 @@ los tres:
 | CA-280 | `TELEGRAM_ALLOWED_USER_IDS=*` (o `*` junto a ids) | Escribe un usuario que no está en ninguna lista | Su mensaje llega al orquestador y recibe la respuesta; un grupo se sigue ignorando | RF-165 | `test_telegram.py::test_bot_abierto_atiende_a_cualquiera` |
 | CA-281 | El bot abierto y `MLFLOW_TRACE_TEXT=true` | Se lee la configuración | `mlflow_trace_text` queda apagado y el texto no va a la traza; con la lista de ids, sigue prendido | RF-166 | `test_telegram.py::test_bot_abierto_no_guarda_texto_en_mlflow` |
 | CA-282 | El bot abierto / con ids | Arranca el polling o corre `verificar_claves` | Dice «abierto a cualquier usuario» / la cantidad de ids, y con `MLFLOW_TRACE_TEXT` en el `.env` avisa que se ignora | RF-165, RF-166 | `test_telegram.py::test_arranque_dice_si_el_bot_esta_abierto` |
+| CA-284 | `AUDIO_MARCAS` activo por defecto (o apagado con `AUDIO_MARCAS=false`) | Se transcribe un audio con OpenAI, Groq o Gemini | Con `AUDIO_MARCAS=true`, el request incluye los nombres de las marcas del catálogo en el prompt (sin productos ni precios); con `AUDIO_MARCAS=false`, no se incluyen marcas | RF-168 | `test_audio_service.py::test_audio_marcas_*` |
 | CA-35 | Un `AIMessage` de Gemini con tool calls | Vuelve al modelo dentro del mismo turno | Se reenvía completo, sin reconstruirlo, para conservar las firmas | RNF-09 | `test_agent_graph.py` |
 | CA-36 | `LLM_PROVIDER` = `gemini`, `groq`, `openrouter` u `openai` / vacío / otro | Se pide el modelo | `ChatGoogleGenerativeAI`, `ChatGroq`, `ChatOpenAI` apuntado a OpenRouter o `ChatOpenAI` de OpenAI / error que dice qué variable falta / error de proveedor no soportado | RNF-09 | `test_llm.py` |
 

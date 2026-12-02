@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     audio_provider: str | None = None
     audio_model: str | None = None
     audio_api_key: str | None = None
+    # Suma las marcas del catálogo al prompt de transcripción (RF-168). Solo marcas: ni productos ni precios
+    audio_marcas: bool = True
 
     # Google Sheets / Catálogo local (docs/spec/planillas.md). Sin los ids, todo sale y va a los CSV
     google_credentials_file: str | None = None

@@ -772,3 +772,18 @@ def test_buscar_renglones_explica_cada_renglon_sin_coincidencia(monkeypatch):
     assert "«kerastase»" in renglones[0]["_hint"]
     assert "200 ml, 400 ml" in renglones[1]["_hint"]
     assert "_hint" not in renglones[2]
+
+
+@pytest.mark.parametrize("query", ["polvo de colorante belkor 700", "2 polvos de colorante belkor 700 g"])
+def test_de_colorante_es_decolorante(query):
+    """CA-285, RF-169: «de colorante» (separación habitual de STT) se normaliza a decolorante sin marcar aproximado."""
+    resultado = _buscar_mayorista(query)
+    assert [m.sku for m in resultado.matches] == ["BEL-DE-700"]
+    assert not resultado.matches[0].aproximado
+
+
+def test_queratina_es_keratina_sin_aproximado():
+    """CA-285, RF-169: «queratina» se normaliza a «keratina» sin marcar aproximado."""
+    resultado = _buscar_mayorista("shampoo kapris queratina 300")
+    assert [m.sku for m in resultado.matches] == ["KAP-SH-KER-300"]
+    assert not resultado.matches[0].aproximado

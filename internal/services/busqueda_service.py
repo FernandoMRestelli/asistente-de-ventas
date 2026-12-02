@@ -62,6 +62,7 @@ ABREVIATURAS = {
     "decol": "decolorante",
     "trat": "tratamiento",
     "keratin": "keratina",
+    "queratina": "keratina",
     "amp": "ampolla",
 }
 
@@ -80,6 +81,7 @@ SINONIMOS = {palabra: grupo for grupo, palabras in _GRUPOS.items() for palabra i
 FRASES = (
     (re.compile(r"\bbanos? (?:de )?cremas?\b"), "bano"),  # «baño de crema» es el «BAÑO» del catálogo
     (re.compile(r"\btermo ?protector(?:es)?\b"), "protector termico"),  # «termoprotector» es el protector térmico
+    (re.compile(r"\bde colorantes?\b"), "decolorante"),  # «polvo de colorante» (STT) es «decolorante» (RF-169)
 )
 
 # Unidad → (dimensión, factor a la unidad base)

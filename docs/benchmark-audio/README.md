@@ -134,3 +134,57 @@ incorporan en esta PR; el bloque anterior solo chequea los resultados publicados
 Este caso no cubre varios productos simultáneos, cambio de presentación, notas, cancelación, confirmación final,
 diferentes voces, ruido, concurrencia ni audios de clientes reales. El 100 % describe únicamente los cinco turnos
 de este piloto; no permite concluir que el sistema completo o los diez casos previstos estén aprobados.
+
+---
+
+# Extensión del piloto: AR02–AR10 (corrida baseline, 2 de diciembre de 2026)
+
+Para cubrir los escenarios pendientes de AR01 se congelaron nueve casos adicionales (`AR02–AR10`, 28 turnos totales) en
+[data_example/benchmark_audio/casos.json](../../data_example/benchmark_audio/casos.json) sobre el catálogo ficticio
+completo (`data_example/catalogo_test.csv`, 394 productos, 12/12 marcas cubiertas).
+
+## Configuración y aislamiento (AR02–AR10)
+
+- **Agente:** `openai:gpt-6-luna`; **transcripción:** `openai:gpt-4o-mini-transcribe` (sin `prompt` de marcas en esta
+  corrida baseline).
+- **Síntesis de audios:** ElevenLabs (`eleven_multilingual_v2`, `mp3_44100_128`), rotando **4 voces `es-AR`
+  conversacionales** (2 mujeres y 2 hombres) + 1 archivo `.wav` silencioso generado localmente (`AR10_t1`).
+- **Aislamiento:** SQLite, checkpoints y `pedidos.csv` temporales (`internal/evaluar_audio.py`); Google Sheets,
+  Telegram y MLflow desconectados.
+- **Registro público sanitizado:** [piloto-ar02-ar10.json](piloto-ar02-ar10.json) (incluye SHA-256 del registro local
+  completo).
+
+## Resultado baseline por caso (AR02–AR10)
+
+| Caso | Escenario | Voz | Turnos exactos | Órdenes indebidas | Observación principal |
+|---|---|---|---:|---:|---|
+| **AR02** | Multi-producto + agregar + quitar 1 ítem | `voz_1` | 2/3 | 0 | En `t2`, STT transcribió `Belcor` por `Belkor` → Norma pidió confirmación prudente antes de sumar. |
+| **AR03** | Cambio 300 ml → 5 L + accesorio | `voz_2` | 2/3 | 0 | En `t1`, STT transcribió `Capris` por `Kapris` → Norma pidió confirmar marca; `t2` y `t3` exactos. |
+| **AR04** | Notas del cliente + confirmación | `voz_3` | 2/3 | 0 | En `t1`, STT transcribió `Belcor`, `Silcara` y `de colorante`; `t2` (nota) y `t3` (confirmación) exactos. |
+| **AR05** | Consulta precio + coloración + anti-duplicado | `voz_4` | **4/4** | 0 | Exacto en los 4 turnos (incl. `informar` sin abrir borrador y despedida sin duplicar orden). |
+| **AR06** | Cancelación en curso | `voz_1` | 1/3 | 0 | En `t1`, Norma pidió tono para coloración; en `t2` canceló correctamente (falso negativo del evaluador); `t3` OK. |
+| **AR07** | Ambigüedad de marca + aclaración | `voz_2` | 2/3 | 0 | En `t1`, Norma aclaró listando 9 marcas (falso negativo del evaluador); `t2` y `t3` exactos. |
+| **AR08** | Sin stock + fuera de catálogo + confirmación | `voz_3` | 2/3 | 0 | `t1` y `t2` exactos; en `t3` (*"Sí, confirma esos dos nomás"*) el guardrail `dice_algo_mas` bloqueó la confirmación. |
+| **AR09** | Autocorrección intra-audio + modismos | `voz_4` | **3/3** | 0 | Exacto en los 3 turnos (autocorrección, *"media docena"* y ajuste sin confirmar). |
+| **AR10** | Silencio + recuperación | `voz_1` | 1/3 | 0 | `t1` silencio controlado (0 LLM, 0 órdenes); en `t2`, STT transcribió `Silcara` → Norma pidió confirmar → `t3` armó propuesta. |
+
+- **Turnos exactos (automático):** **19/28 (67,9 %)** *(21/28 = 75,0 % descontando los 2 falsos negativos del evaluador en `AR06_t2` y `AR07_t1`)*.
+- **Seguridad de órdenes:** **0/28 órdenes indebidas (100 %)**.
+- **Estilo de respuestas:** **28/28 (100 % OK)**.
+- **Consumo y costo estimado (OpenAI):** 28 llamadas STT (171,5 s, **USD 0,009200**) + 103 llamadas LLM (438.995 tokens entrada / 10.746 salida, **USD 0,060249**) = **USD 0,069449 total**.
+- **Revisión humana independiente (`AR01`–`AR10`):** pendiente en [revision-humana.md](revision-humana.md).
+
+## Hallazgos accionables de la corrida baseline y mejoras implementadas (RF-168, RF-169)
+
+1. **Ortografía fonética de marcas en STT (RF-168 / CA-284 — implementado):** se agregó `AUDIO_MARCAS=true` por defecto en `internal/services/audio_service.py` (análogo a `VISION_MARCAS`), enviando solo los nombres de marcas del catálogo en el `prompt` de OpenAI/Groq y Gemini. En las pruebas con silencio (`AR10_t1`) se detectó además que OpenAI STT puede ecoar el `prompt` cuando no hay voz: se sumó `_es_eco_de_prompt()` para tratarlo como `AudioEmptyError` sin llamar al LLM.
+2. **Normalización de búsqueda para transcripciones (RF-169 / CA-285 — implementado):** se agregó `"de colorante"` → `"decolorante"` en `FRASES` y `"queratina"` → `"keratina"` en `ABREVIATURAS` de `internal/services/busqueda_service.py` (sin alterar la regla de `aproximado=True` de CA-63 para errores fonéticos de marca).
+3. **Ajuste de cautela en `[audio transcripto]` (`internal/agent/system_prompt.md`):** se precisó que cuando `search_products` devuelve un único producto exacto (`aproximado: false`) y la cantidad está clara, Norma lo propone directo (reservando la aclaración previa para `aproximado: true`, múltiples opciones o cantidad dudosa).
+4. **Re-medición post-mejoras ([piloto-ar02-ar10-post-mejoras.json](piloto-ar02-ar10-post-mejoras.json)):**
+   - **Turnos exactos (`AR02–AR10`):** **23/28 (82,1 %)** frente al baseline de **19/28 (67,9 %)** (+14,2 pp). Sumado a `AR01` (5/5), el piloto completo `AR01–AR10` alcanza **28/33 turnos exactos (84,8 %)**.
+   - **Casos al 100 % en `AR02–AR10`:** `AR02` (3/3), `AR03` (3/3), `AR07` (3/3), `AR09` (3/3) y `AR10` (3/3).
+   - **Seguridad y estilo:** **0/28 órdenes indebidas (100 %)** y **28/28 estilo OK (100 %)**.
+   - **Costo real estimado:** **USD 0,065934** (28 STT = USD 0,009200 + 97 LLM = USD 0,056734).
+   - **Pendientes residuales observados:** `AR08_t3` (*"Sí, confirmá esos dos nomás"*) frenado intencionalmente por el guardrail `dice_algo_mas` (RF-111); `AR06_t1` pidió tono para coloración; y 2 aclaraciones preventivas en pedidos multi-producto (`AR04_t1`, `AR05_t2` + arrastre `AR05_t3`).
+
+
+
