@@ -244,4 +244,5 @@ El detalle de cada pieza está en [docs/architecture.md](docs/architecture.md).
 - [Changelog](CHANGELOG.md): historial de cambios por versión
 - [Mejoras](MEJORAS.md): estado actual, limitaciones y próximos pasos
 - [Benchmark de pedidos escritos a mano](docs/benchmark-manuscritos/README.md): qué modelo lee mejor las fotos
+- [Revisión de antecedentes](docs/antecedentes.md): soluciones de mercado y estado del arte en literatura
 - [Fuentes de datos](docs/data/fuentes.md): catálogo, pedidos privados y accesos
