@@ -686,6 +686,80 @@ def test_precision_primera_letra_cambiada_es_otra_palabra():
     assert _skus(busqueda_service.buscar("mascara ligrea fiorela", productos, 5).matches) == ["FML250"]
 
 
+# --- Un tono con punto cero no es una medida (RF-167) -------------------------------------------------------------
+
+
+def _buscar_mayorista(query: str):
+    from tests import datos_sinteticos
+
+    return busqueda_service.buscar(query, datos_sinteticos.catalogo_mayorista(), 3)
+
+
+@pytest.mark.parametrize(
+    ("query", "sku"),
+    [
+        ("Nordika tintura 5.0", "NOR-CO-60"),
+        ("2 Nordika tintura 5.0", "NOR-CO-60"),
+        ("tintura 5.0 Nordika", "NOR-CO-60"),  # como lo arma `buscar_renglones` con la marca del encabezado
+        ("Kapris tintura 5.0", "KAP-CO-60"),
+        ("Nordika coloracion 5.0", "NOR-CO-60"),
+        ("Nordika tinte 10.0", "NOR-CO-60"),
+    ],
+)
+def test_tono_con_punto_cero_no_es_medida(query, sku):
+    """CA-283: junto a una coloración, «5.0» es un tono: sale la coloración y ningún shampoo «X 5 L»."""
+    resultado = _buscar_mayorista(query)
+    assert resultado.matches[0].sku == sku
+    assert not any(m.name.endswith("X 5 L") for m in resultado.matches + resultado.sugerencias)
+    assert resultado.matches[0].aproximado  # el catálogo no tiene el tono en el nombre: se confirma con el cliente
+
+
+def test_tono_con_punto_cero_no_lista_medidas():
+    """CA-283: si el tono no está en el nombre, la pista no lo trata como una medida que falta."""
+    resultado = _buscar_mayorista("Nordika tintura 5.0")
+    assert resultado.pistas is not None and resultado.pistas.medidas == []
+    hint = catalog_tools.hint_busqueda(resultado)
+    assert "«5.0»" in hint and "De lo buscado hay" not in hint
+
+
+@pytest.mark.parametrize(
+    ("query", "sku"),
+    [
+        ("Nordika shampoo keratina x 5 L", "NOR-SH-KER-5L"),
+        ("nordika shampoo keratina 5 lts", "NOR-SH-KER-5L"),
+        ("nordika sh keratina 5l", "NOR-SH-KER-5L"),
+        ("nordika shampoo keratina 5.0", "NOR-SH-KER-5L"),  # sin coloración en la búsqueda, sigue siendo un número
+        ("nordika shampoo keratina x 900", "NOR-SH-KER-900"),
+        ("nordika oxidante 20 vol x 900", "NOR-OX-20-900"),
+    ],
+)
+def test_medidas_reales_siguen_siendo_medidas(query, sku):
+    """CA-283: las medidas con unidad, los enteros y un «5.0» sin coloración siguen comparando medidas."""
+    resultado = _buscar_mayorista(query)
+    assert [m.sku for m in resultado.matches] == [sku] and not resultado.matches[0].aproximado
+
+
+@pytest.mark.parametrize("query", ["nordika shampoo keratina x 500", "nordika shampoo keratina 1.5 L"])
+def test_medida_inexistente_sigue_listando_medidas(query):
+    """CA-283: una medida que no existe, con o sin decimales, sigue mostrando las que hay."""
+    resultado = _buscar_mayorista(query)
+    assert resultado.pistas is not None and "5 l" in resultado.pistas.medidas
+
+
+def test_tono_con_punto_cero_encuentra_el_tono_del_nombre():
+    """CA-283: si el catálogo tiene el tono en el nombre, «tintura koleston 7.0» trae ese tono y no el 7.1."""
+    resultado = _buscar("tintura koleston 7.0")
+    assert _skus(resultado.matches) == ["KP70"] and not resultado.matches[0].aproximado
+
+
+def test_renglon_de_tintura_con_punto_cero(catalogo_mayorista):
+    """CA-283: el renglón «tintura 5.0» de Nordika, sin el tono separado, propone la coloración para confirmar."""
+    (resultado,) = _lote({"n": 1, "texto": "tintura 5.0", "marca": "Nordika", "cantidad": 2})
+    assert resultado["estado"] == "aproximado"
+    assert resultado["candidatos"][0]["sku"] == "NOR-CO-60"
+    assert all("SHAMPOO" not in c["name"] for c in resultado["candidatos"])
+
+
 def test_buscar_renglones_explica_cada_renglon_sin_coincidencia(monkeypatch):
     monkeypatch.setattr(sheets_service, "get_catalog", lambda: PRODUCTOS)
     renglones = catalog_tools.buscar_renglones(
