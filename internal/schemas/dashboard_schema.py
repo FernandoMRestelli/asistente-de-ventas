@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from internal.schemas.order_schema import MAX_ORDER_NOTES_LENGTH, OrderStatus
+from internal.schemas.order_schema import MAX_LINE_NOTE_LENGTH, MAX_ORDER_NOTES_LENGTH, MAX_QUANTITY, OrderStatus
 
 
 class DashboardSummary(BaseModel):
@@ -15,6 +15,8 @@ class DashboardSummary(BaseModel):
     distinct_products_today: int = Field(ge=0)
     low_stock_products_count: int = Field(ge=0)
     low_stock_skus: list[str] = Field(default_factory=list)
+    pending_derivations_count: int = Field(default=0, ge=0)
+    expired_derivations_count: int = Field(default=0, ge=0)
     period: str = "all"
 
 
@@ -55,6 +57,33 @@ class DashboardStockItem(BaseModel):
     is_low_stock: bool
 
 
+class DashboardDraftLineItem(BaseModel):
+    sku: str
+    product_name: str
+    presentation: str | None = None
+    quantity: int
+    unit_price: Decimal
+    subtotal: Decimal
+    available_stock: int | None = None
+    note: str | None = None
+
+
+class DashboardPendingDraft(BaseModel):
+    draft_id: str
+    version: int
+    items: list[DashboardDraftLineItem] = Field(default_factory=list)
+    subtotal: Decimal
+    discount_percentage: float | None = None
+    total: Decimal
+    notes: str | None = None
+
+
+class DraftItemInput(BaseModel):
+    sku: str = Field(min_length=1, description="SKU exacto del catálogo")
+    quantity: int = Field(gt=0, le=MAX_QUANTITY, description="Cantidad de unidades")
+    note: str | None = Field(default=None, max_length=MAX_LINE_NOTE_LENGTH, description="Nota de la línea (ej. tono)")
+
+
 class DashboardConversationItem(BaseModel):
     id: int
     customer_id: str
@@ -65,6 +94,9 @@ class DashboardConversationItem(BaseModel):
     operator_notes: str | None = None
     order_notes: str | None = None
     resolution_type: str | None = None
+    waiting_minutes: int | None = None
+    is_expired: bool = False
+    silenced_messages_count: int = 0
     created_at: datetime
     updated_at: datetime
 
@@ -85,6 +117,10 @@ class ConversationDetailResponse(BaseModel):
     operator_notes: str | None = None
     order_notes: str | None = None
     resolution_type: str | None = None
+    waiting_minutes: int | None = None
+    is_expired: bool = False
+    silenced_messages_count: int = 0
+    pending_draft: DashboardPendingDraft | None = None
     created_at: datetime
     updated_at: datetime
     messages: list[ConversationMessageItem] = Field(default_factory=list)
@@ -103,6 +139,10 @@ class ConversationResolveRequest(BaseModel):
     )
     operator_notes: str | None = Field(
         default=None, description="Notas internas del operador (solo dashboard; nunca van al cliente ni al pedido)"
+    )
+    items: list[DraftItemInput] | None = Field(
+        default=None,
+        description="Ítems actualizados del borrador (None = sin cambios; [] = descartar borrador pendiente)",
     )
     reactivate_bot: bool = Field(default=True, description="Si es True, levanta el silencio y reactiva a Norma")
     close_conversation: bool = Field(

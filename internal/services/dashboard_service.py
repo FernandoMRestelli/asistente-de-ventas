@@ -6,13 +6,15 @@ from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Literal
+from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 from langchain_core.messages import AIMessage, HumanMessage
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 
 from internal.agent.norma_agent import get_agent
+from internal.config import get_settings
 from internal.database.connection import SessionLocal
 from internal.database.models import ConversationRecord, DraftRecord, OrderRecord
 from internal.schemas.dashboard_schema import (
@@ -21,15 +23,26 @@ from internal.schemas.dashboard_schema import (
     ConversationMessageItem,
     ConversationResolveRequest,
     DashboardConversationItem,
+    DashboardDraftLineItem,
     DashboardMetrics,
     DashboardOrderItem,
     DashboardOrderLineItem,
+    DashboardPendingDraft,
     DashboardStockItem,
     DashboardSummary,
+    DraftItemInput,
     TimeSeriesPoint,
     TopProductItem,
 )
-from internal.schemas.order_schema import DraftStatus, OrderItem, OrderStatus, descuento, items_total
+from internal.schemas.order_schema import (
+    Channel,
+    DraftStatus,
+    OrderDraft,
+    OrderItem,
+    OrderStatus,
+    descuento,
+    items_total,
+)
 from internal.services import inventory_service, sheets_service, telegram_service, validation_service
 
 logger = logging.getLogger(__name__)
@@ -83,12 +96,27 @@ def get_summary(period: Literal["all", "today", "yesterday", "7d", "30d"] = "all
     low_stock_products = [p for p in catalog if p.is_low_stock]
     low_stock_skus = [p.sku for p in low_stock_products]
 
+    # Derivaciones pendientes vs. vencidas (> conversation_timeout_hours) (RF-171)
+    now_utc = datetime.now(UTC)
+    pending_derivations_count = 0
+    expired_derivations_count = 0
+    with SessionLocal() as session:
+        derivadas = session.scalars(select(ConversationRecord).where(ConversationRecord.status == "derivada")).all()
+        for conv in derivadas:
+            _, expired = _derivation_sla(conv, now_utc)
+            if expired:
+                expired_derivations_count += 1
+            else:
+                pending_derivations_count += 1
+
     return DashboardSummary(
         orders_today=orders_count,
         orders_by_status=orders_by_status,
         distinct_products_today=len(distinct_skus),
         low_stock_products_count=len(low_stock_products),
         low_stock_skus=low_stock_skus,
+        pending_derivations_count=pending_derivations_count,
+        expired_derivations_count=expired_derivations_count,
         period=period,
     )
 
@@ -440,45 +468,176 @@ def get_stock(low_only: bool = False) -> list[DashboardStockItem]:
     ]
 
 
+def _derivation_sla(conv: ConversationRecord, now: datetime | None = None) -> tuple[int | None, bool]:
+    """Calcula (waiting_minutes, is_expired) para una conversación derivada contra `conversation_timeout_hours`."""
+    if conv.status != "derivada":
+        return None, False
+    momento = now or datetime.now(UTC)
+    elapsed_seconds = max(0.0, (momento - _con_zona(conv.updated_at)).total_seconds())
+    timeout_seconds = get_settings().conversation_timeout_hours * 3600
+    return int(elapsed_seconds // 60), elapsed_seconds > timeout_seconds
+
+
+def _count_silenced_messages(conversation_id: int, raw_messages: list[Any] | None = None) -> int:
+    """Cuenta mensajes del cliente marcados como `silenced` posteriores al último mensaje del operador."""
+    if raw_messages is None:
+        try:
+            agent = get_agent()
+            config = {"configurable": {"thread_id": str(conversation_id)}}
+            state = agent.graph.get_state(config)
+            raw_messages = state.values.get("messages", []) if state else []
+        except Exception:
+            return 0
+    count = 0
+    for m in raw_messages:
+        if isinstance(m, AIMessage) and str(m.content).startswith("[Operador]"):
+            count = 0
+        elif isinstance(m, HumanMessage) and m.additional_kwargs.get("silenced"):
+            count += 1
+    return count
+
+
+def _build_pending_draft(
+    session: Any, conversation_id: int, discount_percentage: Decimal | float | None
+) -> DashboardPendingDraft | None:
+    """Arma el detalle del borrador pendiente con stock disponible neto actual (RF-172)."""
+    draft_rec = session.scalar(
+        select(DraftRecord)
+        .where(
+            DraftRecord.conversation_id == conversation_id,
+            DraftRecord.status == DraftStatus.PENDING_CONFIRMATION.value,
+        )
+        .order_by(DraftRecord.version.desc())
+        .limit(1)
+    )
+    if not draft_rec:
+        return None
+    catalog_by_sku = {p.sku: p for p in inventory_service.get_catalog()}
+    line_items: list[DashboardDraftLineItem] = []
+    subtotal = Decimal(0)
+    for raw in draft_rec.items or []:
+        sku = str(raw.get("sku", ""))
+        qty = int(raw.get("quantity", 0))
+        prod = catalog_by_sku.get(sku)
+        raw_price = raw.get("unit_price")
+        unit_price = Decimal(str(raw_price)) if raw_price is not None else (prod.price if prod else Decimal(0))
+        line_sub = unit_price * qty
+        subtotal += line_sub
+        line_items.append(
+            DashboardDraftLineItem(
+                sku=sku,
+                product_name=str(raw.get("product_name") or (prod.name if prod else sku)),
+                presentation=raw.get("presentation") or (prod.presentation if prod else None),
+                quantity=qty,
+                unit_price=unit_price,
+                subtotal=line_sub,
+                available_stock=prod.stock if prod else None,
+                note=raw.get("note"),
+            )
+        )
+    disc_float = float(discount_percentage) if discount_percentage is not None else None
+    total = subtotal - descuento(subtotal, disc_float)
+    return DashboardPendingDraft(
+        draft_id=draft_rec.draft_id,
+        version=draft_rec.version,
+        items=line_items,
+        subtotal=subtotal,
+        discount_percentage=disc_float,
+        total=total,
+        notes=draft_rec.notes,
+    )
+
+
+def _validate_operator_items(raw_items: list[DraftItemInput]) -> list[OrderItem]:
+    """Valida SKUs y stock disponible neto contra el catálogo real; precios siempre desde el catálogo (RF-172)."""
+    catalog_by_sku = {p.sku: p for p in inventory_service.get_catalog()}
+    qty_by_sku: dict[str, int] = defaultdict(int)
+    for it in raw_items:
+        if it.sku not in catalog_by_sku:
+            raise HTTPException(status_code=422, detail=f"SKU inexistente en catálogo: {it.sku}")
+        qty_by_sku[it.sku] += it.quantity
+    for sku, total_qty in qty_by_sku.items():
+        prod = catalog_by_sku[sku]
+        if total_qty > prod.stock:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Stock insuficiente para {prod.name} ({sku}): pedido {total_qty}, disponible {prod.stock}.",
+            )
+    validated: list[OrderItem] = []
+    for it in raw_items:
+        prod = catalog_by_sku[it.sku]
+        validated.append(
+            OrderItem(
+                sku=prod.sku,
+                product_name=prod.name,
+                presentation=prod.presentation,
+                brand=prod.brand,
+                category=prod.category,
+                quantity=it.quantity,
+                unit_price=prod.price,
+                note=it.note.strip() if it.note and it.note.strip() else None,
+            )
+        )
+    return validated
+
+
 def get_conversations(state: str | None = None) -> list[DashboardConversationItem]:
-    """Lista conversaciones, con filtro opcional por estado (ej. 'derivada') (RF-24)."""
+    """Lista conversaciones con filtro opcional ('derivada', 'resuelta', 'abierta' o 'todas') (RF-24, RF-171)."""
+    now_utc = datetime.now(UTC)
     with SessionLocal() as session:
         query = select(ConversationRecord)
-        if state:
+        if state in ("todas", "historial"):
+            query = query.where(
+                or_(
+                    ConversationRecord.status == "derivada",
+                    ConversationRecord.derivation_reason.is_not(None),
+                    ConversationRecord.resolution_type.is_not(None),
+                )
+            )
+        elif state:
             query = query.where(ConversationRecord.status == state)
         query = query.order_by(ConversationRecord.updated_at.desc())
         records = session.scalars(query).all()
-        return [
-            DashboardConversationItem(
-                id=r.id,
-                customer_id=r.customer_id,
-                channel=r.channel,
-                status=r.status,
-                derivation_reason=r.derivation_reason,
-                discount_percentage=r.discount_percentage,
-                operator_notes=r.operator_notes,
-                order_notes=r.order_notes,
-                resolution_type=r.resolution_type,
-                created_at=r.created_at,
-                updated_at=r.updated_at,
+        items: list[DashboardConversationItem] = []
+        for r in records:
+            waiting_minutes, is_expired = _derivation_sla(r, now_utc)
+            silenced_count = _count_silenced_messages(r.id) if r.status == "derivada" else 0
+            items.append(
+                DashboardConversationItem(
+                    id=r.id,
+                    customer_id=r.customer_id,
+                    channel=r.channel,
+                    status=r.status,
+                    derivation_reason=r.derivation_reason,
+                    discount_percentage=r.discount_percentage,
+                    operator_notes=r.operator_notes,
+                    order_notes=r.order_notes,
+                    resolution_type=r.resolution_type,
+                    waiting_minutes=waiting_minutes,
+                    is_expired=is_expired,
+                    silenced_messages_count=silenced_count,
+                    created_at=r.created_at,
+                    updated_at=r.updated_at,
+                )
             )
-            for r in records
-        ]
+        return items
 
 
 def get_conversation_detail(conversation_id: int) -> ConversationDetailResponse:
-    """Detalle de una conversación con el historial de mensajes y estado de derivación."""
+    """Detalle de una conversación con el historial de mensajes, SLA y propuesta vigente (RF-24, RF-171, RF-172)."""
+    now_utc = datetime.now(UTC)
     with SessionLocal() as session:
         conv = session.get(ConversationRecord, conversation_id)
         if not conv:
             raise HTTPException(status_code=404, detail="Conversación no encontrada")
 
+        raw_messages: list[Any] = []
         messages: list[ConversationMessageItem] = []
         try:
             agent = get_agent()
             config = {"configurable": {"thread_id": str(conversation_id)}}
             state = agent.graph.get_state(config)
-            raw_messages = state.values.get("messages", [])
+            raw_messages = state.values.get("messages", []) if state else []
             for m in raw_messages:
                 if isinstance(m, HumanMessage):
                     messages.append(ConversationMessageItem(role="cliente", content=str(m.content)))
@@ -495,6 +654,10 @@ def get_conversation_detail(conversation_id: int) -> ConversationDetailResponse:
                 "No se pudieron cargar los mensajes del grafo para conversation_id=%s: %s", conversation_id, exc
             )
 
+        waiting_minutes, is_expired = _derivation_sla(conv, now_utc)
+        silenced_count = _count_silenced_messages(conv.id, raw_messages) if conv.status == "derivada" else 0
+        pending_draft = _build_pending_draft(session, conv.id, conv.discount_percentage)
+
         return ConversationDetailResponse(
             id=conv.id,
             customer_id=conv.customer_id,
@@ -505,6 +668,10 @@ def get_conversation_detail(conversation_id: int) -> ConversationDetailResponse:
             operator_notes=conv.operator_notes,
             order_notes=conv.order_notes,
             resolution_type=conv.resolution_type,
+            waiting_minutes=waiting_minutes,
+            is_expired=is_expired,
+            silenced_messages_count=silenced_count,
+            pending_draft=pending_draft,
             created_at=conv.created_at,
             updated_at=conv.updated_at,
             messages=messages,
@@ -524,15 +691,19 @@ def _notas_con_acuerdo(notas: str | None, acuerdo: str | None) -> str | None:
 def resolve_conversation(
     conversation_id: int, request: ConversationResolveRequest
 ) -> ConversationDetailResponse:
-    """Resuelve una derivación humana: actualiza condición, envía mensaje y reactiva o no al bot."""
+    """Resuelve una derivación humana: actualiza condición/carrito, envía mensaje y reactiva o no al bot."""
     msg_text = request.message.strip() if request.message and request.message.strip() else None
     fields = request.model_fields_set
     has_discount = "discount_percentage" in fields
     has_operator_notes = "operator_notes" in fields
     has_order_notes = "order_notes" in fields
+    has_items = "items" in fields and request.items is not None
     clean_order_notes = request.order_notes.strip() if request.order_notes and request.order_notes.strip() else None
     if has_order_notes and clean_order_notes:
         _notas_con_acuerdo(None, clean_order_notes)
+    validated_items: list[OrderItem] | None = None
+    if has_items:
+        validated_items = _validate_operator_items(request.items or [])
 
     with SessionLocal() as session:
         conv = session.get(ConversationRecord, conversation_id)
@@ -597,24 +768,72 @@ def resolve_conversation(
         elif request.close_conversation:
             conv.status = "resuelta"
 
-        # Si hay propuesta pendiente en la base y cambió descuento o acuerdos, actualizamos total y notas sin duplicar
-        condiciones_cambiaron = has_discount or has_order_notes
-        if condiciones_cambiaron:
-            pending_draft = session.scalar(
-                select(DraftRecord)
-                .where(
-                    DraftRecord.conversation_id == conversation_id,
-                    DraftRecord.status == DraftStatus.PENDING_CONFIRMATION.value,
-                )
-                .order_by(DraftRecord.version.desc())
-                .limit(1)
+        # Actualizar o crear/descartar propuesta pendiente en la base (RF-172)
+        condiciones_cambiaron = has_discount or has_order_notes or has_items
+        updated_order_draft: OrderDraft | None = None
+        draft_discarded = False
+        pending_draft = session.scalar(
+            select(DraftRecord)
+            .where(
+                DraftRecord.conversation_id == conversation_id,
+                DraftRecord.status == DraftStatus.PENDING_CONFIRMATION.value,
             )
-            if pending_draft:
-                if has_order_notes:
-                    pending_draft.notes = _notas_con_acuerdo(pending_draft.notes, clean_order_notes)
-                if has_discount:
-                    subtotal = items_total([OrderItem.model_validate(item) for item in pending_draft.items])
-                    pending_draft.total = subtotal - descuento(subtotal, request.discount_percentage)
+            .order_by(DraftRecord.version.desc())
+            .limit(1)
+        )
+        effective_discount = float(conv.discount_percentage) if conv.discount_percentage is not None else None
+
+        if has_items and validated_items is not None:
+            if len(validated_items) == 0:
+                if pending_draft:
+                    pending_draft.status = DraftStatus.DISCARDED.value
+                    pending_draft.updated_at = datetime.now(UTC)
+                draft_discarded = True
+            else:
+                subtotal = items_total(validated_items)
+                new_total = subtotal - descuento(subtotal, effective_discount)
+                existing_notes = pending_draft.notes if pending_draft else None
+                new_notes = _notas_con_acuerdo(existing_notes, conv.order_notes)
+                new_items_json = [it.model_dump(mode="json") for it in validated_items]
+                if pending_draft:
+                    pending_draft.status = DraftStatus.REPLACED.value
+                    pending_draft.updated_at = datetime.now(UTC)
+                    draft_id = pending_draft.draft_id
+                    new_version = pending_draft.version + 1
+                    leftovers_json = pending_draft.leftovers
+                else:
+                    draft_id = f"DRF-{uuid4().hex[:8].upper()}"
+                    new_version = 1
+                    leftovers_json = None
+                nuevo_draft = DraftRecord(
+                    draft_id=draft_id,
+                    version=new_version,
+                    conversation_id=conv.id,
+                    customer_id=conv.customer_id,
+                    channel=conv.channel,
+                    items=new_items_json,
+                    notes=new_notes,
+                    total=new_total,
+                    leftovers=leftovers_json,
+                    status=DraftStatus.PENDING_CONFIRMATION.value,
+                )
+                session.add(nuevo_draft)
+                updated_order_draft = OrderDraft(
+                    draft_id=draft_id,
+                    version=new_version,
+                    customer_id=conv.customer_id,
+                    channel=Channel(conv.channel),
+                    items=validated_items,
+                    notes=new_notes,
+                    discount_percentage=effective_discount,
+                    status=DraftStatus.PENDING_CONFIRMATION,
+                )
+        elif condiciones_cambiaron and pending_draft:
+            if has_order_notes:
+                pending_draft.notes = _notas_con_acuerdo(pending_draft.notes, clean_order_notes)
+            if has_discount:
+                subtotal = items_total([OrderItem.model_validate(item) for item in pending_draft.items])
+                pending_draft.total = subtotal - descuento(subtotal, request.discount_percentage)
 
         # 3. Estado del agente antes de enviar y de confirmar la base: si falla, el rollback deja la conversación
         # derivada y sin mensaje enviado, y el operador puede volver a resolverla (NUNCA `operator_notes`).
@@ -622,9 +841,7 @@ def resolve_conversation(
         agent = get_agent()
         config = {"configurable": {"thread_id": str(conversation_id)}}
         update_data: dict[str, Any] = {}
-        update_data["descuento_autorizado"] = (
-            float(conv.discount_percentage) if conv.discount_percentage is not None else None
-        )
+        update_data["descuento_autorizado"] = effective_discount
         update_data["acuerdo_operativo"] = conv.order_notes
         if request.resolution_type:
             update_data["condicion_comercial"] = request.resolution_type
@@ -635,7 +852,13 @@ def resolve_conversation(
         try:
             st = agent.graph.get_state(config)
             previous_values = deepcopy(st.values) if st else {}
-            if st and st.values.get("propuesta"):
+            if draft_discarded:
+                update_data["propuesta"] = None
+                update_data["propuesta_pendiente_mostrar"] = False
+            elif updated_order_draft is not None:
+                update_data["propuesta"] = updated_order_draft.model_dump(mode="json")
+                update_data["propuesta_pendiente_mostrar"] = True
+            elif st and st.values.get("propuesta"):
                 prop = dict(st.values["propuesta"])
                 prop["discount_percentage"] = update_data["descuento_autorizado"]
                 prop["notes"] = _notas_con_acuerdo(prop.get("notes"), conv.order_notes)
@@ -654,13 +877,20 @@ def resolve_conversation(
                 status_code=500, detail="No se guardó la resolución: falló el estado del agente. Probá de nuevo."
             ) from exc
 
+        # Si el operador editó el carrito y manda mensaje, adjuntamos el detalle actualizado para reconfirmación
+        outgoing_msg = msg_text
+        if outgoing_msg and updated_order_draft is not None:
+            detalle = validation_service.build_proposal_detail(updated_order_draft)
+            if detalle and detalle not in outgoing_msg:
+                outgoing_msg = f"{outgoing_msg}\n\n{detalle}"
+
         # 4. Enviar a Telegram y persistir la transacción inmediatamente sin retener locks previos de SQLite.
         # Si Telegram o el commit fallan, revertimos las condiciones del agente además del rollback de la base.
         telegram_enviado = False
         try:
-            if msg_text and chat_id is not None:
+            if outgoing_msg and chat_id is not None:
                 try:
-                    telegram_service.get_client().send_message(chat_id, msg_text)
+                    telegram_service.get_client().send_message(chat_id, outgoing_msg)
                     telegram_enviado = True
                 except Exception as exc:
                     logger.error("Error al enviar mensaje de operador a Telegram: %s", exc)
@@ -690,9 +920,9 @@ def resolve_conversation(
             raise HTTPException(status_code=500, detail="No se pudo guardar la resolución. Probá de nuevo.") from exc
 
         # 5. El mensaje del operador al historial, recién cuando salió: solo lo lee el dashboard y el agente
-        if msg_text:
+        if outgoing_msg:
             try:
-                agent.graph.update_state(config, {"messages": [AIMessage(content=f"[Operador] {msg_text}")]})
+                agent.graph.update_state(config, {"messages": [AIMessage(content=f"[Operador] {outgoing_msg}")]})
             except Exception:
                 logger.warning(
                     "El mensaje del operador salió pero no quedó en el historial de conversation_id=%s",

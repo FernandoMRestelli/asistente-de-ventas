@@ -645,11 +645,18 @@
     <section id="tabContentConversations" class="space-y-4 hidden">
       <div class="bg-white dark:bg-zinc-950 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p class="text-sm text-zinc-600 dark:text-zinc-400">
-          Conversaciones derivadas a operador humano por consultas complejas, reclamos o fallas (RF-24).
+          Conversaciones derivadas a operador humano por consultas complejas, reclamos o fallas (RF-24, RF-171).
         </p>
-        <button id="btnRefreshConversations" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-300 self-start sm:self-auto">
-          Refrescar
-        </button>
+        <div class="flex items-center space-x-2 self-start sm:self-auto">
+          <select id="convStateFilter" class="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-zinc-800 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-brand-5/40">
+            <option value="derivada">Pendientes</option>
+            <option value="resuelta">Resueltas</option>
+            <option value="todas">Historial</option>
+          </select>
+          <button id="btnRefreshConversations" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-300">
+            Refrescar
+          </button>
+        </div>
       </div>
 
       <div class="bg-white dark:bg-zinc-950 rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
@@ -752,11 +759,64 @@
         </button>
       </div>
 
+      <!-- Expired Derivation Warning -->
+      <div id="convExpiredBanner" class="hidden rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <p class="text-xs text-rose-800 dark:text-rose-200">
+          <strong>Derivación vencida (&gt;24 h):</strong> reactivar el bot cerrará cualquier conversación más nueva de este cliente y descartará su borrador actual. Si ya no requiere respuesta, archivá el caso.
+        </p>
+        <button type="button" id="btnArchiveExpired" class="shrink-0 px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition">
+          Archivar sin responder
+        </button>
+      </div>
+
       <!-- Messages History -->
       <div>
         <label class="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-2">Historial de Conversación</label>
         <div id="convMessagesContainer" class="bg-zinc-50 dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 max-h-56 overflow-y-auto space-y-3">
           <p class="text-xs text-zinc-400 italic text-center py-4">Cargando mensajes...</p>
+        </div>
+      </div>
+
+      <!-- Interactive Cart / Propuesta Vigente (RF-172) -->
+      <div id="convCartSection" class="bg-zinc-50 dark:bg-zinc-900/40 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-semibold text-zinc-900 dark:text-white uppercase tracking-wider">Carrito / Propuesta vigente</h4>
+          <span id="convCartStatusBadge" class="text-[11px] text-zinc-500 dark:text-zinc-400"></span>
+        </div>
+
+        <div id="convCartItems" class="space-y-2">
+          <p class="text-xs text-zinc-400 italic">Sin propuesta armada todavía; podés agregar productos acá o dejar el descuento/acuerdo pre-autorizado.</p>
+        </div>
+
+        <!-- Product Search Combobox to add products -->
+        <div class="relative pt-2 border-t border-zinc-200/70 dark:border-zinc-800">
+          <label class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400 mb-1">Agregar producto del catálogo</label>
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <input type="text" id="convProductSearch" autocomplete="off" placeholder="Buscar por nombre, marca, medida o SKU..." class="w-full text-xs rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white px-2.5 py-1.5 focus:ring-1 focus:ring-brand-5" />
+              <div id="convProductDropdown" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg divide-y divide-zinc-100 dark:divide-zinc-800"></div>
+            </div>
+            <input type="number" id="convProductAddQty" min="1" max="500" value="1" title="Cantidad" class="w-16 text-xs text-right rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white px-2 py-1.5" />
+            <button type="button" id="btnAddProductToCart" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-900 transition">
+              Agregar
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Subtotal / Discount / Total Preview -->
+        <div id="convCartTotals" class="hidden pt-2 border-t border-zinc-200/70 dark:border-zinc-800 text-xs space-y-1">
+          <div class="flex justify-between text-zinc-600 dark:text-zinc-400">
+            <span>Subtotal</span>
+            <span id="convCartSubtotal" class="font-mono tabular-nums">$0.00</span>
+          </div>
+          <div id="convCartDiscountRow" class="hidden flex justify-between text-emerald-700 dark:text-emerald-400">
+            <span id="convCartDiscountLabel">Descuento</span>
+            <span id="convCartDiscountAmt" class="font-mono tabular-nums">-$0.00</span>
+          </div>
+          <div class="flex justify-between font-semibold text-zinc-900 dark:text-white text-sm">
+            <span>Total estimado</span>
+            <span id="convCartTotal" class="font-mono tabular-nums">$0.00</span>
+          </div>
         </div>
       </div>
 
@@ -773,6 +833,8 @@
               <option value="logistica_envio">Condición especial de logística / envío</option>
               <option value="forma_pago">Acuerdo de plazo o medio de pago</option>
               <option value="sustitucion_stock">Sustitución de producto sin stock</option>
+              <option value="producto_no_encontrado">Consulta de producto no cargado / a pedido</option>
+              <option value="reclamo">Atención de reclamo o devolución</option>
               <option value="mensaje_directo">Respuesta directa sin descuento</option>
             </select>
           </div>
@@ -1107,6 +1169,9 @@
         metricOrdersToday.textContent = data.orders_today;
         metricLowStock.textContent = data.low_stock_products_count;
         metricDistinctProducts.textContent = data.distinct_products_today;
+        if (typeof data.pending_derivations_count === 'number') {
+          tabBadgeConversations.textContent = data.pending_derivations_count;
+        }
 
         statusChips.innerHTML = '';
         for (const [st, count] of Object.entries(data.orders_by_status)) {
@@ -1825,15 +1890,35 @@
       }).join('');
     }
 
+    function formatSlaBadge(c) {
+      if (c.status !== 'derivada' || c.waiting_minutes == null) return '';
+      if (c.is_expired) {
+        return `<span class="ml-1 inline-block px-1.5 py-0.5 bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 rounded font-semibold text-[10px] border border-rose-300 dark:border-rose-700">vencida (&gt;24h)</span>`;
+      }
+      const mins = c.waiting_minutes;
+      const label = mins < 60 ? `hace ${mins} min` : `hace ${Math.floor(mins / 60)} h`;
+      const cls = mins >= 120
+        ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700'
+        : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700';
+      return `<span class="ml-1 inline-block px-1.5 py-0.5 rounded font-medium text-[10px] border ${cls}">${label}</span>`;
+    }
+
     async function loadConversations() {
       try {
-        const resp = await apiFetch('/dashboard/conversations?state=derivada');  // RF-24: solo las que esperan a alguien
+        const filterEl = document.getElementById('convStateFilter');
+        const state = filterEl ? filterEl.value : 'derivada';
+        const resp = state === 'derivada'
+          ? await apiFetch('/dashboard/conversations?state=derivada')
+          : await apiFetch(`/dashboard/conversations?state=${encodeURIComponent(state)}`);
         if (!resp.ok) return;
         const list = await resp.json();
-        tabBadgeConversations.textContent = list.length;
+        if (state === 'derivada') {
+          const activeCount = list.filter(c => !c.is_expired).length;
+          tabBadgeConversations.textContent = activeCount;
+        }
 
         if (!list.length) {
-          conversationsTableBody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-zinc-400">No hay conversaciones pendientes de atención.</td></tr>`;
+          conversationsTableBody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-zinc-400">No hay conversaciones para mostrar en este filtro.</td></tr>`;
           return;
         }
 
@@ -1843,14 +1928,18 @@
             dateStyle: 'short',
             timeStyle: 'short'
           });
+          const silencedBadge = c.silenced_messages_count > 0
+            ? `<span class="ml-1 inline-block px-1.5 py-0.5 bg-sky-100 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300 rounded font-semibold text-[10px] border border-sky-300 dark:border-sky-700">+${c.silenced_messages_count} msg</span>`
+            : '';
 
           return `
             <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-900/50 transition">
               <td class="px-4 py-3 font-mono font-medium text-zinc-900 dark:text-zinc-100">#${c.id}</td>
-              <td class="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">${escapeHtml(c.customer_id)}</td>
+              <td class="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">${escapeHtml(c.customer_id)}${silencedBadge}</td>
               <td class="px-4 py-3 text-xs uppercase font-semibold text-zinc-500 dark:text-zinc-400">${escapeHtml(c.channel)}</td>
               <td class="px-4 py-3">
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-medium ${c.status === 'derivada' ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700' : 'bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400'}">${escapeHtml(c.status)}</span>
+                ${formatSlaBadge(c)}
               </td>
               <td class="px-4 py-3 text-xs text-zinc-600 dark:text-zinc-300 font-medium">
                 ${c.derivation_reason ? escapeHtml(c.derivation_reason) : '-'}
@@ -1872,6 +1961,174 @@
 
     const convModal = document.getElementById('conversationDetailModal');
     let currentConvId = null;
+    let currentConvData = null;
+    let currentCartItems = [];
+    let cartDirty = false;
+    let selectedProductToAdd = null;
+
+    function normSearch(str) {
+      return (str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function activeDiscountPct() {
+      const scenario = document.getElementById('convScenario').value;
+      if (scenario === 'descuento_volumen') {
+        const val = parseFloat(document.getElementById('convDiscountPct').value);
+        return Number.isFinite(val) && val > 0 ? Math.min(100, val) : 0;
+      }
+      return 0;
+    }
+
+    function renderConvCart() {
+      const container = document.getElementById('convCartItems');
+      const totalsBox = document.getElementById('convCartTotals');
+      const badge = document.getElementById('convCartStatusBadge');
+      const isEditable = currentConvData && currentConvData.status === 'derivada';
+
+      if (cartDirty) {
+        badge.textContent = 'Modificado (se actualizará al enviar)';
+        badge.className = 'text-[11px] font-medium text-amber-600 dark:text-amber-400';
+      } else if (currentConvData && currentConvData.pending_draft) {
+        badge.textContent = `${currentConvData.pending_draft.draft_id} · v${currentConvData.pending_draft.version}`;
+        badge.className = 'text-[11px] font-mono text-zinc-500 dark:text-zinc-400';
+      } else {
+        badge.textContent = '';
+      }
+
+      if (!currentCartItems.length) {
+        container.innerHTML = '<p class="text-xs text-zinc-400 italic">Sin propuesta armada todavía; podés agregar productos acá o dejar el descuento/acuerdo pre-autorizado.</p>';
+        totalsBox.classList.add('hidden');
+        return;
+      }
+
+      let subtotal = 0;
+      container.innerHTML = currentCartItems.map((it, idx) => {
+        const unitPrice = Number(it.unit_price) || 0;
+        const lineSub = unitPrice * it.quantity;
+        subtotal += lineSub;
+        const stockWarn = (it.available_stock != null && it.quantity > it.available_stock)
+          ? `<span class="text-[10px] text-rose-600 dark:text-rose-400 font-semibold">· Stock disp: ${it.available_stock}</span>`
+          : (it.available_stock != null ? `<span class="text-[10px] text-zinc-400">· Stock: ${it.available_stock}</span>` : '');
+        const pres = it.presentation ? ` ${escapeHtml(it.presentation)}` : '';
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs">
+            <div class="min-w-0 flex-1">
+              <p class="font-medium text-zinc-900 dark:text-zinc-100 truncate">${escapeHtml(it.product_name)}${pres}</p>
+              <p class="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">
+                ${escapeHtml(it.sku)} · $${unitPrice.toFixed(2)} c/u ${stockWarn}
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${isEditable ? `
+                <button type="button" onclick="changeCartQty(${idx}, -1)" class="w-6 h-6 rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold">−</button>
+                <input type="number" min="1" max="500" value="${it.quantity}" onchange="setCartQty(${idx}, this.value)" class="w-14 text-center rounded border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 py-0.5 tabular-nums" />
+                <button type="button" onclick="changeCartQty(${idx}, 1)" class="w-6 h-6 rounded border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold">+</button>
+              ` : `<span class="font-mono">x${it.quantity}</span>`}
+              <span class="w-20 text-right font-mono font-semibold text-zinc-800 dark:text-zinc-200 tabular-nums">$${lineSub.toFixed(2)}</span>
+              ${isEditable ? `<button type="button" onclick="removeCartItem(${idx})" title="Eliminar ítem" class="ml-1 text-rose-500 hover:text-rose-700 px-1.5 py-0.5 rounded hover:bg-rose-50 dark:hover:bg-rose-950/40">✕</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const discPct = activeDiscountPct();
+      const discAmt = subtotal * (discPct / 100);
+      const total = subtotal - discAmt;
+      document.getElementById('convCartSubtotal').textContent = `$${subtotal.toFixed(2)}`;
+      const discRow = document.getElementById('convCartDiscountRow');
+      if (discPct > 0) {
+        discRow.classList.remove('hidden');
+        document.getElementById('convCartDiscountLabel').textContent = `Descuento (${discPct}%)`;
+        document.getElementById('convCartDiscountAmt').textContent = `-$${discAmt.toFixed(2)}`;
+      } else {
+        discRow.classList.add('hidden');
+      }
+      document.getElementById('convCartTotal').textContent = `$${total.toFixed(2)}`;
+      totalsBox.classList.remove('hidden');
+    }
+
+    window.changeCartQty = (idx, delta) => {
+      if (!currentCartItems[idx]) return;
+      const next = Math.max(1, (parseInt(currentCartItems[idx].quantity, 10) || 1) + delta);
+      currentCartItems[idx].quantity = next;
+      cartDirty = true;
+      renderConvCart();
+    };
+    window.setCartQty = (idx, val) => {
+      if (!currentCartItems[idx]) return;
+      const parsed = Math.max(1, parseInt(val, 10) || 1);
+      currentCartItems[idx].quantity = parsed;
+      cartDirty = true;
+      renderConvCart();
+    };
+    window.removeCartItem = (idx) => {
+      currentCartItems.splice(idx, 1);
+      cartDirty = true;
+      renderConvCart();
+    };
+
+    function addProductToCart(prod, qty) {
+      if (!prod) return;
+      const quantity = Math.max(1, parseInt(qty, 10) || 1);
+      const existing = currentCartItems.find(it => it.sku === prod.sku);
+      if (existing) {
+        existing.quantity += quantity;
+      } else {
+        currentCartItems.push({
+          sku: prod.sku,
+          product_name: prod.name,
+          presentation: prod.presentation || null,
+          quantity: quantity,
+          unit_price: Number(prod.price) || 0,
+          available_stock: prod.stock,
+          note: null
+        });
+      }
+      cartDirty = true;
+      selectedProductToAdd = null;
+      document.getElementById('convProductSearch').value = '';
+      document.getElementById('convProductAddQty').value = 1;
+      document.getElementById('convProductDropdown').classList.add('hidden');
+      renderConvCart();
+    }
+
+    function renderProductDropdown(query) {
+      const dd = document.getElementById('convProductDropdown');
+      const tokens = normSearch(query).split(/\s+/).filter(Boolean);
+      if (!tokens.length) {
+        dd.classList.add('hidden');
+        return;
+      }
+      const matches = cachedStock.filter(p => {
+        const hay = normSearch(`${p.name} ${p.brand || ''} ${p.presentation || ''} ${p.sku}`);
+        return tokens.every(t => hay.includes(t));
+      }).slice(0, 12);
+
+      if (!matches.length) {
+        dd.innerHTML = '<div class="px-3 py-2 text-xs text-zinc-400 italic">Sin coincidencias en el catálogo</div>';
+        dd.classList.remove('hidden');
+        return;
+      }
+      dd.innerHTML = matches.map(p => `
+        <button type="button" data-sku="${escapeHtml(p.sku)}" class="conv-prod-option w-full text-left px-3 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <p class="font-medium text-zinc-900 dark:text-zinc-100 truncate">${escapeHtml(p.name)}${p.presentation ? ' ' + escapeHtml(p.presentation) : ''}</p>
+            <p class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">${escapeHtml(p.sku)} · Stock: ${p.stock}</p>
+          </div>
+          <span class="font-mono font-semibold text-zinc-800 dark:text-zinc-200 shrink-0">$${Number(p.price).toFixed(2)}</span>
+        </button>
+      `).join('');
+      dd.classList.remove('hidden');
+      dd.querySelectorAll('.conv-prod-option').forEach(btn => {
+        btn.onclick = () => {
+          const prod = cachedStock.find(x => x.sku === btn.dataset.sku);
+          if (!prod) return;
+          selectedProductToAdd = prod;
+          document.getElementById('convProductSearch').value = `${prod.name}${prod.presentation ? ' ' + prod.presentation : ''} (${prod.sku})`;
+          dd.classList.add('hidden');
+        };
+      });
+    }
 
     const SCENARIO_TEMPLATES = {
       descuento_volumen: (pct) => `¡Hola! Hablamos con el equipo de ventas y te autorizamos un ${pct}% de descuento en tu pedido por la cantidad solicitada. Si te parece bien, confirmame y te lo dejamos registrado.`,
@@ -1879,8 +2136,30 @@
       logistica_envio: () => `¡Hola! Coordinamos con logística y podemos coordinar la entrega en las condiciones solicitadas. ¿Te confirmamos el pedido?`,
       forma_pago: () => `¡Hola! Ventas autorizó la modalidad de pago que consultaste. Avisanos si querés avanzar y te tomamos el pedido.`,
       sustitucion_stock: () => `¡Hola! Te confirmamos que podemos sustituir el producto solicitado por una alternativa disponible con la misma calidad. ¿Avanzamos con esta opción?`,
+      producto_no_encontrado: () => `¡Hola! Revisamos tu consulta sobre el producto que no figura cargado en el catálogo: te confirmamos disponibilidad y precio por acá. ¿Querés que lo sumemos a tu pedido?`,
+      reclamo: () => `¡Hola! Te escribe el equipo de atención de Norma. Revisamos tu reclamo y ya lo estamos gestionando para darte una solución cuanto antes.`,
       mensaje_directo: () => `¡Hola! Te escribe el equipo de atención de Norma para responder a tu consulta. `
     };
+
+    function preselectScenarioByReason(reason) {
+      if (reason === 'condicion_comercial') return 'descuento_volumen';
+      if (reason === 'reclamo') return 'reclamo';
+      return 'mensaje_directo';
+    }
+
+    function updateSubmitButtonLabel() {
+      const btn = document.getElementById('btnSubmitResolution');
+      const reactivate = document.getElementById('convReactivateBot').checked;
+      const closeConv = document.getElementById('convCloseConversation').checked;
+      const hasMsg = Boolean(document.getElementById('convMessageText').value.trim());
+      if (reactivate) {
+        btn.textContent = 'Enviar y reactivar bot';
+      } else if (closeConv) {
+        btn.textContent = hasMsg ? 'Enviar y cerrar caso' : 'Archivar sin responder';
+      } else {
+        btn.textContent = 'Enviar mensaje (seguir atendiendo)';
+      }
+    }
 
     function updateScenarioUI() {
       const scenario = document.getElementById('convScenario').value;
@@ -1894,22 +2173,33 @@
         const tmplFn = SCENARIO_TEMPLATES[scenario] || SCENARIO_TEMPLATES.mensaje_directo;
         document.getElementById('convMessageText').value = tmplFn();
       }
+      renderConvCart();
+      updateSubmitButtonLabel();
     }
 
     async function openConversationModal(id) {
       currentConvId = id;
+      currentConvData = null;
+      currentCartItems = [];
+      cartDirty = false;
+      selectedProductToAdd = null;
       convModal.classList.remove('hidden');
       document.getElementById('convModalId').textContent = id;
       document.getElementById('convActionStatus').textContent = '';
       document.getElementById('convActionStatus').className = 'text-xs';
+      document.getElementById('convExpiredBanner').classList.add('hidden');
       document.getElementById('convMessagesContainer').innerHTML = '<p class="text-xs text-zinc-400 italic text-center py-4">Cargando mensajes...</p>';
 
       try {
+        if (!cachedStock.length) {
+          await loadStock();
+        }
         const resp = await apiFetch(`/dashboard/conversations/${id}`);
         if (!resp.ok) {
           throw new Error(`HTTP ${resp.status}`);
         }
         const data = await resp.json();
+        currentConvData = data;
         document.getElementById('convCustomer').textContent = data.customer_id;
         document.getElementById('convChannel').textContent = data.channel;
         document.getElementById('convDate').textContent = new Date(data.updated_at).toLocaleString('es-AR', {
@@ -1929,6 +2219,24 @@
         } else {
           reasonBadge.classList.add('hidden');
         }
+
+        if (data.status === 'derivada' && data.is_expired) {
+          document.getElementById('convExpiredBanner').classList.remove('hidden');
+        }
+
+        // Load cart items from pending_draft
+        currentCartItems = (data.pending_draft && data.pending_draft.items ? data.pending_draft.items : []).map(it => ({
+          sku: it.sku,
+          product_name: it.product_name,
+          presentation: it.presentation,
+          quantity: it.quantity,
+          unit_price: Number(it.unit_price) || 0,
+          available_stock: it.available_stock,
+          note: it.note || null
+        }));
+        cartDirty = false;
+        document.getElementById('convProductSearch').value = '';
+        document.getElementById('convProductDropdown').classList.add('hidden');
 
         // Render messages
         const msgs = data.messages || [];
@@ -1957,31 +2265,29 @@
           container.scrollTop = container.scrollHeight;
         }
 
-        // Setup scenario
+        // Setup scenario with auto-preselection by derivation_reason
         const scenarioSelect = document.getElementById('convScenario');
-        if (data.resolution_type) {
+        if (data.resolution_type && Array.from(scenarioSelect.options).some(o => o.value === data.resolution_type)) {
           scenarioSelect.value = data.resolution_type;
         } else {
-          scenarioSelect.value = 'descuento_volumen';
+          scenarioSelect.value = preselectScenarioByReason(data.derivation_reason);
         }
-        if (data.discount_percentage) {
-          document.getElementById('convDiscountPct').value = data.discount_percentage;
-        } else {
-          document.getElementById('convDiscountPct').value = 10;
-        }
-        if (data.order_notes) {
-          document.getElementById('convOrderNotes').value = data.order_notes;
-        } else {
-          document.getElementById('convOrderNotes').value = '';
-        }
-        if (data.operator_notes) {
-          document.getElementById('convOperatorNotes').value = data.operator_notes;
-        } else {
-          document.getElementById('convOperatorNotes').value = '';
-        }
-        document.getElementById('convCloseConversation').checked = data.status === 'resuelta';
+        document.getElementById('convDiscountPct').value = data.discount_percentage ?? 10;
+        document.getElementById('convOrderNotes').value = data.order_notes || '';
+        document.getElementById('convOperatorNotes').value = data.operator_notes || '';
+        document.getElementById('convReactivateBot').checked = data.status === 'derivada' && !data.is_expired;
+        document.getElementById('convCloseConversation').checked = data.status === 'resuelta' || Boolean(data.is_expired);
+
+        const canSendMsg = data.channel === 'telegram';
+        document.getElementById('convMessageText').disabled = !canSendMsg || data.status !== 'derivada';
+        document.getElementById('btnSubmitResolution').disabled = data.status !== 'derivada';
 
         updateScenarioUI();
+        if (!canSendMsg) {
+          document.getElementById('convMessageText').value = '';
+          document.getElementById('convActionStatus').className = 'text-xs text-amber-600 dark:text-amber-400';
+          document.getElementById('convActionStatus').textContent = `El canal '${data.channel}' no soporta envío directo desde el dashboard; podés guardar notas y cerrar el caso.`;
+        }
       } catch (err) {
         console.error('Error cargando detalle de conversación:', err);
         document.getElementById('convMessagesContainer').innerHTML = `<p class="text-xs text-rose-500">Error al cargar la conversación: ${escapeHtml(err.message)}</p>`;
@@ -1993,12 +2299,47 @@
     document.getElementById('btnCloseConvModal').onclick = () => convModal.classList.add('hidden');
     document.getElementById('btnCloseConvFooter').onclick = () => convModal.classList.add('hidden');
 
+    document.getElementById('convStateFilter').onchange = loadConversations;
     document.getElementById('convScenario').onchange = updateScenarioUI;
+    document.getElementById('convReactivateBot').onchange = updateSubmitButtonLabel;
+    document.getElementById('convCloseConversation').onchange = updateSubmitButtonLabel;
+    document.getElementById('convMessageText').oninput = updateSubmitButtonLabel;
+
+    document.getElementById('convProductSearch').oninput = (e) => {
+      selectedProductToAdd = null;
+      renderProductDropdown(e.target.value);
+    };
+    document.getElementById('btnAddProductToCart').onclick = () => {
+      const qty = document.getElementById('convProductAddQty').value;
+      if (selectedProductToAdd) {
+        addProductToCart(selectedProductToAdd, qty);
+        return;
+      }
+      const query = document.getElementById('convProductSearch').value.trim();
+      if (!query) return;
+      const tokens = normSearch(query).split(/\s+/).filter(Boolean);
+      const first = cachedStock.find(p => {
+        const hay = normSearch(`${p.name} ${p.brand || ''} ${p.presentation || ''} ${p.sku}`);
+        return tokens.every(t => hay.includes(t));
+      });
+      if (first) addProductToCart(first, qty);
+    };
+
+    document.getElementById('btnArchiveExpired').onclick = async () => {
+      if (!currentConvId) return;
+      document.getElementById('convReactivateBot').checked = false;
+      document.getElementById('convCloseConversation').checked = true;
+      document.getElementById('convMessageText').value = '';
+      updateSubmitButtonLabel();
+      document.getElementById('btnSubmitResolution').click();
+    };
+
     document.getElementById('convDiscountPct').oninput = () => {
       if (document.getElementById('convScenario').value === 'descuento_volumen') {
         const pct = parseFloat(document.getElementById('convDiscountPct').value) || 0;
         document.getElementById('convMessageText').value = SCENARIO_TEMPLATES.descuento_volumen(pct);
       }
+      renderConvCart();
     };
 
     document.querySelectorAll('.discount-quick-btn').forEach(btn => {
@@ -2008,6 +2349,7 @@
         if (document.getElementById('convScenario').value === 'descuento_volumen') {
           document.getElementById('convMessageText').value = SCENARIO_TEMPLATES.descuento_volumen(pct);
         }
+        renderConvCart();
       };
     });
 
@@ -2027,18 +2369,27 @@
       const reactivateBot = document.getElementById('convReactivateBot').checked;
       const closeConversation = document.getElementById('convCloseConversation').checked;
 
+      const payload = {
+        resolution_type: scenario,
+        message: message,
+        discount_percentage: discountPct,
+        order_notes: orderNotes,
+        operator_notes: operatorNotes,
+        reactivate_bot: reactivateBot,
+        close_conversation: closeConversation
+      };
+      if (cartDirty) {
+        payload.items = currentCartItems.map(it => ({
+          sku: it.sku,
+          quantity: parseInt(it.quantity, 10) || 1,
+          note: it.note || null
+        }));
+      }
+
       try {
         const resp = await apiFetch(`/dashboard/conversations/${currentConvId}/resolve`, {
           method: 'POST',
-          body: JSON.stringify({
-            resolution_type: scenario,
-            message: message,
-            discount_percentage: discountPct,
-            order_notes: orderNotes,
-            operator_notes: operatorNotes,
-            reactivate_bot: reactivateBot,
-            close_conversation: closeConversation
-          })
+          body: JSON.stringify(payload)
         });
 
         if (!resp.ok) {
@@ -2047,8 +2398,8 @@
         }
 
         statusEl.className = 'text-xs text-emerald-600 dark:text-emerald-400 font-medium';
-        statusEl.textContent = '¡Resolución enviada con éxito!';
-        await loadConversations();
+        statusEl.textContent = '¡Resolución guardada con éxito!';
+        await Promise.all([loadConversations(), loadSummary()]);
         setTimeout(() => {
           convModal.classList.add('hidden');
         }, 800);
@@ -2058,7 +2409,7 @@
         statusEl.textContent = `Error: ${err.message}`;
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Enviar al cliente y Resolver';
+        updateSubmitButtonLabel();
       }
     };
 

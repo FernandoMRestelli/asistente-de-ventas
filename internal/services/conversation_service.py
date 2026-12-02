@@ -30,7 +30,7 @@ from internal.schemas.order_schema import (
     IncomingMessage,
     MessageType,
 )
-from internal.services import audio_service, message_service, topic_filter
+from internal.services import audio_service, message_service, telegram_service, topic_filter
 from internal.services.palabras_clave import interpretar_palabra_clave
 from internal.tools import reply_tools
 
@@ -201,18 +201,77 @@ def _close_conversation(
         session.commit()
 
 
+def _send_operator_alert(text: str) -> None:
+    """Envía una alerta best-effort al chat/grupo del operador en Telegram (RF-168, RF-169).
+
+    Nunca interrumpe el turno del cliente ni expone texto libre o datos personales (RNF-03 / RNF-14).
+    """
+    settings = get_settings()
+    raw_chat_id = (settings.operator_telegram_chat_id or "").strip()
+    if not raw_chat_id:
+        return
+    try:
+        chat_id = int(raw_chat_id)
+    except ValueError:
+        logger.warning("OPERATOR_TELEGRAM_CHAT_ID inválido: debe ser un entero")
+        return
+    if settings.dashboard_public_url:
+        text = f"{text}\nDashboard: {settings.dashboard_public_url.strip()}"
+    try:
+        telegram_service.get_client().send_message(chat_id, text)
+    except Exception:
+        logger.warning("No se pudo enviar alerta al operador por Telegram", exc_info=True)
+
+
+def _notify_operator_derivation(conversation_id: int, channel: Channel, reason: str | None) -> None:
+    """Alerta proactiva al operador cuando una conversación pasa a `derivada` (RF-168)."""
+    motivo = reason or "sin_especificar"
+    _send_operator_alert(
+        f"🔔 Nueva derivación #{conversation_id} (canal: {channel.value}, motivo: {motivo}). "
+        "Revisala en el Dashboard."
+    )
+
+
+def _notify_operator_a_consultar(conversation_id: int, channel: Channel) -> None:
+    """Alerta informativa no bloqueante por productos del rubro no cargados (`a_consultar`, RF-169)."""
+    _send_operator_alert(
+        f"ℹ️ Consulta de producto del rubro no cargado (`a_consultar`) en conversación #{conversation_id} "
+        f"(canal: {channel.value}). El bot sigue respondiendo con normalidad."
+    )
+
+
 def _record_silenced_message(message: IncomingMessage) -> None:
-    """Registra en el historial el mensaje que envió el cliente mientras la conversación está derivada (RF-27).
+    """Registra en el historial el mensaje que envió el cliente mientras la conversación está derivada (RF-27, RF-170).
 
     El bot no contesta automáticamente, pero el operador puede leer lo que el cliente escribió desde el Dashboard.
-    Si el cliente mandó audio o foto durante el silencio, se registra un marcador legible.
+    Si el cliente mandó audio o foto durante el silencio y el lector está habilitado, intenta transcribir/leer el texto
+    en modo best-effort sin guardar archivos binarios en disco (RNF-03); ante falla o lector apagado usa el marcador.
     """
     contenido = message.text
     if not contenido:
-        if message.type == MessageType.AUDIO:
-            contenido = "[audio]"
-        elif message.type == MessageType.IMAGE:
-            contenido = "[imagen]"
+        if message.type in (MessageType.AUDIO, MessageType.IMAGE):
+            fallback = "[audio]" if message.type == MessageType.AUDIO else "[imagen]"
+            if not _sin_lector(message):
+                try:
+                    entrada = message_service.preparar(message)
+                    texto_leido = (entrada.texto or "").strip()
+                    if texto_leido:
+                        contenido = (
+                            texto_leido
+                            if texto_leido.startswith("[")
+                            else (
+                                f"[audio transcripto] {texto_leido}"
+                                if message.type == MessageType.AUDIO
+                                else f"[imagen leída] {texto_leido}"
+                            )
+                        )
+                    else:
+                        contenido = fallback
+                except Exception:
+                    logger.warning("No se pudo leer/transcribir medio durante el silencio", exc_info=True)
+                    contenido = fallback
+            else:
+                contenido = fallback
         else:
             return
     with SessionLocal() as session:
@@ -229,7 +288,10 @@ def _record_silenced_message(message: IncomingMessage) -> None:
             try:
                 agent = get_agent()
                 config = {"configurable": {"thread_id": str(derivada.id)}}
-                agent.graph.update_state(config, {"messages": [HumanMessage(content=contenido)]})
+                agent.graph.update_state(
+                    config,
+                    {"messages": [HumanMessage(content=contenido, additional_kwargs={"silenced": True})]},
+                )
             except Exception:
                 logger.warning("No se pudo registrar mensaje silenciado en el checkpointer", exc_info=True)
 
@@ -333,6 +395,10 @@ def handle_message(message: IncomingMessage) -> ChannelReply:
             else:
                 nuevo_estado = "fallida"
             _close_conversation(conversation_id, nuevo_estado, reason=outcome.derivation_reason)
+            if nuevo_estado == "derivada":
+                _notify_operator_derivation(conversation_id, message.channel, outcome.derivation_reason)
         else:
             _touch_conversation(conversation_id)
+            if getattr(outcome, "tiene_a_consultar", False):
+                _notify_operator_a_consultar(conversation_id, message.channel)
     return ChannelReply(text=outcome.message)

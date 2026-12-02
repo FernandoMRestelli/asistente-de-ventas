@@ -770,3 +770,31 @@ Pruebas: `tests/test_resolucion_derivaciones.py` cubre falla de Telegram/reinten
 falla de restauración, límite exacto de notas, rechazo sin efectos y error corregible de la tool.
 Esto no constituye una transacción distribuida con Telegram: si el mensaje ya se envió y luego
 falla el commit, no puede retirarse ni garantizarse que un reintento no duplique ese envío.
+
+### Mejoras de derivaciones y atención en Dashboard (RF-168 a RF-173, CA-284 a CA-291)
+
+Extiende la operación de derivaciones humanas (RF-24, RF-27) y el Dashboard operativo sin romper `BR-04` ni RNF-03:
+
+- **RF-168 (Alerta proactiva de derivación al operador, sin PII):** con `OPERATOR_TELEGRAM_CHAT_ID` configurado, al pasar una conversación a `derivada` el sistema envía una alerta *best-effort* a ese chat/grupo de Telegram indicando únicamente `conversation_id`, `channel`, `derivation_reason` y, si está configurado `DASHBOARD_PUBLIC_URL`, el enlace directo al Dashboard (nunca texto libre del cliente, teléfono ni nombre real, RNF-03/RNF-14). Una falla de Telegram en la alerta no interrumpe ni modifica la respuesta al cliente. `verificar_claves` informa si la alerta está configurada o desactivada.
+- **RF-169 (Alerta informativa no bloqueante para `a_consultar`):** cuando un turno registra ítems del rubro no cargados en el catálogo (motivo `a_consultar`, RF-154), se envía una alerta informativa *best-effort* (sin PII) al mismo `OPERATOR_TELEGRAM_CHAT_ID` **sin cambiar el estado de la conversación ni silenciar al bot**. Nunca se dispara por ítems `fuera_del_rubro`.
+- **RF-170 (Lectura/transcripción de medios durante el silencio):** mientras una conversación está en `derivada`, `_record_silenced_message` pasa audios y fotos por `message_service.preparar` en modo *best-effort* (solo si el lector correspondiente está habilitado) para registrar el texto legible (`[audio transcripto] ...` / `[imagen leída] ...`) en el checkpointer sin guardar archivos binarios en disco (RNF-03). Si el lector está apagado o falla, cae al marcador `[audio]` / `[imagen]`.
+- **RF-171 (Cola limpia, SLA, historial y KPIs en Dashboard):**
+  - `GET /dashboard/summary` incluye `pending_derivations_count` (derivaciones activas < 24 h) y `expired_derivations_count` (derivaciones > 24 h).
+  - `DashboardConversationItem` incluye `waiting_minutes`, `is_expired` (contra `conversation_timeout_hours`) y `silenced_messages_count` (mensajes del cliente recibidos desde la derivación).
+  - `GET /dashboard/conversations?state=...` admite `derivada`, `resuelta`, `abierta` o `todas` (historial de conversaciones con `derivation_reason` o `resolution_type`), manteniendo retrocompatibilidad con `?state=derivada`.
+  - `POST /dashboard/conversations/{id}/resolve` permite archivar/cerrar sin enviar mensaje (`close_conversation=True`, `reactivate_bot=False`, `message=None`) para limpiar derivaciones vencidas sin escribir tarde al cliente.
+- **RF-172 (Propuesta vigente y edición de carrito desde el Dashboard):**
+  - `GET /dashboard/conversations/{id}` devuelve `pending_draft` opcional (ítems con SKU, nombre, presentación, cantidad, precio unitario, subtotal, stock disponible neto, subtotal general, descuento, total y notas).
+  - `POST /dashboard/conversations/{id}/resolve` acepta `items` opcionales (`sku`, `quantity >= 1`, `note`). El backend valida cada SKU y stock disponible neto contra el catálogo real (`422` si un SKU no existe o la cantidad supera el stock), calcula precios exclusivamente desde el catálogo, actualiza o crea el `DraftRecord` (`PENDING_CONFIRMATION`) —o lo descarta si `items=[]`—, sincroniza LangGraph y reenvía la propuesta actualizada al cliente para reconfirmación obligatoria.
+- **RF-173 (Escenarios y UX de atención en Dashboard):** el modal incluye las plantillas `producto_no_encontrado` y `reclamo`, preselecciona escenario según `derivation_reason`, advierte si `is_expired` antes de reactivar, y ofrece editor interactivo del carrito con buscador desplegable por palabras clave sobre el catálogo.
+
+| CA | Dado | Cuando | Entonces |
+|---|---|---|---|
+| CA-284 | `OPERATOR_TELEGRAM_CHAT_ID` configurado | Una conversación pasa a `derivada` | Se envía alerta a ese chat con `conversation_id`, `channel`, `derivation_reason` (y link si hay `DASHBOARD_PUBLIC_URL`), sin texto del cliente ni PII; si Telegram falla, el turno del cliente responde igual |
+| CA-285 | `OPERATOR_TELEGRAM_CHAT_ID` configurado | Un turno tiene ítems `a_consultar` vs. solo `fuera_del_rubro` | Solo `a_consultar` envía alerta informativa sin cambiar estado ni silenciar; `fuera_del_rubro` no envía alerta |
+| CA-286 | Conversación en `derivada` (< 24 h) y lector habilitado/fallando | El cliente manda audio o foto durante el silencio | Con lector habilitado guarda el texto transcripto/leído en el checkpointer sin binarios en disco; si falla o está apagado, guarda `[audio]` / `[imagen]` |
+| CA-287 | Derivaciones activas y vencidas (> 24 h) en BD | Se consulta `GET /dashboard/summary` y `GET /dashboard/conversations` | El summary devuelve `pending_derivations_count` y `expired_derivations_count`; cada ítem trae `waiting_minutes`, `is_expired` y `silenced_messages_count`; `state=todas`/`resuelta` devuelve el historial |
+| CA-288 | Derivación vencida (> 24 h) | El operador llama `/resolve` con `close_conversation=True`, `reactivate_bot=False`, `message=None` | La conversación pasa a `resuelta` sin enviar mensaje por Telegram ni afectar conversaciones más nuevas del cliente |
+| CA-289 | Conversación derivada con borrador pendiente | Se consulta `GET /dashboard/conversations/{id}` | Devuelve `pending_draft` con ítems, stock disponible neto, subtotal, descuento y total |
+| CA-290 | Conversación derivada | El operador envía `items` en `/resolve` (editar cantidad, quitar, agregar SKU o vaciar `[]`) | Recalcula precios desde el catálogo, actualiza/descarta `DraftRecord` + estado de LangGraph y reenvía propuesta actualizada; con SKU inexistente o exceso de stock devuelve `422` sin efectos |
+| CA-291 | `OPERATOR_TELEGRAM_CHAT_ID` configurado o vacío | Se corre `verificar_claves.check_telegram()` | Informa si las alertas al operador están activas o desactivadas sin exponer el token |
