@@ -1,6 +1,6 @@
 # Validación de la lectura de pedidos escritos a mano
 
-Resumen de las pruebas del 2026-11-26 al 2026-11-30: qué modelo de visión conviene para leer la foto de un pedido
+Resumen de las pruebas del 2026-11-26 al 2026-12-01: qué modelo de visión conviene para leer la foto de un pedido
 escrito a mano y pasarlo a JSON. El diseño completo y la discusión de cada prueba están en
 [`benchmark-pedidos-manuscritos.md`](../benchmark-pedidos-manuscritos.md) (§10 a §12); la scoring y los requisitos, en
 la [spec](../spec/benchmark-manuscritos.md).
@@ -8,6 +8,11 @@ la [spec](../spec/benchmark-manuscritos.md).
 **Resultado:** `gpt-6.1-terra` es el mejor en las 8 hojas de desarrollo, con S = 0,96 y 1,7 % de errores graves, y es
 el único que pasa el filtro de elegibilidad. Cuesta 1,5 centavos de dólar por foto. Los modelos locales, incluido uno
 de 9 B cuantizado, se quedan entre 0,46 y 0,56.
+
+**En el reservado** (8 hojas que nadie miró, medidas una sola vez el 2026-12-01), Terra saca **S = 0,95** con
+**2,6 % de errores graves** (3 en 116 renglones) y Luna 0,86 con 8,6 %. Terra vuelve a ganar con casi el mismo S que
+en desarrollo, pero queda **apenas arriba del filtro del 2 %**: no es elegible por un renglón. Uno de los tres errores
+es un renglón que la persona cambió al copiar y que Terra leyó tal cual (ver [abajo](#resultado-en-el-reservado)).
 
 ## Cómo se midió
 
@@ -54,6 +59,43 @@ la tabla de renglones (lo esperado al lado de lo que leyó cada modelo) y el JSO
 | <img src="../../tests/fixtures/benchmark_manuscritos/fotos/p08-A.jpg" alt="Foto p08-A" width="140"> | 0,97 | 0,97 | 0,82 | 0,92 | inv | [p08-A](2026-11-30-desarrollo-8.md#p08-a) |
 | <img src="../../tests/fixtures/benchmark_manuscritos/fotos/p14-A.jpg" alt="Foto p14-A" width="140"> | 0,97 | 0,95 | 0,63 | 0,71 | 0,73 | [p14-A](2026-11-30-desarrollo-8.md#p14-a) |
 
+## Resultado en el reservado
+
+Las 8 hojas de `reservado` (8 personas, 116 renglones esperados), corridas una sola vez el 2026-12-01 con el mismo
+prompt que desarrollo (huella `268e151f`, con `VISION_MARCAS`). El reservado quedó congelado antes de correrlo: las
+personas nuevas van a desarrollo. Registro completo en [2026-12-01-reservado](2026-12-01-reservado.md); las fotos no
+se versionan.
+
+| Modelo | S (a) lectura | S (b) lectura + búsqueda | Intervalo de (b) | Errores graves (b) | Elegible | JSON válido | Segundos por hoja | USD por foto |
+|---|---|---|---|---|---|---|---|---|
+| `gpt-6.1-terra` | 0,93 | **0,95** | [0,93; 0,97] | **2,6 %** (3) | no, por un renglón | 8 de 8 | ≈ 24 | 0,0146 |
+| `gpt-6-luna` | 0,79 | 0,86 | [0,79; 0,93] | 8,6 % (10) | no | 8 de 8 | ≈ 20 | 0,0021 |
+
+| Foto | Terra | Luna |
+|---|---|---|
+| p03-A | 0,97 | 0,89 |
+| p04-A | 0,91 | 0,93 |
+| p05-A | 0,96 | 0,96 |
+| p09-A | 0,97 | 0,93 |
+| p10-A | 0,88 | 0,82 |
+| p11-A | 0,93 | 0,93 |
+| p12-A | 0,97 | 0,64 |
+| p13-A | 0,99 | 0,82 |
+
+- **Los tres errores graves de Terra:** en `p04-A` leyó bien «una docena spray brillo Silkara» pero escribió la marca
+  separada («Silk ara»), y al armar el renglón quedó solo «spray brillo»: el error es de la búsqueda, no de la lectura.
+  En `p11-A` leyó la cantidad «(4)» en vez de «(1)» sin marcar duda. En `p10-A` leyó un renglón que la persona escribió
+  distinto de la lista (abajo).
+- **`p10-A` se revisó a mano** porque Terra y Luna leían 12 de 15 renglones (§3.6 de la spec): la hoja tiene 12. La
+  persona no copió tres renglones y escribió otro con la medida y la cantidad de uno de los salteados. Como en `p02-A`,
+  esos cuatro no se le cuentan a ningún modelo (`sin_copiar`). El renglón cambiado sí está en la hoja, Terra lo leyó
+  bien y, como no está en la lista, cuenta como renglón de más: es uno de los tres errores graves. **No se cambió
+  ninguna regla mirando el reservado**: el número oficial es 2,6 %. Sin ese renglón serían 2 en 116 (1,7 %), como en
+  desarrollo.
+- **Luna mejora en el reservado** (0,80 → 0,86), pero con 10 errores graves sigue muy lejos del filtro.
+- **Con la búsqueda de `develop`** (sin #138), Terra da 0,94 y 3,4 %: el arreglo del tono «5.0» recupera un renglón de
+  `p09-A`. Los números de esta sección son con #138.
+
 ## Lo que mostró
 
 - **Terra gana en las 8 hojas, y la ventaja crece con la letra difícil.** Con letra clara Luna está cerca (0,97 en
@@ -95,10 +137,12 @@ En otra foto real más corta (3 renglones, en `tests/fixtures/imagenes_pedidos/`
 El estado y los pasos en orden están en la [§10 de la spec](../spec/benchmark-manuscritos.md#10-dónde-estamos-y-próximos-pasos).
 En corto:
 
-1. Validar la scoring con el orden a mano sobre desarrollo, sin costo. El resultado queda en este directorio.
-2. Ajustar la búsqueda sobre desarrollo (un tono `5.0` se toma como 5 L) y volver a puntuar, sin costo.
-3. Con la aprobación del equipo, medir a Terra una sola vez sobre las 8 fotos del reservado y congelarlo (unos
-   USD 0,12). Es el número que vale como «así lee el modelo elegido».
+1. ~~Validar la scoring con el orden a mano~~: se salteó, porque el equipo no tiene a alguien con criterio de negocio
+   para ordenar los pares (§8 de la spec). Las medidas que no dependen de la scoring (F1, errores graves) dan el mismo
+   ganador.
+2. ~~Ajustar la búsqueda del tono `5.0`~~: #138.
+3. ~~Medir el reservado~~: hecho el 2026-12-01 (arriba). Queda que el equipo decida si Terra, con 2,6 % de errores
+   graves en el reservado, se usa igual en el bot.
 4. Probar el bot de punta a punta con 3 a 5 fotos nuevas. Desde #133 el bot busca en el mismo catálogo
    (`catalogo_test.csv`) y lee con el mismo prompt que el benchmark. El resumen por foto, sin datos de las personas,
    queda en este directorio: las trazas de MLflow son locales.
@@ -124,3 +168,4 @@ achicadas a 1200 px y sin metadatos; las originales y las del reservado no se ve
 |---|---|---|
 | [2026-11-30-tres-modelos](2026-11-30-tres-modelos.md) | 3 de desarrollo | Qwen3-VL 2B, `gpt-6-luna`, `gpt-6.1-terra` |
 | [2026-11-30-desarrollo-8](2026-11-30-desarrollo-8.md) | 8 de desarrollo | Qwen3-VL 2B, Qwen3.5 4B, Qwen3.5 9B en 4 bits (MLX), `gpt-6-luna`, `gpt-6.1-terra` |
+| [2026-12-01-reservado](2026-12-01-reservado.md) | 8 del reservado, una sola vez (sin fotos) | `gpt-6-luna`, `gpt-6.1-terra` |
