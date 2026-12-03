@@ -196,7 +196,9 @@ def test_alerta_a_consultar_no_bloqueante_y_sin_ruido_fuera_del_rubro(monkeypatc
         assert conv.derivation_reason == "a_consultar"
         conv_id = conv.id
 
-    # Aparece en el Dashboard bajo filtro `a_consultar` y `todas`, y el operador puede responderle
+    # Aparece en Pendientes (state="derivada"), en `a_consultar`, en `todas` y en el summary
+    assert dashboard_service.get_summary().pending_derivations_count == 1
+    assert [c.id for c in dashboard_service.get_conversations(state="derivada")] == [conv_id]
     assert [c.id for c in dashboard_service.get_conversations(state="a_consultar")] == [conv_id]
     assert conv_id in [c.id for c in dashboard_service.get_conversations(state="todas")]
     res = dashboard_service.resolve_conversation(
@@ -210,6 +212,9 @@ def test_alerta_a_consultar_no_bloqueante_y_sin_ruido_fuera_del_rubro(monkeypatc
     assert res.status == "abierta"
     assert len(tg.sent) == 2
     assert tg.sent[1][0] == 111
+    # Una vez atendida, sale de Pendientes pero queda en Consultas / Historial
+    assert dashboard_service.get_conversations(state="derivada") == []
+    assert [c.id for c in dashboard_service.get_conversations(state="a_consultar")] == [conv_id]
 
 
 def test_silencio_transcribe_audio_y_lee_imagen_con_fallback(monkeypatch):

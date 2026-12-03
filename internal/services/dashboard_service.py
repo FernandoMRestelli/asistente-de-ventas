@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 from langchain_core.messages import AIMessage, HumanMessage
-from sqlalchemy import or_, select, update
+from sqlalchemy import and_, or_, select, update
 
 from internal.agent.norma_agent import get_agent
 from internal.config import get_settings
@@ -96,13 +96,24 @@ def get_summary(period: Literal["all", "today", "yesterday", "7d", "30d"] = "all
     low_stock_products = [p for p in catalog if p.is_low_stock]
     low_stock_skus = [p.sku for p in low_stock_products]
 
-    # Derivaciones pendientes vs. vencidas (> conversation_timeout_hours) (RF-171)
+    # Derivaciones pendientes vs. vencidas (> conversation_timeout_hours) + consultas `a_consultar` sin atender (RF-171)
     now_utc = datetime.now(UTC)
     pending_derivations_count = 0
     expired_derivations_count = 0
     with SessionLocal() as session:
-        derivadas = session.scalars(select(ConversationRecord).where(ConversationRecord.status == "derivada")).all()
-        for conv in derivadas:
+        pendientes = session.scalars(
+            select(ConversationRecord).where(
+                or_(
+                    ConversationRecord.status == "derivada",
+                    and_(
+                        ConversationRecord.status == "abierta",
+                        ConversationRecord.derivation_reason == "a_consultar",
+                        ConversationRecord.resolution_type.is_(None),
+                    ),
+                )
+            )
+        ).all()
+        for conv in pendientes:
             _, expired = _derivation_sla(conv, now_utc)
             if expired:
                 expired_derivations_count += 1
@@ -596,6 +607,17 @@ def get_conversations(state: str | None = None) -> list[DashboardConversationIte
             )
         elif state == "a_consultar":
             query = query.where(ConversationRecord.derivation_reason == "a_consultar")
+        elif state == "derivada":
+            query = query.where(
+                or_(
+                    ConversationRecord.status == "derivada",
+                    and_(
+                        ConversationRecord.status == "abierta",
+                        ConversationRecord.derivation_reason == "a_consultar",
+                        ConversationRecord.resolution_type.is_(None),
+                    ),
+                )
+            )
         elif state:
             query = query.where(ConversationRecord.status == state)
         query = query.order_by(ConversationRecord.updated_at.desc())
