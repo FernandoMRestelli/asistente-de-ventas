@@ -857,7 +857,15 @@
             </select>
           </div>
 
-          <div id="convDiscountBox">
+          <div id="convDecisionBox">
+            <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Decisión rápida</label>
+            <div class="inline-flex w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-0.5 text-xs font-medium">
+              <button type="button" id="btnDecisionYes" class="flex-1 px-3 py-1 rounded-md transition">✓ Sí / Aprobar</button>
+              <button type="button" id="btnDecisionNo" class="flex-1 px-3 py-1 rounded-md transition">✕ No / Rechazar</button>
+            </div>
+          </div>
+
+          <div id="convDiscountBox" class="sm:col-span-2">
             <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">Porcentaje de descuento (%)</label>
             <div class="flex items-center space-x-1.5">
               <button type="button" class="discount-quick-btn px-2 py-1 text-xs font-medium rounded bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200" data-pct="5">5%</button>
@@ -1990,9 +1998,11 @@
       return (str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     }
 
+    let currentDecision = 'si'; // 'si' | 'no'
+
     function activeDiscountPct() {
       const scenario = document.getElementById('convScenario').value;
-      if (scenario === 'descuento_volumen') {
+      if (scenario === 'descuento_volumen' && currentDecision === 'si') {
         const val = parseFloat(document.getElementById('convDiscountPct').value);
         return Number.isFinite(val) && val > 0 ? Math.min(100, val) : 0;
       }
@@ -2155,15 +2165,65 @@
     }
 
     const SCENARIO_TEMPLATES = {
-      descuento_volumen: (pct) => `¡Hola! Hablamos con el equipo de ventas y te autorizamos un ${pct}% de descuento en tu pedido por la cantidad solicitada. Si te parece bien, confirmame y te lo dejamos registrado.`,
-      excepcion_compra_minima: () => `¡Hola! Por esta vez te autorizamos a realizar el pedido sin alcanzar el monto mínimo habitual. ¿Querés que te preparemos el pedido?`,
-      logistica_envio: () => `¡Hola! Coordinamos con logística y podemos coordinar la entrega en las condiciones solicitadas. ¿Te confirmamos el pedido?`,
-      forma_pago: () => `¡Hola! Ventas autorizó la modalidad de pago que consultaste. Avisanos si querés avanzar y te tomamos el pedido.`,
-      sustitucion_stock: () => `¡Hola! Te confirmamos que podemos sustituir el producto solicitado por una alternativa disponible con la misma calidad. ¿Avanzamos con esta opción?`,
-      producto_no_encontrado: () => `¡Hola! Revisamos tu consulta sobre el producto que no figura cargado en el catálogo: te confirmamos disponibilidad y precio por acá. ¿Querés que lo sumemos a tu pedido?`,
-      reclamo: () => `¡Hola! Te escribe el equipo de atención de Norma. Revisamos tu reclamo y ya lo estamos gestionando para darte una solución cuanto antes.`,
-      mensaje_directo: () => `¡Hola! Te escribe el equipo de atención de Norma para responder a tu consulta. `
+      descuento_volumen: {
+        si: (pct) => `¡Hola! Hablamos con el equipo de ventas y te autorizamos un ${pct}% de descuento en tu pedido por la cantidad solicitada. Si te parece bien, confirmame y te lo dejamos registrado.`,
+        no: () => `¡Hola! Consultamos con el equipo de ventas y en este pedido no podemos aplicar descuento; mantenemos los precios de lista vigentes. ¿Querés confirmarlo así o ajustar las cantidades?`
+      },
+      excepcion_compra_minima: {
+        si: () => `¡Hola! Por esta vez te autorizamos a realizar el pedido sin alcanzar el monto mínimo habitual. ¿Querés que te preparemos el pedido?`,
+        no: () => `¡Hola! Consultamos con el equipo y en esta oportunidad no podemos hacer una excepción al mínimo de compra. Si querés, podés sumar algún producto más para llegar al mínimo.`
+      },
+      logistica_envio: {
+        si: () => `¡Hola! Coordinamos con logística y podemos realizar la entrega en las condiciones solicitadas. ¿Te confirmamos el pedido?`,
+        no: () => `¡Hola! Consultamos con logística y no podemos cumplir esa condición especial de entrega. Podemos coordinarlo por envío estándar o retiro en depósito, ¿qué preferís?`
+      },
+      forma_pago: {
+        si: () => `¡Hola! Ventas autorizó la modalidad de pago que consultaste. Avisanos si querés avanzar y te tomamos el pedido.`,
+        no: () => `¡Hola! Consultamos con administración y no podemos autorizar esa modalidad o plazo de pago. Trabajamos con los medios de pago habituales; avisame si querés avanzar igual.`
+      },
+      sustitucion_stock: {
+        si: () => `¡Hola! Te confirmamos que podemos sustituir el producto solicitado por una alternativa disponible con la misma calidad. ¿Avanzamos con esta opción?`,
+        no: () => `¡Hola! Revisamos con el equipo y por el momento no tenemos un sustituto equivalente en stock. Si querés, te lo dejamos anotado para avisarte apenas ingrese.`
+      },
+      producto_no_encontrado: {
+        si: () => `¡Hola! Revisamos tu consulta sobre el producto que no figura cargado en el catálogo: sí podemos conseguirlo a pedido. Te confirmamos disponibilidad y precio por acá. ¿Querés que lo sumemos a tu pedido?`,
+        no: () => `¡Hola! Consultamos con el equipo y lamentablemente ese producto no lo trabajamos ni figura en nuestro catálogo. Si querés, te puedo ofrecer alternativas similares de las marcas que sí trabajamos.`
+      },
+      reclamo: {
+        si: () => `¡Hola! Te escribe el equipo de atención de Norma. Revisamos tu reclamo y ya estamos gestionando el cambio o solución para resolverlo cuanto antes.`,
+        no: () => `¡Hola! Te escribe el equipo de atención de Norma. Revisamos tu consulta con el equipo y en este caso no corresponde cambio ni devolución según nuestras condiciones; quedamos a disposición por cualquier aclaración.`
+      },
+      mensaje_directo: {
+        si: () => `¡Hola! Te escribe el equipo de atención de Norma para responder a tu consulta. `,
+        no: () => `¡Hola! Te escribe el equipo de atención de Norma para responder a tu consulta. `
+      }
     };
+
+    const DECISION_LABELS = {
+      descuento_volumen: ['✓ Sí, otorgar %', '✕ No otorgar'],
+      producto_no_encontrado: ['✓ Sí, disponible', '✕ No lo trabajamos'],
+      reclamo: ['✓ Sí, aprobar', '✕ No corresponde'],
+      default: ['✓ Sí / Aprobar', '✕ No / Rechazar']
+    };
+
+    function updateDecisionButtonsUI(scenario) {
+      const box = document.getElementById('convDecisionBox');
+      const btnYes = document.getElementById('btnDecisionYes');
+      const btnNo = document.getElementById('btnDecisionNo');
+      if (scenario === 'mensaje_directo') {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      const [yesLbl, noLbl] = DECISION_LABELS[scenario] || DECISION_LABELS.default;
+      btnYes.textContent = yesLbl;
+      btnNo.textContent = noLbl;
+      const activeYes = 'flex-1 px-3 py-1 rounded-md transition bg-emerald-600 text-white shadow-xs font-semibold';
+      const activeNo = 'flex-1 px-3 py-1 rounded-md transition bg-rose-600 text-white shadow-xs font-semibold';
+      const inactive = 'flex-1 px-3 py-1 rounded-md transition text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white';
+      btnYes.className = currentDecision === 'si' ? activeYes : inactive;
+      btnNo.className = currentDecision === 'no' ? activeNo : inactive;
+    }
 
     const REASON_LABELS = {
       condicion_comercial: 'Condición comercial / descuento o pago',
@@ -2230,13 +2290,15 @@
       const scenario = document.getElementById('convScenario').value;
       const discountBox = document.getElementById('convDiscountBox');
       const discountPct = parseFloat(document.getElementById('convDiscountPct').value) || 10;
-      if (scenario === 'descuento_volumen') {
+      updateDecisionButtonsUI(scenario);
+      const pair = SCENARIO_TEMPLATES[scenario] || SCENARIO_TEMPLATES.mensaje_directo;
+      const tmplFn = pair[currentDecision] || pair.si;
+      if (scenario === 'descuento_volumen' && currentDecision === 'si') {
         discountBox.classList.remove('hidden');
-        document.getElementById('convMessageText').value = SCENARIO_TEMPLATES.descuento_volumen(discountPct);
+        document.getElementById('convMessageText').value = tmplFn(discountPct);
       } else {
         discountBox.classList.add('hidden');
-        const tmplFn = SCENARIO_TEMPLATES[scenario] || SCENARIO_TEMPLATES.mensaje_directo;
-        document.getElementById('convMessageText').value = tmplFn();
+        document.getElementById('convMessageText').value = tmplFn(discountPct);
       }
       renderConvCart();
       updateSubmitButtonLabel();
@@ -2339,6 +2401,7 @@
           scenarioSelect.value = preselectScenarioByReason(data.derivation_reason);
         }
         document.getElementById('convDiscountPct').value = data.discount_percentage ?? 10;
+        currentDecision = 'si';
         document.getElementById('convOrderNotes').value = data.order_notes || '';
         document.getElementById('convOperatorNotes').value = data.operator_notes || '';
         const canAttend = data.status === 'derivada' || (data.status === 'abierta' && data.derivation_reason === 'a_consultar');
@@ -2403,10 +2466,19 @@
       document.getElementById('btnSubmitResolution').click();
     };
 
+    document.getElementById('btnDecisionYes').onclick = () => {
+      currentDecision = 'si';
+      updateScenarioUI();
+    };
+    document.getElementById('btnDecisionNo').onclick = () => {
+      currentDecision = 'no';
+      updateScenarioUI();
+    };
+
     document.getElementById('convDiscountPct').oninput = () => {
-      if (document.getElementById('convScenario').value === 'descuento_volumen') {
+      if (document.getElementById('convScenario').value === 'descuento_volumen' && currentDecision === 'si') {
         const pct = parseFloat(document.getElementById('convDiscountPct').value) || 0;
-        document.getElementById('convMessageText').value = SCENARIO_TEMPLATES.descuento_volumen(pct);
+        document.getElementById('convMessageText').value = SCENARIO_TEMPLATES.descuento_volumen.si(pct);
       }
       renderConvCart();
     };
@@ -2414,9 +2486,11 @@
     document.querySelectorAll('.discount-quick-btn').forEach(btn => {
       btn.onclick = () => {
         const pct = btn.dataset.pct;
+        currentDecision = 'si';
         document.getElementById('convDiscountPct').value = pct;
         if (document.getElementById('convScenario').value === 'descuento_volumen') {
-          document.getElementById('convMessageText').value = SCENARIO_TEMPLATES.descuento_volumen(pct);
+          updateDecisionButtonsUI('descuento_volumen');
+          document.getElementById('convMessageText').value = SCENARIO_TEMPLATES.descuento_volumen.si(pct);
         }
         renderConvCart();
       };
@@ -2432,7 +2506,9 @@
 
       const scenario = archiveAsUnresolved ? 'sin_resolver' : document.getElementById('convScenario').value;
       archiveAsUnresolved = false;
-      const discountPct = scenario === 'descuento_volumen' ? (parseFloat(document.getElementById('convDiscountPct').value) || null) : null;
+      const discountPct = (scenario === 'descuento_volumen' && currentDecision === 'si')
+        ? (parseFloat(document.getElementById('convDiscountPct').value) || null)
+        : null;
       const message = document.getElementById('convMessageText').value.trim() || null;
       const orderNotes = document.getElementById('convOrderNotes').value.trim() || null;
       const operatorNotes = document.getElementById('convOperatorNotes').value.trim() || null;
