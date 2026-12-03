@@ -103,9 +103,11 @@ reales equivalente al de fotos.
 
 ### 8. El agente completo, medido · 1:45
 
-> Medimos el agente con 112 conversaciones guionadas y lo comparamos con dos alternativas simples. La primera no
-> usa LLM: separa el mensaje por renglón, saca la cantidad con reglas y se queda con el primer resultado de la
-> búsqueda. Acierta el 11,6 % de los pedidos. La segunda es el mismo LLM que usa Norma, pero solo: le pasamos el
+> Medimos el agente con 112 conversaciones de prueba: 24 pedidos largos como los reales, 50 mensajes cortos y 38 con
+> trampas, como un «sí» con condiciones o un producto que no vendemos. Una conversación cuenta como acierto si termina
+> como esperábamos: el pedido con los productos y las cantidades exactas, o la pregunta o el rechazo que corresponde.
+> Comparamos a Norma con dos alternativas simples. La primera no usa LLM: separa el mensaje por renglón, saca la
+> cantidad con reglas y se queda con el primer resultado de la búsqueda. Acierta el 11,6 % de las conversaciones. La segunda es el mismo LLM que usa Norma, pero solo: le pasamos el
 > catálogo en el prompt y le pedimos el pedido, sin tools ni controles. Llega al 43,8 %. Norma, con ese mismo LLM más
 > la búsqueda, las skills y los controles en código, llega al 93,2 %. La diferencia no es el modelo: es lo que
 > armamos alrededor.
@@ -118,14 +120,16 @@ reales equivalente al de fotos.
 ### 9. Limitaciones y cierre · 1:15
 
 > Lo que todavía no resolvimos: de las 16 hojas, usamos 8 para elegir el modelo y guardamos 8 para medirlo una sola
-> vez, sin tocar nada. En esas 8, Terra queda apenas arriba del filtro del 2 %, por un solo renglón: hacen falta más
-> hojas. En una hoja real de 27 renglones no leyó mal ninguna cantidad, pero quedaron unas 20 preguntas: ahora el
-> problema ya no es leer la foto, sino armar bien el renglón antes de buscarlo. Al audio le falta un benchmark con
-> voces de personas reales, como hicimos con las fotos, y por ahora solo usamos Telegram.
+> vez, sin tocar nada. En esas 8, Terra se equivocó sin avisar en 3 de los 116 renglones: leyó mal una cantidad,
+> separó una marca y la búsqueda no la encontró, y leyó bien un renglón que la persona había copiado distinto de la
+> lista. El tope que nos habíamos puesto era 2 de 116, así que quedamos un renglón arriba: hacen falta más hojas.
+> Además, nos falta un benchmark con pedidos reales de la distribuidora y cargar su catálogo real: la búsqueda de lo
+> que se lee en la foto la ajustamos con el catálogo de prueba, y un pedido real va a traer productos y formas de
+> escribirlos que no probamos. Al audio le falta un benchmark con voces de personas reales, como hicimos con las
+> fotos, y por ahora solo usamos Telegram.
 >
-> *(Si sobra tiempo, clic en "qué aprendimos".)* Nos llevamos tres cosas: un benchmark propio dice más que un ranking
-> general, lo que el negocio no puede arriesgar se valida en código y no en el prompt, y medir antes de complejizar
-> evitó sumar un orquestador con sub-loops que empeoraba latencia y llamadas.
+> *(Si sobra tiempo, clic en "qué aprendimos".)* Nos llevamos dos cosas: un benchmark propio dice más que un ranking
+> general, y lo que el negocio no puede arriesgar se valida en código, no en el prompt.
 >
 > En resumen: el LLM lee, el catálogo valida y el cliente confirma.
 
