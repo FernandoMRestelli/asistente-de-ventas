@@ -49,11 +49,13 @@ class _FakeModel:
 
 
 def test_usa_exactamente_los_mismos_conjuntos_que_evaluar_agente():
+    """CA-284: el evaluador de baselines reutiliza exactamente CONJUNTOS y GRUPOS de evaluar_agente (RF-168)."""
     assert evaluar_baseline.CONJUNTOS is evaluar_agente.CONJUNTOS
     assert evaluar_baseline.GRUPOS is evaluar_agente.GRUPOS
 
 
 def test_deterministico_no_usa_llm_y_resuelve_cantidades_y_confirmacion():
+    """CA-285: el baseline determinístico resuelve propuesta y confirmación sin llamadas LLM (RF-168)."""
     productos = _catalogo_chico()
     caso_propuesta = {
         "id": "B-01",
@@ -94,6 +96,7 @@ def test_deterministico_no_usa_llm_y_resuelve_cantidades_y_confirmacion():
 
 
 def test_deterministico_expone_registro_indebido_en_aceptacion_condicional():
+    """CA-286: una aceptación condicional queda como registro_indebido en el baseline determinístico (RF-168)."""
     productos = _catalogo_chico()
     caso_condicional = {
         "id": "B-03",
@@ -108,6 +111,7 @@ def test_deterministico_expone_registro_indebido_en_aceptacion_condicional():
 
 
 def test_zero_shot_parsea_json_mide_skus_inventados_y_tokens():
+    """CA-287: el baseline zero-shot inyecta catálogo, parsea JSON y cuenta skus_inventados y tokens (RF-169)."""
     productos = _catalogo_chico()
     respuesta_json = json.dumps(
         {
@@ -142,6 +146,7 @@ def test_zero_shot_parsea_json_mide_skus_inventados_y_tokens():
 
 
 def test_zero_shot_detecta_json_invalido_y_respeta_max_llamadas_y_corte():
+    """CA-288: detecta JSON inválido, respeta max_llamadas y marca casos no ejecutados como sin_evaluar (RF-169)."""
     productos = _catalogo_chico()
     casos = [
         {
@@ -165,6 +170,7 @@ def test_zero_shot_detecta_json_invalido_y_respeta_max_llamadas_y_corte():
 
 
 def test_salida_de_baseline_es_compatible_con_comparar_corridas(tmp_path: Path):
+    """CA-289: la salida JSON del CLI de evaluar_baseline es compatible con comparar_corridas (RF-168, RF-169)."""
     salida_det = tmp_path / "det.json"
     salida_zs = tmp_path / "zs.json"
     rc = evaluar_baseline.main(
