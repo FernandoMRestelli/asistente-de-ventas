@@ -1,5 +1,6 @@
 """Endpoints HTTP para el dashboard operativo (RF-22 a RF-25, etapa 06)."""
 
+from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -77,7 +78,9 @@ def resolve_conversation(
 def get_metrics(
     granularity: Literal["day", "week", "month", "year"] = Query(default="day"),
     breakdown: Literal["category", "brand"] = Query(default="category"),
-    period: Literal["all", "today", "yesterday", "7d", "30d"] = Query(default="all"),
+    period: Literal["all", "today", "yesterday", "7d", "30d", "custom"] = Query(default="all"),
+    date_from: date | None = None,
+    date_to: date | None = None,
     channel: str | None = Query(default=None),
 ) -> DashboardMetrics:
     """Métricas económicas, evolución de ventas y desglose por categoría o marca."""
@@ -85,5 +88,7 @@ def get_metrics(
         granularity=granularity,
         breakdown_by=breakdown,
         period=period,
+        date_from=date_from,
+        date_to=date_to,
         channel=channel,
     )
