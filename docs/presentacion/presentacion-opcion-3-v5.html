@@ -311,7 +311,7 @@
             <div>07 · Costos y valor</div>
             <div>08 · Riesgos y cierre</div>
           </div>
-          <span class="todo" title="Fecha de la exposición: 10/12 u 11/12">⏳ A-02 fecha</span>
+          <span class="kick" style="font-family: var(--mono);">3/12/26</span>
         </div>
         <svg viewBox="0 0 200 180" style="position:absolute; right:2cqw; top:5cqw; width:11cqw;" aria-hidden="true">
           <g class="flow" style="stroke-width:1;">
@@ -795,15 +795,16 @@
   </section>
 
 
-  <!-- 8b. EVIDENCIA: MANUSCRITOS Y AGENTE -->
-  <section class="slide" data-sec="06 / evidencia" data-src="<span>docs/benchmark-manuscritos/README.md</span><span class='sep'>·</span><span>docs/benchmark-manuscritos/2026-12-01-reservado.md</span><span class='sep'>·</span><span>docs/benchmark-agente/baselines.md</span>">
+  <!-- 8b. EVIDENCIA: MANUSCRITOS, AGENTE Y AUDIO -->
+  <section class="slide" data-sec="06 / evidencia" data-src="<span>docs/benchmark-manuscritos/README.md</span><span class='sep'>·</span><span>docs/benchmark-agente/baselines.md</span><span class='sep'>·</span><span>docs/benchmark-audio/README.md</span>">
     <div class="split">
       <div class="l">
-        <div class="h-l">Manuscritos y agente,<br>medidos en reservado</div>
-        <div class="kick">partición congelada por persona y por caso</div>
+        <div class="h-l">Manuscritos, agente y audio,<br>medidos sobre datos congelados</div>
+        <div class="kick">partición congelada por persona, por caso y por guion</div>
         <div class="toggles" data-group="evid2">
           <button class="toggle on" data-view="manuscritos">fotos manuscritas</button>
           <button class="toggle" data-view="baselines">agente vs. baselines</button>
+          <button class="toggle" data-view="audio">piloto de audio</button>
         </div>
       </div>
       <div class="r" data-views="evid2">
@@ -823,6 +824,15 @@
             <div class="row"><span class="lbl">determinístico</span><span class="val">11,6 % aciertos · 7 registros indebidos · US$ 0,00.</span></div>
             <div class="row"><span class="lbl">zero-shot</span><span class="val">43,8 % aciertos · 6 registros indebidos · 2 SKUs inventados · US$ 0,0013/chat.</span></div>
             <div class="row"><span class="lbl"><span class="hl">Norma Agente</span></span><span class="val"><strong>93,2 %</strong> aciertos · <strong>0</strong> registros indebidos · gate RNF-15 en verde.</span></div>
+          </div>
+        </div>
+        <div class="view" data-view="audio">
+          <div class="h-m">10 casos (AR01–AR10) · 4 voces es-AR · 12 marcas</div>
+          <div><span class="num-l"><span class="from">67,9 % →</span> <span class="hl">82,1 %</span></span><div class="num-cap">turnos exactos en AR02–AR10 (+14,2 pp) · 84,8 % en AR01–AR10 (28/33)</div></div>
+          <div class="rows" style="max-width: 42cqw;">
+            <div class="row"><span class="lbl">mejoras</span><span class="val"><code>AUDIO_MARCAS</code> en STT + filtro anti-eco en silencio (RF-168) y búsqueda (RF-169).</span></div>
+            <div class="row"><span class="lbl">seguridad</span><span class="val"><strong>0/33</strong> órdenes indebidas · <strong>100 %</strong> estilo OK · USD 0,066 total en 9 casos.</span></div>
+            <div class="row"><span class="lbl">pendiente</span><span class="val">Revisión humana independiente de respuestas y voces en <code>revision-humana.md</code>.</span></div>
           </div>
         </div>
       </div>
@@ -900,7 +910,7 @@
         <div class="view on" data-view="alcance">
           <div class="h-m">Foco en el flujo crítico de toma de pedidos</div>
           <div class="rows" style="max-width: 42cqw;">
-            <div class="row"><span class="lbl"><span class="hl">en MVP</span></span><span class="val">Telegram (texto, audio y foto), búsqueda tolerante, confirmación verificada en backend, CSV local + Google Sheet, dashboard operativo y MLflow.</span></div>
+            <div class="row"><span class="lbl"><span class="hl">en MVP</span></span><span class="val">Telegram (texto, audio y foto, ráfagas 6 s), búsqueda tolerante, confirmación verificada en backend, CSV + Google Sheet, dashboard con alertas y editor de carrito, y MLflow.</span></div>
             <div class="row"><span class="lbl">en v2</span><span class="val">WhatsApp (D-53), chat web (<code>501</code>), BI con DuckDB, embeddings para consultas de necesidad (D-29) e integración con API de ERP.</span></div>
             <div class="row"><span class="lbl">límites</span><span class="val">SQLite en una instancia, cancelación solo por operador y stock sin reserva directa en Google Sheets.</span></div>
           </div>
@@ -933,7 +943,7 @@
         <div class="view on" data-view="capas">
           <div class="h-m">Cómo medimos que el sistema funciona</div>
           <div class="rows" style="max-width: 42cqw;">
-            <div class="row"><span class="lbl">técnica</span><span class="val">Recall y precisión por línea sobre reservado (RNF-15), 0 registros indebidos, consistencia en repeticiones y S en fotos manuscritas.</span></div>
+            <div class="row"><span class="lbl">técnica</span><span class="val">Recall y precisión por línea sobre reservado (RNF-15), 0 registros indebidos, S en fotos manuscritas y piloto de audio (AR01–AR10).</span></div>
             <div class="row"><span class="lbl">operativa</span><span class="val">Pedidos cerrados sin derivación, latencia por turno, trazas en MLflow y alertas con <code>sensor_calidad</code>.</span></div>
             <div class="row"><span class="lbl">negocio</span><span class="val">Costo mensual acotado frente a carga manual evitada y adopción directa por el canal de chat.</span></div>
           </div>
@@ -941,7 +951,7 @@
         <div class="view" data-view="proximos">
           <div class="h-m">Evolución después del MVP</div>
           <div class="rows" style="max-width: 42cqw;">
-            <div class="row"><span class="lbl">entrega</span><span class="val">Sumar las métricas finales de los PRs en curso (agente/baselines y audio) y demo en Docker local.</span></div>
+            <div class="row"><span class="lbl">entrega</span><span class="val">Completar la revisión humana independiente del piloto de audio (AR01–AR10) y demo en Docker local con base demo de 600 órdenes (#149).</span></div>
             <div class="row"><span class="lbl">v2 canal</span><span class="val">Conectar WhatsApp Cloud API y desplegar en servidor 24/7 con el esquema de costos validado.</span></div>
             <div class="row"><span class="lbl">v2 datos</span><span class="val">Conectar el ERP real reemplazando <code>sheets_service.py</code> y sumar embeddings para consultas de necesidad.</span></div>
           </div>
