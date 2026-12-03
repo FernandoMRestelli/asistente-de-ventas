@@ -738,7 +738,7 @@
 
   <!-- Conversation Attention & Resolution Modal -->
   <div id="conversationDetailModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-40 flex items-center justify-center p-4 hidden">
-    <div class="bg-white dark:bg-zinc-950 rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-zinc-200 dark:border-zinc-800 space-y-4 max-h-[92vh] overflow-y-auto">
+    <div class="bg-white dark:bg-zinc-950 rounded-2xl max-w-6xl w-full p-6 shadow-2xl border border-zinc-200 dark:border-zinc-800 space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-start justify-between border-b border-zinc-100 dark:border-zinc-800 pb-4">
         <div>
           <div class="flex flex-wrap items-center gap-2">
@@ -769,13 +769,30 @@
         </button>
       </div>
 
-      <!-- Messages History -->
-      <div>
-        <label class="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-2">Historial de Conversación</label>
-        <div id="convMessagesContainer" class="bg-zinc-50 dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 max-h-56 overflow-y-auto space-y-3">
-          <p class="text-xs text-zinc-400 italic text-center py-4">Cargando mensajes...</p>
+      <!-- Two-Column Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- LEFT PANEL: Request Summary + Real Conversation -->
+        <div class="lg:col-span-5 space-y-4">
+          <div id="convClientSummary" class="bg-amber-50/60 dark:bg-amber-950/20 p-4 rounded-xl border border-amber-200/80 dark:border-amber-900/50 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-xs font-semibold text-amber-900 dark:text-amber-300 uppercase tracking-wider">Resumen de la solicitud</h4>
+              <span id="convSummarySla" class="text-[11px] font-medium text-amber-800 dark:text-amber-300"></span>
+            </div>
+            <p id="convSummaryReason" class="text-xs font-medium text-zinc-900 dark:text-zinc-100">Cargando...</p>
+            <p id="convSummaryRequest" class="text-xs text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap break-words"></p>
+            <p id="convSummaryCartLine" class="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono"></p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-2">Conversación real</label>
+            <div id="convMessagesContainer" class="bg-zinc-50 dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 max-h-[460px] overflow-y-auto overflow-x-hidden space-y-3">
+              <p class="text-xs text-zinc-400 italic text-center py-4">Cargando mensajes...</p>
+            </div>
+          </div>
         </div>
-      </div>
+
+        <!-- RIGHT PANEL: Cart + Commercial Action -->
+        <div class="lg:col-span-7 space-y-4">
 
       <!-- Interactive Cart / Propuesta Vigente (RF-172) -->
       <div id="convCartSection" class="bg-zinc-50 dark:bg-zinc-900/40 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-3">
@@ -879,6 +896,8 @@
               Cerrar conversación definitivamente como «resuelta» (solo si el bot no se reactiva)
             </label>
           </div>
+        </div>
+      </div>
         </div>
       </div>
 
@@ -2045,6 +2064,7 @@
       }
       document.getElementById('convCartTotal').textContent = `$${total.toFixed(2)}`;
       totalsBox.classList.remove('hidden');
+      if (currentConvData) renderConvSummary(currentConvData);
     }
 
     window.changeCartQty = (idx, delta) => {
@@ -2140,6 +2160,45 @@
       reclamo: () => `¡Hola! Te escribe el equipo de atención de Norma. Revisamos tu reclamo y ya lo estamos gestionando para darte una solución cuanto antes.`,
       mensaje_directo: () => `¡Hola! Te escribe el equipo de atención de Norma para responder a tu consulta. `
     };
+
+    const REASON_LABELS = {
+      condicion_comercial: 'Condición comercial / descuento o pago',
+      solicitud_humano: 'El cliente pidió hablar con una persona',
+      reclamo: 'Reclamo o devolución',
+      fallas_repetidas: 'Derivado tras fallas técnicas repetidas',
+      aclaraciones_repetidas: 'Derivado tras aclaraciones repetidas sin borrador',
+      otro: 'Derivación general a equipo humano'
+    };
+
+    function renderConvSummary(data) {
+      const reasonEl = document.getElementById('convSummaryReason');
+      const reqEl = document.getElementById('convSummaryRequest');
+      const slaEl = document.getElementById('convSummarySla');
+      const cartEl = document.getElementById('convSummaryCartLine');
+
+      reasonEl.textContent = REASON_LABELS[data.derivation_reason] || data.derivation_reason || 'Consulta de cliente';
+      if (data.status === 'derivada' && data.waiting_minutes != null) {
+        slaEl.textContent = data.is_expired
+          ? 'Vencida (>24 h)'
+          : (data.waiting_minutes < 60 ? `Esperando hace ${data.waiting_minutes} min` : `Esperando hace ${Math.floor(data.waiting_minutes / 60)} h`);
+      } else {
+        slaEl.textContent = data.status;
+      }
+
+      const clientMsgs = (data.messages || []).filter(m => m.role === 'cliente').map(m => m.content.trim()).filter(Boolean);
+      const recent = clientMsgs.slice(-2);
+      reqEl.textContent = recent.length
+        ? `Último mensaje del cliente: «${recent.join(' / ')}»`
+        : 'Sin mensajes registrados del cliente.';
+
+      if (currentCartItems.length) {
+        const sub = currentCartItems.reduce((acc, it) => acc + (Number(it.unit_price) || 0) * it.quantity, 0);
+        const units = currentCartItems.reduce((acc, it) => acc + it.quantity, 0);
+        cartEl.textContent = `Carrito actual: ${currentCartItems.length} renglón(es) · ${units} u. · Subtotal $${sub.toFixed(2)}`;
+      } else {
+        cartEl.textContent = 'Carrito actual: sin productos cargados todavía.';
+      }
+    }
 
     function preselectScenarioByReason(reason) {
       if (reason === 'condicion_comercial') return 'descuento_volumen';
@@ -2254,9 +2313,9 @@
 
             return `
               <div class="flex ${alignClass}">
-                <div class="max-w-[85%] rounded-xl px-3 py-2 text-xs ${bubbleBg} space-y-1 shadow-2xs">
+                <div class="max-w-[90%] rounded-xl px-3 py-2 text-xs ${bubbleBg} space-y-1 shadow-2xs overflow-hidden">
                   <span class="block font-semibold opacity-70 text-[10px] uppercase tracking-wider">${label}</span>
-                  <p class="whitespace-pre-wrap">${escapeHtml(m.content)}</p>
+                  <p class="whitespace-pre-wrap break-words">${escapeHtml(m.content)}</p>
                 </div>
               </div>
             `;
@@ -2264,6 +2323,7 @@
           const container = document.getElementById('convMessagesContainer');
           container.scrollTop = container.scrollHeight;
         }
+        renderConvSummary(data);
 
         // Setup scenario with auto-preselection by derivation_reason
         const scenarioSelect = document.getElementById('convScenario');

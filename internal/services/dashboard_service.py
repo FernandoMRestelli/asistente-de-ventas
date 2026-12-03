@@ -623,6 +623,24 @@ def get_conversations(state: str | None = None) -> list[DashboardConversationIte
         return items
 
 
+def _extract_visible_ai_text(message: AIMessage) -> str:
+    """Extrae solo el texto visible para humanos de un AIMessage (ignora bloques internos function_call/reasoning)."""
+    raw = message.content
+    if isinstance(raw, str):
+        return raw.strip()
+    if isinstance(raw, list):
+        parts: list[str] = []
+        for block in raw:
+            if isinstance(block, str) and block.strip():
+                parts.append(block.strip())
+            elif isinstance(block, dict) and block.get("type") in ("text", "output_text"):
+                txt = str(block.get("text") or "").strip()
+                if txt:
+                    parts.append(txt)
+        return "\n".join(parts).strip()
+    return ""
+
+
 def get_conversation_detail(conversation_id: int) -> ConversationDetailResponse:
     """Detalle de una conversación con el historial de mensajes, SLA y propuesta vigente (RF-24, RF-171, RF-172)."""
     now_utc = datetime.now(UTC)
@@ -640,9 +658,11 @@ def get_conversation_detail(conversation_id: int) -> ConversationDetailResponse:
             raw_messages = state.values.get("messages", []) if state else []
             for m in raw_messages:
                 if isinstance(m, HumanMessage):
-                    messages.append(ConversationMessageItem(role="cliente", content=str(m.content)))
+                    content = str(m.content).strip()
+                    if content:
+                        messages.append(ConversationMessageItem(role="cliente", content=content))
                 elif isinstance(m, AIMessage):
-                    content = str(m.content)
+                    content = _extract_visible_ai_text(m)
                     if content.startswith("[Operador]"):
                         messages.append(
                             ConversationMessageItem(role="operador", content=content.removeprefix("[Operador]").strip())

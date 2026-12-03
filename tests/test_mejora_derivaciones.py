@@ -520,3 +520,49 @@ def test_verificar_claves_reporta_alertas_operador(monkeypatch, capsys):
     out2 = capsys.readouterr().out
     assert "OPERATOR_TELEGRAM_CHAT_ID configurado" in out2
     assert "-100123456" not in out2
+
+
+def test_detalle_filtra_bloques_internos_function_call():
+    """El historial visible del Dashboard oculta bloques internos function_call/reasoning de Responses API."""
+    from langchain_core.messages import AIMessage
+
+    now = datetime.now(UTC)
+    with SessionLocal() as session:
+        conv = ConversationRecord(
+            customer_id="telegram:701",
+            channel="telegram",
+            status="derivada",
+            derivation_reason="condicion_comercial",
+            created_at=now,
+            updated_at=now,
+        )
+        session.add(conv)
+        session.commit()
+        conv_id = conv.id
+
+    agent = norma_agent.get_agent()
+    agent.graph.update_state(
+        {"configurable": {"thread_id": str(conv_id)}},
+        {
+            "messages": [
+                HumanMessage(content="Quiero 2 shampoo keratina nordika 900"),
+                AIMessage(
+                    content=[
+                        {"type": "reasoning", "summary": "buscando producto"},
+                        {
+                            "type": "function_call",
+                            "name": "search_products",
+                            "arguments": '{"query":"shampoo"}',
+                            "status": "completed",
+                        },
+                    ]
+                ),
+                AIMessage(content="Te armé la propuesta con 2 shampoo keratina."),
+            ]
+        },
+    )
+
+    detail = dashboard_service.get_conversation_detail(conv_id)
+    assert [m.role for m in detail.messages] == ["cliente", "norma"]
+    assert all("function_call" not in m.content for m in detail.messages)
+    assert detail.messages[1].content == "Te armé la propuesta con 2 shampoo keratina."
