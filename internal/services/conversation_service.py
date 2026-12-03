@@ -180,16 +180,22 @@ def _abrir_conversacion(customer_id: str, channel: Channel, now: datetime | None
 
 def _touch_conversation(
     conversation_id: int, now: datetime | None = None, derivation_reason: str | None = None
-) -> None:
-    """Actualiza la fecha de última actividad de una conversación que sigue abierta (RF-28, RF-169)."""
+) -> bool:
+    """Actualiza la fecha de última actividad de una conversación abierta (RF-28, RF-171).
+
+    Devuelve True si `derivation_reason` pasó de vacío a quedar marcado en este turno (evita alertas duplicadas).
+    """
     momento = now or _clock()
+    marco_motivo = False
     with SessionLocal() as session:
         conv = session.get(ConversationRecord, conversation_id)
         if conv and conv.status == "abierta":
             conv.updated_at = momento
             if derivation_reason and not conv.derivation_reason:
                 conv.derivation_reason = derivation_reason
+                marco_motivo = True
             session.commit()
+    return marco_motivo
 
 
 def _close_conversation(
@@ -206,7 +212,7 @@ def _close_conversation(
 
 
 def _send_operator_alert(text: str) -> None:
-    """Envía una alerta best-effort al chat/grupo del operador en Telegram (RF-168, RF-169).
+    """Envía una alerta best-effort al chat/grupo del operador en Telegram (RF-170, RF-171).
 
     Nunca interrumpe el turno del cliente ni expone texto libre o datos personales (RNF-03 / RNF-14).
     """
@@ -228,7 +234,7 @@ def _send_operator_alert(text: str) -> None:
 
 
 def _notify_operator_derivation(conversation_id: int, channel: Channel, reason: str | None) -> None:
-    """Alerta proactiva al operador cuando una conversación pasa a `derivada` (RF-168)."""
+    """Alerta proactiva al operador cuando una conversación pasa a `derivada` (RF-170)."""
     motivo = reason or "sin_especificar"
     _send_operator_alert(
         f"🔔 Nueva derivación #{conversation_id} (canal: {channel.value}, motivo: {motivo}). "
@@ -237,7 +243,7 @@ def _notify_operator_derivation(conversation_id: int, channel: Channel, reason: 
 
 
 def _notify_operator_a_consultar(conversation_id: int, channel: Channel) -> None:
-    """Alerta informativa no bloqueante por productos del rubro no cargados (`a_consultar`, RF-169)."""
+    """Alerta informativa no bloqueante por productos del rubro no cargados (`a_consultar`, RF-171)."""
     _send_operator_alert(
         f"ℹ️ Consulta de producto del rubro no cargado (`a_consultar`) en conversación #{conversation_id} "
         f"(canal: {channel.value}). El bot sigue respondiendo con normalidad."
@@ -245,7 +251,7 @@ def _notify_operator_a_consultar(conversation_id: int, channel: Channel) -> None
 
 
 def _record_silenced_message(message: IncomingMessage) -> None:
-    """Registra en el historial el mensaje que envió el cliente mientras la conversación está derivada (RF-27, RF-170).
+    """Registra en el historial el mensaje que envió el cliente mientras la conversación está derivada (RF-27, RF-172).
 
     El bot no contesta automáticamente, pero el operador puede leer lo que el cliente escribió desde el Dashboard.
     Si el cliente mandó audio o foto durante el silencio y el lector está habilitado, intenta transcribir/leer el texto
@@ -403,10 +409,10 @@ def handle_message(message: IncomingMessage) -> ChannelReply:
                 _notify_operator_derivation(conversation_id, message.channel, outcome.derivation_reason)
         else:
             tiene_a_consultar = getattr(outcome, "tiene_a_consultar", False)
-            _touch_conversation(
+            marco_a_consultar = _touch_conversation(
                 conversation_id,
                 derivation_reason="a_consultar" if tiene_a_consultar else None,
             )
-            if tiene_a_consultar:
+            if marco_a_consultar:
                 _notify_operator_a_consultar(conversation_id, message.channel)
     return ChannelReply(text=outcome.message)

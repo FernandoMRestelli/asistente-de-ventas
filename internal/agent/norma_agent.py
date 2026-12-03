@@ -165,13 +165,7 @@ class NormaAgent:
         motivos_renglones = {r.get("motivo") for r in renglones if isinstance(r, dict) and r.get("motivo")}
         motivos_leftovers = {lf.reason for lf in draft.leftovers} if draft else set()
         motivos = motivos_renglones | motivos_leftovers
-        tiene_a_consultar = "a_consultar" in motivos or (
-            kind == "fuera_de_catalogo"
-            and "fuera_del_rubro" not in motivos
-            and "consult" in message.lower()
-            and "no vendemos" not in message.lower()
-            and "no lo vendemos" not in message.lower()
-        )
+        tiene_a_consultar = "a_consultar" in motivos
         outcome = AgentOutcome(
             kind=kind,
             message=message,

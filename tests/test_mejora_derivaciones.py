@@ -1,4 +1,4 @@
-"""Tests para mejoras de derivaciones a atención humana y Dashboard (RF-168 a RF-173, CA-284 a CA-291)."""
+"""Tests para mejoras de derivaciones a atención humana y Dashboard (RF-170 a RF-176, CA-290 a CA-299)."""
 
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -97,7 +97,7 @@ class _FakeTelegram:
 
 
 def test_alerta_derivacion_sin_pii_y_resiliente(monkeypatch):
-    """CA-284: alerta sin PII con id, canal, motivo y link; fallo de Telegram no corta el turno."""
+    """CA-290: alerta sin PII con id, canal, motivo y link; fallo de Telegram no corta el turno."""
     monkeypatch.setenv("OPERATOR_TELEGRAM_CHAT_ID", "-100999888")
     monkeypatch.setenv("DASHBOARD_PUBLIC_URL", "https://norma.example/dashboard/ui")
     get_settings.cache_clear()
@@ -149,7 +149,7 @@ def test_alerta_derivacion_sin_pii_y_resiliente(monkeypatch):
 
 
 def test_alerta_a_consultar_no_bloqueante_y_sin_ruido_fuera_del_rubro(monkeypatch):
-    """CA-285: solo `a_consultar` dispara alerta no bloqueante; `fuera_del_rubro` no alerta."""
+    """CA-291: solo `a_consultar` dispara alerta no bloqueante; `fuera_del_rubro` no alerta."""
     monkeypatch.setenv("OPERATOR_TELEGRAM_CHAT_ID", "-100999888")
     get_settings.cache_clear()
     tg = _FakeTelegram()
@@ -218,8 +218,36 @@ def test_alerta_a_consultar_no_bloqueante_y_sin_ruido_fuera_del_rubro(monkeypatc
     assert [c.id for c in dashboard_service.get_conversations(state="a_consultar")] == [conv_id]
 
 
+def test_alerta_a_consultar_se_deduplica_en_turnos_siguientes(monkeypatch):
+    """CA-298: si la conversación ya quedó marcada `a_consultar`, turnos siguientes no repiten la alerta (RF-171)."""
+    monkeypatch.setenv("OPERATOR_TELEGRAM_CHAT_ID", "-100999888")
+    get_settings.cache_clear()
+    tg = _FakeTelegram()
+    monkeypatch.setattr(telegram_service, "get_client", lambda: tg)
+
+    class _FakeAgent:
+        def handle(self, **kwargs):
+            return AgentOutcome(
+                kind="borrador",
+                message="Te armé la propuesta y consulto lo faltante.",
+                cerrada=False,
+                tiene_a_consultar=True,
+            )
+
+    monkeypatch.setattr(conversation_service, "get_agent", lambda: _FakeAgent())
+
+    conversation_service.handle_message(
+        IncomingMessage(customer_id="telegram:222", channel=Channel.TELEGRAM, text="Tienen tintura Igora?")
+    )
+    conversation_service.handle_message(
+        IncomingMessage(customer_id="telegram:222", channel=Channel.TELEGRAM, text="Sumame también 2 shampoos Nordika")
+    )
+    assert len(tg.sent) == 1
+    assert "a_consultar" in tg.sent[0][1]
+
+
 def test_silencio_transcribe_audio_y_lee_imagen_con_fallback(monkeypatch):
-    """CA-286: en silencio transcribe/lee medios con lector activo y cae a marcador si falla o está apagado."""
+    """CA-292: en silencio transcribe/lee medios con lector activo y cae a marcador si falla o está apagado."""
     now = datetime.now(UTC)
     with SessionLocal() as session:
         conv = ConversationRecord(
@@ -275,7 +303,7 @@ def test_silencio_transcribe_audio_y_lee_imagen_con_fallback(monkeypatch):
 
 
 def test_summary_y_cola_derivaciones_sla_historial_y_silenciados():
-    """CA-287: summary cuenta activas vs vencidas; cola trae SLA, is_expired, silenced_messages_count e historial."""
+    """CA-293: summary cuenta activas vs vencidas; cola trae SLA, is_expired, silenced_messages_count e historial."""
     now = datetime.now(UTC)
     with SessionLocal() as session:
         activa = ConversationRecord(
@@ -336,7 +364,7 @@ def test_summary_y_cola_derivaciones_sla_historial_y_silenciados():
 
 
 def test_archivar_derivacion_vencida_sin_enviar_mensaje(monkeypatch):
-    """CA-288: archivar una derivación vencida pasa a `resuelta` sin enviar Telegram ni cerrar conversaciones nuevas."""
+    """CA-294: archivar una derivación vencida pasa a `resuelta` sin enviar Telegram ni cerrar conversaciones nuevas."""
     tg = _FakeTelegram()
     monkeypatch.setattr(telegram_service, "get_client", lambda: tg)
     now = datetime.now(UTC)
@@ -378,7 +406,7 @@ def test_archivar_derivacion_vencida_sin_enviar_mensaje(monkeypatch):
 
 
 def test_detalle_conversacion_expone_pending_draft_con_stock():
-    """CA-289: get_conversation_detail expone `pending_draft` con stock, subtotal, descuento y total."""
+    """CA-295: get_conversation_detail expone `pending_draft` con stock, subtotal, descuento y total."""
     now = datetime.now(UTC)
     with SessionLocal() as session:
         conv = ConversationRecord(
@@ -426,7 +454,7 @@ def test_detalle_conversacion_expone_pending_draft_con_stock():
 
 
 def test_editar_carrito_en_resolve_valida_actualiza_y_descarta(monkeypatch):
-    """CA-290: editar `items` en /resolve valida SKU/stock (422), versiona DraftRecord y sincroniza LangGraph."""
+    """CA-296: editar `items` en /resolve valida SKU/stock (422), versiona DraftRecord y sincroniza LangGraph."""
     tg = _FakeTelegram()
     monkeypatch.setattr(telegram_service, "get_client", lambda: tg)
     now = datetime.now(UTC)
@@ -531,7 +559,7 @@ def test_editar_carrito_en_resolve_valida_actualiza_y_descarta(monkeypatch):
 
 
 def test_verificar_claves_reporta_alertas_operador(monkeypatch, capsys):
-    """CA-291: verificar_claves informa si OPERATOR_TELEGRAM_CHAT_ID está configurado o desactivado."""
+    """CA-297: verificar_claves informa si OPERATOR_TELEGRAM_CHAT_ID está configurado o desactivado."""
     monkeypatch.setattr(telegram_service, "get_client", lambda: _FakeTelegram())
     monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "12345")
     monkeypatch.delenv("OPERATOR_TELEGRAM_CHAT_ID", raising=False)

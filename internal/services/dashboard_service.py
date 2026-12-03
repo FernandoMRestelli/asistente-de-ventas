@@ -91,7 +91,7 @@ def get_summary(period: Literal["all", "today", "yesterday", "7d", "30d"] = "all
     low_stock_products = [p for p in catalog if p.is_low_stock]
     low_stock_skus = [p.sku for p in low_stock_products]
 
-    # Derivaciones pendientes vs. vencidas (> conversation_timeout_hours) + consultas `a_consultar` sin atender (RF-171)
+    # Derivaciones pendientes vs. vencidas (> conversation_timeout_hours) + consultas `a_consultar` sin atender (RF-173)
     now_utc = datetime.now(UTC)
     pending_derivations_count = 0
     expired_derivations_count = 0
@@ -527,7 +527,7 @@ def _count_silenced_messages(conversation_id: int, raw_messages: list[Any] | Non
 def _build_pending_draft(
     session: Any, conversation_id: int, discount_percentage: Decimal | float | None
 ) -> DashboardPendingDraft | None:
-    """Arma el detalle del borrador pendiente con stock disponible neto actual (RF-172)."""
+    """Arma el detalle del borrador pendiente con stock disponible neto actual (RF-174)."""
     draft_rec = session.scalar(
         select(DraftRecord)
         .where(
@@ -576,7 +576,7 @@ def _build_pending_draft(
 
 
 def _validate_operator_items(raw_items: list[DraftItemInput]) -> list[OrderItem]:
-    """Valida SKUs y stock disponible neto contra el catálogo real; precios siempre desde el catálogo (RF-172)."""
+    """Valida SKUs y stock disponible neto contra el catálogo real; precios siempre desde el catálogo (RF-174)."""
     catalog_by_sku = {p.sku: p for p in inventory_service.get_catalog()}
     qty_by_sku: dict[str, int] = defaultdict(int)
     for it in raw_items:
@@ -609,7 +609,7 @@ def _validate_operator_items(raw_items: list[DraftItemInput]) -> list[OrderItem]
 
 
 def get_conversations(state: str | None = None) -> list[DashboardConversationItem]:
-    """Lista conversaciones con filtro opcional ('derivada', 'resuelta', 'abierta' o 'todas') (RF-24, RF-171)."""
+    """Lista conversaciones con filtro opcional ('derivada', 'resuelta', 'abierta' o 'todas') (RF-24, RF-173)."""
     now_utc = datetime.now(UTC)
     with SessionLocal() as session:
         query = select(ConversationRecord)
@@ -695,7 +695,7 @@ def _extract_visible_ai_text(message: AIMessage) -> str:
 
 
 def get_conversation_detail(conversation_id: int) -> ConversationDetailResponse:
-    """Detalle de una conversación con el historial de mensajes, SLA y propuesta vigente (RF-24, RF-171, RF-172)."""
+    """Detalle de una conversación con el historial de mensajes, SLA y propuesta vigente (RF-24, RF-173, RF-174)."""
     now_utc = datetime.now(UTC)
     with SessionLocal() as session:
         conv = session.get(ConversationRecord, conversation_id)
@@ -842,7 +842,7 @@ def resolve_conversation(
         elif request.close_conversation:
             conv.status = "resuelta"
 
-        # Actualizar o crear/descartar propuesta pendiente en la base (RF-172)
+        # Actualizar o crear/descartar propuesta pendiente en la base (RF-174)
         condiciones_cambiaron = has_discount or has_order_notes or has_items
         updated_order_draft: OrderDraft | None = None
         draft_discarded = False

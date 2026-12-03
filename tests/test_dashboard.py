@@ -781,7 +781,7 @@ def test_dashboard_metrics_revenue_granularity_and_breakdown(monkeypatch):
 
 
 def test_dashboard_summary_period_filtering_and_metrics_yesterday(monkeypatch, tmp_path):
-    """Verifica el filtrado por período en /dashboard/summary y units_count / yesterday en /dashboard/metrics."""
+    """CA-299: período all en /dashboard/summary y custom/yesterday en /dashboard/metrics (RF-176)."""
     monkeypatch.setenv("CATALOG_FILE", str(CATALOGO_MINI))
     monkeypatch.setenv("ORDERS_FILE", str(tmp_path / "empty_orders.csv"))
     get_settings.cache_clear()
