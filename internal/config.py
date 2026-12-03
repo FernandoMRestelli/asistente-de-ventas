@@ -66,8 +66,10 @@ class Settings(BaseSettings):
     # queda descartado. El siguiente mensaje abre una conversación nueva con contexto limpio
     conversation_timeout_hours: float = 24.0
 
-    # Operador / Dashboard (autenticación de endpoints de gestión de órdenes)
+    # Operador / Dashboard (autenticación de endpoints de gestión de órdenes y alertas proactivas RF-168)
     operator_token: str | None = None
+    operator_telegram_chat_id: str | None = None  # ID de usuario o grupo de Telegram para alertas; vacío = desactivado
+    dashboard_public_url: str | None = None  # URL opcional del Dashboard para incluir enlace en alertas al operador
 
     # Base interna
     database_url: str = "sqlite:///./data/norma.db"

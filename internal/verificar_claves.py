@@ -22,6 +22,10 @@ def check_telegram() -> bool:
     print(f"✅ Telegram: bot @{bot['username']}, {settings.describe_telegram_access()}")
     if not allowed and not settings.telegram_open:
         print("   Falta TELEGRAM_ALLOWED_USER_IDS: escribile al bot con el polling andando y te dice tu id")
+    if settings.operator_telegram_chat_id:
+        print("✅ Alertas operador: OPERATOR_TELEGRAM_CHAT_ID configurado")
+    else:
+        print("⏭️  Alertas operador: sin OPERATOR_TELEGRAM_CHAT_ID, las notificaciones proactivas están desactivadas")
     return True
 
 

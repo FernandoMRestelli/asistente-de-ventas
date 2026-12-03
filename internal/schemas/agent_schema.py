@@ -357,6 +357,7 @@ class AgentOutcome(BaseModel):
     llamadas_sub_loop: int = 0  # llamadas al LLM de los sub-loops del turno (RF-94)
     cerrada: bool = False
     derivation_reason: str | None = None
+    tiene_a_consultar: bool = False  # True si el turno dejó algún ítem con motivo `a_consultar` (RF-169)
     # Lo que escribió el LLM, sin el detalle, las dudas ni lo que queda afuera que suma el sistema (M8-2). None si el
     # mensaje no lo escribió el LLM
     mensaje_modelo: str | None = None
