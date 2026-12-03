@@ -60,13 +60,13 @@ SALONES_TELEGRAM = [
     ("telegram:salon-prisma-16", "Prisma Color"),
 ]
 
-SALONES_WHATSAPP = [
-    ("whatsapp:salon-rio-17", "Salón Río"),
-    ("whatsapp:salon-sol-18", "Sol Peluquería"),
-    ("whatsapp:salon-terra-19", "Terra Studio"),
-    ("whatsapp:salon-vela-20", "Vela Hair"),
-    ("whatsapp:salon-zenit-21", "Zénit Salón"),
-    ("whatsapp:salon-alba-22", "Alba Estética"),
+SALONES_WEB = [
+    ("web:salon-rio-17", "Salón Río"),
+    ("web:salon-sol-18", "Sol Peluquería"),
+    ("web:salon-terra-19", "Terra Studio"),
+    ("web:salon-vela-20", "Vela Hair"),
+    ("web:salon-zenit-21", "Zénit Salón"),
+    ("web:salon-alba-22", "Alba Estética"),
 ]
 
 NOTAS_EJEMPLO = [
@@ -383,8 +383,8 @@ def cargar_demo(
 
     with SessionLocal() as session:
         for idx, fecha in enumerate(fechas, start=1):
-            canal = "telegram" if rng.random() < 0.78 else "whatsapp"
-            customer_id, customer_name = rng.choice(SALONES_TELEGRAM if canal == "telegram" else SALONES_WHATSAPP)
+            canal = "telegram" if rng.random() < 0.82 else "web"
+            customer_id, customer_name = rng.choice(SALONES_TELEGRAM if canal == "telegram" else SALONES_WEB)
             origen = rng.choices(["texto", "imagen", "audio"], weights=[62, 24, 14])[0]
             status, stock_applied = _estado_para_fecha(fecha, ahora, rng)
             conteo_estados[status] += 1
@@ -472,12 +472,26 @@ def cargar_demo(
     }
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Carga datos demo realistas en data/norma.db y data/checkpoints.db.")
     parser.add_argument("--ordenes", type=int, default=600, help="Cantidad de órdenes sintéticas (default: 600)")
     parser.add_argument("--semilla", type=int, default=42, help="Semilla aleatoria para reproducibilidad (default: 42)")
     parser.add_argument("--limpiar", action="store_true", help="Vacía tablas locales y checkpoints antes de cargar")
-    args = parser.parse_args()
+    parser.add_argument(
+        "--si",
+        action="store_true",
+        help="Confirma el borrado con --limpiar sin pedir confirmación interactiva",
+    )
+    args = parser.parse_args(argv)
+
+    if args.limpiar and not args.si:
+        settings = get_settings()
+        print(f"⚠️  Se van a borrar todas las órdenes, borradores, conversaciones de {settings.database_url}")
+        print(f"    y los checkpoints de {settings.checkpoint_db}.")
+        respuesta = input("¿Confirmás vaciar la base local antes de cargar la demo? [s/N]: ").strip().lower()
+        if respuesta not in {"s", "si", "sí", "y", "yes"}:
+            print("Operación cancelada. No se modificó la base.")
+            return 1
 
     resumen = cargar_demo(ordenes=args.ordenes, semilla=args.semilla, limpiar=args.limpiar)
     print(f"✅ Base demo cargada: {resumen['ordenes']} órdenes (2024 → hoy), sheets_synced=True")

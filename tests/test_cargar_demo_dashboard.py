@@ -37,6 +37,7 @@ def isolated_env(monkeypatch, tmp_path):
 
 
 def test_cargar_demo_pobla_ordenes_multianio_y_permite_pedidos_en_vivo():
+    """CA-300: siembra órdenes 2024-hoy con sheets_synced=True y permite pedidos en vivo encima (RF-177)."""
     res = cargar_demo_dashboard.cargar_demo(ordenes=60, semilla=42, limpiar=True)
     assert res["ordenes"] == 60
     assert len(res["conversaciones_demo"]) == 4
@@ -83,7 +84,33 @@ def test_cargar_demo_pobla_ordenes_multianio_y_permite_pedidos_en_vivo():
 
 
 def test_cargar_demo_rechaza_produccion(monkeypatch):
+    """CA-301: cargar_demo rechaza ejecutarse si APP_ENV=production (RF-177)."""
     monkeypatch.setenv("APP_ENV", "production")
     get_settings.cache_clear()
     with pytest.raises(RuntimeError, match="production"):
         cargar_demo_dashboard.cargar_demo(ordenes=10, limpiar=False)
+
+
+def test_limpiar_pide_confirmacion_salvo_con_flag_si(monkeypatch):
+    """CA-302: --limpiar sin --si pide confirmación interactiva y no borra si el usuario cancela (RF-177)."""
+    cargar_demo_dashboard.cargar_demo(ordenes=12, semilla=7, limpiar=True)
+
+    monkeypatch.setattr("builtins.input", lambda _prompt: "n")
+    rc_cancel = cargar_demo_dashboard.main(["--limpiar", "--ordenes", "15"])
+    assert rc_cancel == 1
+    with SessionLocal() as session:
+        assert len(session.scalars(select(OrderRecord)).all()) == 12
+
+    rc_force = cargar_demo_dashboard.main(["--limpiar", "--si", "--ordenes", "15", "--semilla", "7"])
+    assert rc_force == 0
+    with SessionLocal() as session:
+        assert len(session.scalars(select(OrderRecord)).all()) == 15
+
+
+def test_cargar_demo_usa_solo_canales_del_mvp():
+    """CA-303: el seeder usa únicamente canales del MVP (telegram y web), sin whatsapp (D-53, RF-177)."""
+    cargar_demo_dashboard.cargar_demo(ordenes=30, semilla=42, limpiar=True)
+    with SessionLocal() as session:
+        canales = {o.channel for o in session.scalars(select(OrderRecord)).all()}
+    assert canales <= {"telegram", "web"}
+    assert "whatsapp" not in canales
