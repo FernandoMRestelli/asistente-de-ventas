@@ -173,6 +173,17 @@
           </svg>
         </button>
 
+        <!-- Dev Tools (solo visible en APP_ENV=development, RF-182 / RF-183) -->
+        <div id="devToolsBar" class="hidden flex items-center space-x-1.5">
+          <button id="btnToggleDemo" title="Activar o desactivar 600 órdenes demo sin pisar pedidos reales" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 flex items-center space-x-1.5 transition">
+            <span id="demoDot" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
+            <span id="demoBtnLabel">Modo Demo</span>
+          </button>
+          <button id="btnOpenDevReset" title="Limpiar pedidos locales, CSV y Google Sheet 2 (solo desarrollo)" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 transition">
+            Reset
+          </button>
+        </div>
+
         <!-- Theme Toggle (White / Black) -->
         <button id="btnThemeToggle" title="Cambiar fondo Blanco / Negro" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 flex items-center space-x-1.5 transition">
           <svg id="iconSun" class="w-3.5 h-3.5 hidden dark:block text-brand-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -298,8 +309,16 @@
           </div>
         </div>
 
-        <div id="ordersCountInfo" class="text-xs text-zinc-400 dark:text-zinc-500 text-right tabular-nums">
-          Clic en una fila para ver detalle
+        <div class="flex items-center justify-between md:justify-end gap-3">
+          <div id="ordersCountInfo" class="text-xs text-zinc-400 dark:text-zinc-500 text-right tabular-nums">
+            Clic en una fila para ver detalle
+          </div>
+          <button id="btnExportOrdersExcel" type="button" title="Descargar todos los pedidos en Excel (.xlsx)" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 flex items-center space-x-1.5 whitespace-nowrap transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+            </svg>
+            <span id="exportExcelLabel">Descargar Excel</span>
+          </button>
         </div>
       </div>
 
@@ -981,6 +1000,33 @@
       <div class="flex items-center justify-end space-x-2 pt-2">
         <button id="btnCloseModal" class="px-4 py-2 text-sm text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded-lg">Cancelar</button>
         <button id="btnSaveToken" class="px-4 py-2 text-sm bg-brand-5 hover:bg-brand-4 text-white font-medium rounded-lg shadow-xs transition">Guardar y Conectar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dev Reset Confirmation Modal (solo APP_ENV=development, RF-183) -->
+  <div id="devResetModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white dark:bg-zinc-950 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-rose-200 dark:border-rose-900 space-y-4">
+      <div>
+        <h3 class="font-semibold text-rose-700 dark:text-rose-400 text-base">Limpiar todos los datos de prueba</h3>
+        <p class="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
+          Esta acción solo funciona en <code class="font-mono">APP_ENV=development</code> y vaciará:
+        </p>
+        <ul class="text-xs text-zinc-600 dark:text-zinc-400 list-disc pl-5 mt-1.5 space-y-0.5">
+          <li>Base local SQLite (órdenes, borradores, conversaciones y checkpoints).</li>
+          <li>CSV locales (<code class="font-mono">pedidos.csv</code> y líneas), conservando encabezados.</li>
+          <li>Filas de datos de <strong>Google Sheet 2</strong> (si está configurado), conservando fila 1.</li>
+        </ul>
+      </div>
+      <div>
+        <label for="inputResetConfirm" class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+          Escribí <strong class="font-mono">BORRAR</strong> para confirmar:
+        </label>
+        <input type="text" id="inputResetConfirm" placeholder="BORRAR" autocomplete="off" class="w-full text-sm bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-rose-500/40" />
+      </div>
+      <div class="flex items-center justify-end space-x-2 pt-2">
+        <button id="btnCancelDevReset" type="button" class="px-4 py-2 text-sm text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded-lg">Cancelar</button>
+        <button id="btnConfirmDevReset" type="button" disabled class="px-4 py-2 text-sm bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-medium rounded-lg shadow-xs transition">Vaciar todo</button>
       </div>
     </div>
   </div>
@@ -2752,10 +2798,149 @@
     document.getElementById('btnCloseDetailFooter').onclick = () => orderDetailModal.classList.add('hidden');
     orderDetailModal.onclick = (e) => { if (e.target === orderDetailModal) orderDetailModal.classList.add('hidden'); };
 
+    let demoStatusState = { dev_tools_enabled: false, demo_active: false, demo_orders_count: 0 };
+
+    async function loadDemoStatus() {
+      const bar = document.getElementById('devToolsBar');
+      if (!bar) return;
+      try {
+        const res = await apiFetch('/dashboard/demo/status');
+        if (!res || !res.ok) return;
+        demoStatusState = await res.json();
+        if (demoStatusState.dev_tools_enabled) {
+          bar.classList.remove('hidden');
+          const dot = document.getElementById('demoDot');
+          const lbl = document.getElementById('demoBtnLabel');
+          if (demoStatusState.demo_active) {
+            dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+            lbl.textContent = `Demo ON (${demoStatusState.demo_orders_count})`;
+          } else {
+            dot.className = 'w-1.5 h-1.5 rounded-full bg-zinc-400';
+            lbl.textContent = 'Modo Demo';
+          }
+        } else {
+          bar.classList.add('hidden');
+        }
+      } catch (e) {
+        // silencioso si aún no hay token
+      }
+    }
+
+    const btnExportOrdersExcel = document.getElementById('btnExportOrdersExcel');
+    if (btnExportOrdersExcel) {
+      btnExportOrdersExcel.onclick = async () => {
+        const lbl = document.getElementById('exportExcelLabel');
+        btnExportOrdersExcel.disabled = true;
+        if (lbl) lbl.textContent = 'Generando...';
+        try {
+          const res = await apiFetch('/orders/export');
+          if (!res || !res.ok) {
+            showToast('No se pudo descargar el Excel', 'error');
+            return;
+          }
+          const blob = await res.blob();
+          const disp = res.headers.get('Content-Disposition') || '';
+          const match = disp.match(/filename="?([^"]+)"?/i);
+          const filename = match ? match[1] : 'pedidos.xlsx';
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast(`Excel descargado (${filename})`, 'success');
+        } catch (err) {
+          showToast('Error al descargar el Excel', 'error');
+        } finally {
+          btnExportOrdersExcel.disabled = false;
+          if (lbl) lbl.textContent = 'Descargar Excel';
+        }
+      };
+    }
+
+    const btnToggleDemo = document.getElementById('btnToggleDemo');
+    if (btnToggleDemo) {
+      btnToggleDemo.onclick = async () => {
+        const endpoint = demoStatusState.demo_active ? '/dashboard/demo/disable' : '/dashboard/demo/enable';
+        const lbl = document.getElementById('demoBtnLabel');
+        btnToggleDemo.disabled = true;
+        if (lbl) lbl.textContent = demoStatusState.demo_active ? 'Limpiando...' : 'Cargando...';
+        try {
+          const res = await apiFetch(endpoint, { method: 'POST' });
+          if (!res || !res.ok) {
+            const err = res ? await res.json().catch(() => ({})) : {};
+            showToast(err.detail || 'No se pudo cambiar el Modo Demo', 'error');
+            return;
+          }
+          demoStatusState = await res.json();
+          showToast(
+            demoStatusState.demo_active
+              ? `Modo Demo activado (${demoStatusState.demo_orders_count} órdenes DEMO sin pisar las reales)`
+              : 'Modo Demo desactivado (órdenes reales conservadas)',
+            'success'
+          );
+          await refreshAll();
+        } catch (err) {
+          showToast('Error al cambiar el Modo Demo', 'error');
+        } finally {
+          btnToggleDemo.disabled = false;
+          await loadDemoStatus();
+        }
+      };
+    }
+
+    const devResetModal = document.getElementById('devResetModal');
+    const inputResetConfirm = document.getElementById('inputResetConfirm');
+    const btnConfirmDevReset = document.getElementById('btnConfirmDevReset');
+    const btnOpenDevReset = document.getElementById('btnOpenDevReset');
+    const btnCancelDevReset = document.getElementById('btnCancelDevReset');
+    if (btnOpenDevReset && devResetModal) {
+      btnOpenDevReset.onclick = () => {
+        inputResetConfirm.value = '';
+        btnConfirmDevReset.disabled = true;
+        devResetModal.classList.remove('hidden');
+        inputResetConfirm.focus();
+      };
+      btnCancelDevReset.onclick = () => devResetModal.classList.add('hidden');
+      devResetModal.onclick = (e) => { if (e.target === devResetModal) devResetModal.classList.add('hidden'); };
+      inputResetConfirm.oninput = () => {
+        btnConfirmDevReset.disabled = inputResetConfirm.value.trim() !== 'BORRAR';
+      };
+      btnConfirmDevReset.onclick = async () => {
+        btnConfirmDevReset.disabled = true;
+        btnConfirmDevReset.textContent = 'Vaciando...';
+        try {
+          const res = await apiFetch('/dashboard/dev/reset', {
+            method: 'POST',
+            body: JSON.stringify({ confirm: inputResetConfirm.value.trim() }),
+          });
+          if (!res || !res.ok) {
+            const err = res ? await res.json().catch(() => ({})) : {};
+            showToast(err.detail || 'No se pudo resetear la base', 'error');
+            return;
+          }
+          const data = await res.json();
+          devResetModal.classList.add('hidden');
+          showToast(
+            `Reset OK: ${data.orders_deleted} órdenes, ${data.conversations_deleted} convs, Sheet 2: ${data.sheet_orders_removed} filas`,
+            'success'
+          );
+          await refreshAll();
+        } catch (err) {
+          showToast('Error de red al resetear datos', 'error');
+        } finally {
+          btnConfirmDevReset.textContent = 'Vaciar todo';
+          btnConfirmDevReset.disabled = inputResetConfirm.value.trim() !== 'BORRAR';
+        }
+      };
+    }
+
     async function refreshAll() {
       refreshIcon.classList.add('animate-spin');
       try {
-        await Promise.all([loadSummary(), loadOrders(), loadStock(), loadConversations(), loadMetrics()]);
+        await Promise.all([loadSummary(), loadOrders(), loadStock(), loadConversations(), loadMetrics(), loadDemoStatus()]);
       } finally {
         setTimeout(() => refreshIcon.classList.remove('animate-spin'), 400);
       }
