@@ -802,7 +802,7 @@
         <div class="rows tight" style="max-width: 42cqw;">
           <div class="row"><span class="lbl"><span class="hl">sin aval</span></span><span class="val"><strong>0</strong> pedidos registrados sin que el cliente confirme, contra 7 del determinístico y 6 del LLM solo. El control está en el código, no en el prompt.</span></div>
           <div class="row"><span class="lbl">fotos</span><span class="val">Terra lee las fotos con un puntaje de <strong>0,95</strong> sobre 1 en las hojas reservadas.</span></div>
-          <div class="row"><span class="lbl">audio</span><span class="val"><strong>84,8 %</strong> de turnos exactos en 10 audios con 4 voces (28 de 33). Preliminar: falta la revisión humana.</span></div>
+          <div class="row"><span class="lbl">audio</span><span class="val"><strong>84,8 %</strong> de exactitud en 10 conversaciones (28 de 33 audios sintéticos). Preliminar: falta benchmark con voces reales.</span></div>
         </div>
         <div>
           <div class="num-l"><span class="hl">USD 39</span> <span style="font-size:1.6cqw;" class="grey">/ mes</span></div>
@@ -834,7 +834,7 @@
           <div class="rows tight" style="max-width: 43cqw;">
             <div class="row"><span class="lbl">fotos</span><span class="val">De las 16 hojas, 8 sirvieron para elegir el modelo y 8 quedaron reservadas para medirlo una sola vez. En esas 8, Terra deja 2,6 % de errores graves: arriba del filtro del 2 % por un renglón. Hacen falta más hojas.</span></div>
             <div class="row"><span class="lbl">pedido real</span><span class="val">En una hoja real de 27 renglones no leyó mal ninguna cantidad, pero quedaron unas 20 preguntas: el cuello de botella pasa de leer a armar el renglón.</span></div>
-            <div class="row"><span class="lbl">audio</span><span class="val">Al piloto le falta una revisión humana independiente.</span></div>
+            <div class="row"><span class="lbl">audio</span><span class="val">El piloto usa voces sintéticas: falta un benchmark con personas reales (equivalente al de fotos).</span></div>
             <div class="row"><span class="lbl">alcance</span><span class="val">Solo Telegram (WhatsApp queda para v2), SQLite en una instancia y stock sin reserva en la planilla.</span></div>
           </div>
         </div>
@@ -843,6 +843,7 @@
           <div class="rows tight" style="max-width: 43cqw;">
             <div class="row"><span class="lbl">benchmark propio</span><span class="val">Un ranking general no dice qué modelo lee mejor nuestras listas: hubo que medirlo con nuestra tarea y nuestros datos.</span></div>
             <div class="row"><span class="lbl">controles en código</span><span class="val">Lo que el negocio no puede arriesgar (SKU, stock y aceptación) se valida en el backend, no en el prompt.</span></div>
+            <div class="row"><span class="lbl">medir antes de complejizar</span><span class="val">Probar un orquestador con sub-loops empeoró latencia y llamadas frente a un solo loop con skills bajo demanda: medir evitó agregar complejidad al vicio.</span></div>
           </div>
         </div>
       </div>

@@ -18,8 +18,8 @@ productos. No hay apéndice: las diapositivas técnicas de la v5 se sacaron, y l
 está cada respuesta.
 
 Todos los números salen de los documentos del repo: `docs/benchmark-manuscritos/`, `docs/benchmark-agente/` y
-`docs/benchmark-audio/`. El del audio es preliminar: todavía no
-tiene revisión humana independiente.
+`docs/benchmark-audio/`. El del audio es preliminar: usa voces sintéticas y todavía falta un benchmark con personas
+reales equivalente al de fotos.
 
 ---
 
@@ -111,19 +111,21 @@ tiene revisión humana independiente.
 > armamos alrededor.
 >
 > Lo más importante es que Norma registró cero pedidos sin confirmación del cliente, contra 7 y 6 de las otras dos.
-> Ese control está en el código, no en el prompt. Con audios, el piloto da 84,8 % de turnos exactos, pero todavía es
-> preliminar. Operarlo con 60 pedidos por día cuesta unos 39 dólares por mes, contando el servidor.
+> Ese control está en el código, no en el prompt. Con audios, el piloto da 84,8 % de exactitud en 10 conversaciones
+> (28 de 33 audios sintéticos), pero todavía es preliminar. Operarlo con 60 pedidos por día cuesta unos 39 dólares por
+> mes, contando el servidor.
 
 ### 9. Limitaciones y cierre · 1:15
 
 > Lo que todavía no resolvimos: de las 16 hojas, usamos 8 para elegir el modelo y guardamos 8 para medirlo una sola
 > vez, sin tocar nada. En esas 8, Terra queda apenas arriba del filtro del 2 %, por un solo renglón: hacen falta más
 > hojas. En una hoja real de 27 renglones no leyó mal ninguna cantidad, pero quedaron unas 20 preguntas: ahora el
-> problema ya no es leer la foto, sino armar bien el renglón antes de buscarlo. Al audio le falta revisión humana, y
-> por ahora solo usamos Telegram.
+> problema ya no es leer la foto, sino armar bien el renglón antes de buscarlo. Al audio le falta un benchmark con
+> voces de personas reales, como hicimos con las fotos, y por ahora solo usamos Telegram.
 >
-> *(Si sobra tiempo, clic en "qué aprendimos".)* Nos llevamos dos cosas: un benchmark propio dice más que un ranking
-> general, y lo que el negocio no puede arriesgar se valida en código, no en el prompt.
+> *(Si sobra tiempo, clic en "qué aprendimos".)* Nos llevamos tres cosas: un benchmark propio dice más que un ranking
+> general, lo que el negocio no puede arriesgar se valida en código y no en el prompt, y medir antes de complejizar
+> evitó sumar un orquestador con sub-loops que empeoraba latencia y llamadas.
 >
 > En resumen: el LLM lee, el catálogo valida y el cliente confirma.
 
