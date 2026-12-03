@@ -44,6 +44,10 @@ class SheetsClient(Protocol):
         """Escribe una celda, sin interpretar el valor."""
         ...
 
+    def clear_data_rows(self, spreadsheet_id: str, worksheet: str | None) -> int:
+        """Elimina todas las filas de datos (desde la fila 2), conservando la fila 1 de encabezados."""
+        ...
+
 
 class GspreadClient:
     """`SheetsClient` sobre `gspread`, autenticado con la cuenta de servicio de `GOOGLE_CREDENTIALS_FILE`."""
@@ -83,6 +87,14 @@ class GspreadClient:
         ws = self._worksheet(spreadsheet_id, worksheet)
         a1 = self._gspread.utils.rowcol_to_a1(row, col)
         ws.update([[value]], range_name=a1, value_input_option=self._gspread.utils.ValueInputOption.raw)
+
+    def clear_data_rows(self, spreadsheet_id: str, worksheet: str | None) -> int:
+        ws = self._worksheet(spreadsheet_id, worksheet)
+        col_a = ws.col_values(1)
+        data_rows = max(0, len(col_a) - 1)
+        if data_rows > 0:
+            ws.delete_rows(2, len(col_a))
+        return data_rows
 
 
 def get_credentials_path() -> Path | None:

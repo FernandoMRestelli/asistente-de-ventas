@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     audio_provider: str | None = None
     audio_model: str | None = None
     audio_api_key: str | None = None
+    # Suma las marcas del catálogo al prompt de transcripción (RF-168). Solo marcas: ni productos ni precios
+    audio_marcas: bool = True
 
     # Google Sheets / Catálogo local (docs/spec/planillas.md). Sin los ids, todo sale y va a los CSV
     google_credentials_file: str | None = None
@@ -60,14 +62,16 @@ class Settings(BaseSettings):
     agent_orquestador: bool = False
 
     # Segundos que el canal espera más mensajes del mismo cliente antes de abrir el turno (RF-74, D-26). 0: no espera
-    message_group_seconds: float = 0.0
+    message_group_seconds: float = 6.0
 
     # Vencimiento de la conversación por inactividad (RF-28, D-07): tras estas horas sin mensajes, vence y su borrador
     # queda descartado. El siguiente mensaje abre una conversación nueva con contexto limpio
     conversation_timeout_hours: float = 24.0
 
-    # Operador / Dashboard (autenticación de endpoints de gestión de órdenes)
+    # Operador / Dashboard (autenticación de endpoints de gestión de órdenes y alertas proactivas RF-168)
     operator_token: str | None = None
+    operator_telegram_chat_id: str | None = None  # ID de usuario o grupo de Telegram para alertas; vacío = desactivado
+    dashboard_public_url: str | None = None  # URL opcional del Dashboard para incluir enlace en alertas al operador
 
     # Base interna
     database_url: str = "sqlite:///./data/norma.db"

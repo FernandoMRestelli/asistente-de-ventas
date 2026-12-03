@@ -158,16 +158,25 @@ class NormaAgent:
             return outcome, self.graph.get_state(config).values
 
         propuesta = state.get("propuesta")
+        draft = OrderDraft.model_validate(propuesta) if propuesta else None
+        kind = state.get("kind") or "error"
+        message = state.get("respuesta") or FAILURE_MESSAGE
+        renglones = state.get("renglones") or []
+        motivos_renglones = {r.get("motivo") for r in renglones if isinstance(r, dict) and r.get("motivo")}
+        motivos_leftovers = {lf.reason for lf in draft.leftovers} if draft else set()
+        motivos = motivos_renglones | motivos_leftovers
+        tiene_a_consultar = "a_consultar" in motivos
         outcome = AgentOutcome(
-            kind=state.get("kind") or "error",
-            message=state.get("respuesta") or FAILURE_MESSAGE,
-            draft=OrderDraft.model_validate(propuesta) if propuesta else None,
+            kind=kind,
+            message=message,
+            draft=draft,
             order_id=state.get("order_id"),
             options=state.get("options", []),
             iterations=state.get("iteraciones", 0),
             llamadas_sub_loop=state.get("iteraciones_sub_loop", 0),
             cerrada="__interrupt__" not in state,
             derivation_reason=state.get("derivation_reason"),
+            tiene_a_consultar=tiene_a_consultar,
             mensaje_modelo=state.get("mensaje_modelo"),
         )
         return outcome, state

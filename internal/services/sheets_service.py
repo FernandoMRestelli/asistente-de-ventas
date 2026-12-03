@@ -704,3 +704,47 @@ def deduct_catalog_stock(items: list[dict[str, Any]] | list[OrderItem]) -> Itera
     except BaseException:
         _write_atomic(path, original)
         raise
+
+
+def _clear_csv_keeping_header(path: Path, columns: list[str]) -> int:
+    """Vacía un CSV de órdenes o líneas conservando solo la fila de encabezados. Devuelve filas borradas."""
+    if not path.is_file():
+        return 0
+    with open(path, mode="r", encoding="utf-8", newline="") as f:
+        existing_rows = sum(1 for _ in csv.reader(f))
+    removed = max(0, existing_rows - 1)
+    buffer = io.StringIO()
+    csv.writer(buffer, lineterminator="\n").writerow(columns)
+    _write_atomic(path, buffer.getvalue())
+    return removed
+
+
+def clear_orders_local_and_sheet() -> dict[str, int]:
+    """Limpia los CSV locales de órdenes/líneas y las filas de datos de Google Sheet 2 (RF-183).
+
+    Solo debe invocarse en `APP_ENV == "development"`. Conserva siempre la fila 1 de encabezados.
+    """
+    settings = get_settings()
+    if settings.app_env != "development":
+        raise RuntimeError("clear_orders_local_and_sheet solo está permitido con APP_ENV=development.")
+
+    with _orders_lock():
+        csv_orders_removed = _clear_csv_keeping_header(get_orders_path(), list(ORDER_COLUMNS))
+        csv_lines_removed = _clear_csv_keeping_header(get_order_lines_path(), list(LINE_COLUMNS))
+
+    sheet_orders_removed = 0
+    sheet_lines_removed = 0
+    if orders_to_sheet():
+        client = google_sheets_client.get_client()
+        sheet_id = settings.orders_sheet_id
+        assert sheet_id is not None
+        sheet_orders_removed = client.clear_data_rows(sheet_id, settings.orders_worksheet)
+        if settings.order_lines_worksheet:
+            sheet_lines_removed = client.clear_data_rows(sheet_id, settings.order_lines_worksheet)
+
+    return {
+        "csv_orders_removed": csv_orders_removed,
+        "csv_lines_removed": csv_lines_removed,
+        "sheet_orders_removed": sheet_orders_removed,
+        "sheet_lines_removed": sheet_lines_removed,
+    }
