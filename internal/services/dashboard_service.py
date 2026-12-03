@@ -3,7 +3,7 @@
 import logging
 from collections import defaultdict
 from copy import deepcopy
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import uuid4
@@ -71,25 +71,20 @@ def get_summary(period: Literal["all", "today", "yesterday", "7d", "30d"] = "all
     distinct_skus: set[str] = set()
 
     for o in orders:
-        in_selected = _in_period(o["created_at"], period, today_date)
+        if not _in_period(o["created_at"], period, today_date):
+            continue
 
-        # Cuando period == "all" (CA-25 por defecto en API), orders_by_status suma todo el histórico
-        # y orders_today/distinct_products_today cuentan el día de hoy.
-        # Con otro período explícito (ej. today, yesterday, 7d, 30d), todas las tarjetas coinciden con ese período.
-        if period == "all" or in_selected:
-            st = o["status"]
-            if st in orders_by_status:
-                orders_by_status[st] += 1
-            else:
-                orders_by_status[st] = 1
+        st = o["status"]
+        if st in orders_by_status:
+            orders_by_status[st] += 1
+        else:
+            orders_by_status[st] = 1
 
-        matches_kpi = _in_period(o["created_at"], "today" if period == "all" else period, today_date)
-        if matches_kpi:
-            orders_count += 1
-            for it in o.get("items", []):
-                sku = it.get("sku")
-                if sku:
-                    distinct_skus.add(sku)
+        orders_count += 1
+        for it in o.get("items", []):
+            sku = it.get("sku")
+            if sku:
+                distinct_skus.add(sku)
 
     # Catálogo y stock bajo
     catalog = inventory_service.get_catalog()
@@ -226,12 +221,24 @@ def _order_revenue(order: dict[str, Any], catalog_prices: dict[str, Decimal]) ->
     return subtotal - descuento(subtotal, order.get("discount_percentage"))
 
 
-def _in_period(dt: datetime, period: Literal["all", "today", "yesterday", "7d", "30d"], today_ar: Any) -> bool:
+def _in_period(
+    dt: datetime,
+    period: Literal["all", "today", "yesterday", "7d", "30d", "custom"],
+    today_ar: date,
+    date_from: date | None = None,
+    date_to: date | None = None,
+) -> bool:
     if period == "all":
         return True
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=UTC)
     order_date = dt.astimezone(AR_TZ).date()
+    if period == "custom":
+        if date_from and order_date < date_from:
+            return False
+        if date_to and order_date > date_to:
+            return False
+        return True
     if period == "today":
         return order_date == today_ar
     if period == "yesterday":
@@ -243,10 +250,15 @@ def _in_period(dt: datetime, period: Literal["all", "today", "yesterday", "7d", 
 def get_metrics(
     granularity: Literal["day", "week", "month", "year"] = "day",
     breakdown_by: Literal["category", "brand"] = "category",
-    period: Literal["all", "today", "yesterday", "7d", "30d"] = "all",
+    period: Literal["all", "today", "yesterday", "7d", "30d", "custom"] = "all",
+    date_from: date | None = None,
+    date_to: date | None = None,
     channel: str | None = None,
 ) -> DashboardMetrics:
     """Calcula KPIs económicos, evolución temporal de ventas y desglose por categoría/marca."""
+    if date_from and date_to and date_from > date_to:
+        raise HTTPException(status_code=400, detail="La fecha inicial no puede ser mayor que la fecha final")
+
     catalog = inventory_service.get_catalog()
     catalog_by_sku = {p.sku: p for p in catalog}
     catalog_prices = {p.sku: p.price for p in catalog}
@@ -257,10 +269,12 @@ def get_metrics(
 
     today_ar = datetime.now(AR_TZ).date()
     raw_orders = _get_all_orders()
+    effective_period = "custom" if (period == "custom" or date_from is not None or date_to is not None) else period
     all_orders = [
         o
         for o in raw_orders
-        if _in_period(o["created_at"], period, today_ar) and (not channel or o["channel"].lower() == channel.lower())
+        if _in_period(o["created_at"], effective_period, today_ar, date_from=date_from, date_to=date_to)
+        and (not channel or o["channel"].lower() == channel.lower())
     ]
 
     cancelled_orders = [o for o in all_orders if o["status"] == OrderStatus.CANCELLED.value]
@@ -446,7 +460,9 @@ def get_metrics(
         total_catalog_count=total_catalog_count,
         granularity=granularity,
         breakdown_by=breakdown_by,
-        period=period,
+        period=effective_period,
+        date_from=date_from,
+        date_to=date_to,
         channel=channel,
         time_series=time_series,
         breakdown=breakdown,

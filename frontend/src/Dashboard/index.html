@@ -122,7 +122,7 @@
 
   <!-- Top Navigation (Flowbite + Tremor minimalist bar) -->
   <header class="bg-white/95 dark:bg-zinc-950/95 backdrop-blur border-b border-zinc-200 dark:border-zinc-800 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center space-x-3">
         <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm p-1" title="Norma Perfumerías">
           <svg viewBox="0 0 100 100" class="w-full h-full" aria-label="Logo Norma Perfumerías">
@@ -194,7 +194,7 @@
   </header>
 
   <!-- Main Content -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
 
     <!-- Operational Summary Period Bar -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -304,18 +304,18 @@
       </div>
 
       <div class="bg-white dark:bg-zinc-950 rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-sm">
-            <thead class="bg-zinc-50 dark:bg-zinc-900/70 text-zinc-500 dark:text-zinc-400 text-[11px] font-semibold uppercase tracking-wider text-left">
+        <div class="max-h-[68vh] overflow-auto">
+          <table class="w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-sm">
+            <thead class="bg-zinc-50 dark:bg-zinc-900 text-zinc-500 dark:text-zinc-400 text-[11px] font-semibold uppercase tracking-wider text-left sticky top-0 z-10 shadow-2xs">
               <tr>
-                <th class="px-4 py-3">ID</th>
-                <th class="px-4 py-3">Fecha</th>
-                <th class="px-4 py-3">Cliente</th>
-                <th class="px-4 py-3">Canal</th>
-                <th class="px-4 py-3">Productos</th>
-                <th class="px-4 py-3">Total</th>
-                <th class="px-4 py-3">Estado</th>
-                <th class="px-4 py-3 text-right">Acciones</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">ID</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">Fecha</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">Cliente</th>
+                <th class="px-2.5 py-2.5 whitespace-nowrap">Canal</th>
+                <th class="px-3 py-2.5">Productos</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">Total</th>
+                <th class="px-2.5 py-2.5 whitespace-nowrap">Estado</th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap">Acciones</th>
               </tr>
             </thead>
             <tbody id="ordersTableBody" class="divide-y divide-zinc-100 dark:divide-zinc-900 text-zinc-700 dark:text-zinc-300">
@@ -343,7 +343,15 @@
             <option value="yesterday">Período: Ayer</option>
             <option value="7d">Período: Últimos 7 días</option>
             <option value="30d">Período: Últimos 30 días</option>
+            <option value="custom">Período: Entre fechas...</option>
           </select>
+          <div id="kpiCustomDateRange" class="hidden flex flex-wrap items-center gap-1.5">
+            <label for="kpiDateFrom" class="text-[11px] text-zinc-500 dark:text-zinc-400">Desde</label>
+            <input type="date" id="kpiDateFrom" class="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2 py-1 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-5/40" />
+            <label for="kpiDateTo" class="text-[11px] text-zinc-500 dark:text-zinc-400">Hasta</label>
+            <input type="date" id="kpiDateTo" class="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2 py-1 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-5/40" />
+            <button type="button" id="btnApplyKpiDates" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-brand-5 hover:bg-brand-4 text-white transition">Aplicar</button>
+          </div>
           <select id="kpiChannelFilter" class="text-xs font-medium bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-5/40">
             <option value="">Canal: Todos</option>
             <option value="telegram">Canal: Telegram</option>
@@ -1167,7 +1175,7 @@
 
     function buildActionButtons(order, inModal = false) {
       const stKey = order.status.toLowerCase();
-      const pad = inModal ? 'px-3 py-1.5 text-xs' : 'px-2.5 py-1 text-xs';
+      const pad = inModal ? 'px-3 py-1.5 text-xs' : 'px-2 py-1 text-[11px]';
       const stop = 'event.stopPropagation();';
 
       // Solo está en la copia de Sheet 2: la API no lo puede cambiar de estado (RF-82)
@@ -1284,21 +1292,21 @@
 
         return `
           <tr onclick="openOrderDetail('${escapeHtml(o.order_id)}')" class="hover:bg-zinc-50 dark:hover:bg-zinc-900/60 transition cursor-pointer">
-            <td class="px-4 py-3 font-mono font-medium text-brand-5 dark:text-brand-2">${escapeHtml(o.order_id)}</td>
-            <td class="px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400 whitespace-nowrap tabular-nums">${escapeHtml(dateStr)}</td>
-            <td class="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">${escapeHtml(o.customer_id)}</td>
-            <td class="px-4 py-3">${channelBadge}</td>
-            <td class="px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400 max-w-xs truncate" title="${escapeHtml(o.items_summary)}">
+            <td class="px-3 py-2.5 font-mono text-xs font-medium text-brand-5 dark:text-brand-2 whitespace-nowrap">${escapeHtml(o.order_id)}</td>
+            <td class="px-3 py-2.5 text-xs text-zinc-500 dark:text-zinc-400 whitespace-nowrap tabular-nums">${escapeHtml(dateStr)}</td>
+            <td class="px-3 py-2.5 text-xs font-medium text-zinc-900 dark:text-zinc-100 max-w-[150px] truncate" title="${escapeHtml(o.customer_id)}">${escapeHtml(o.customer_id)}</td>
+            <td class="px-2.5 py-2.5 whitespace-nowrap">${channelBadge}</td>
+            <td class="px-3 py-2.5 text-xs text-zinc-600 dark:text-zinc-400 max-w-[220px] xl:max-w-[280px] truncate" title="${escapeHtml(o.items_summary)}">
               ${escapeHtml(o.items_summary)}
             </td>
-            <td class="px-4 py-3 font-semibold text-zinc-950 dark:text-white tabular-nums">
+            <td class="px-3 py-2.5 text-xs font-semibold text-zinc-950 dark:text-white tabular-nums whitespace-nowrap">
               ${formatARS(o.total)}
-              ${o.discount_percentage ? `<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold whitespace-nowrap">-${o.discount_percentage}%</span>` : ''}
+              ${o.discount_percentage ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold whitespace-nowrap">-${o.discount_percentage}%</span>` : ''}
             </td>
-            <td class="px-4 py-3">
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium ${badgeClass}">${escapeHtml(o.status)}</span>
+            <td class="px-2.5 py-2.5 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${badgeClass}">${escapeHtml(o.status)}</span>
             </td>
-            <td class="px-4 py-3 text-right whitespace-nowrap">${buildActionButtons(o, false)}</td>
+            <td class="px-3 py-2.5 text-right whitespace-nowrap">${buildActionButtons(o, false)}</td>
           </tr>
         `;
       }).join('');
@@ -1518,6 +1526,17 @@
       renderTopProducts(data.top_products, data.no_movement_products || []);
     }
 
+    function formatDateInputAR(dateObj) {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Argentina/Buenos_Aires',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(dateObj);
+      const get = (t) => parts.find(p => p.type === t)?.value || '';
+      return `${get('year')}-${get('month')}-${get('day')}`;
+    }
+
     async function loadMetrics() {
       try {
         const period = document.getElementById('kpiPeriodFilter').value;
@@ -1527,10 +1546,24 @@
           breakdown: currentBreakdown,
           period: period,
         });
+        if (period === 'custom') {
+          const dateFrom = document.getElementById('kpiDateFrom').value;
+          const dateTo = document.getElementById('kpiDateTo').value;
+          if (dateFrom && dateTo && dateFrom > dateTo) {
+            showToast('La fecha "Desde" no puede ser mayor que "Hasta"', 'error');
+            return;
+          }
+          if (dateFrom) params.set('date_from', dateFrom);
+          if (dateTo) params.set('date_to', dateTo);
+        }
         if (channel) params.set('channel', channel);
 
         const resp = await apiFetch(`/dashboard/metrics?${params.toString()}`);
-        if (!resp.ok) return;
+        if (!resp.ok) {
+          const errData = await resp.json().catch(() => ({}));
+          if (errData.detail) showToast(errData.detail, 'error');
+          return;
+        }
         const data = await resp.json();
         lastMetricsData = data;
 
@@ -2687,7 +2720,25 @@
       };
     });
 
-    document.getElementById('kpiPeriodFilter').onchange = loadMetrics;
+    const kpiPeriodFilter = document.getElementById('kpiPeriodFilter');
+    const kpiCustomDateRange = document.getElementById('kpiCustomDateRange');
+    const kpiDateFrom = document.getElementById('kpiDateFrom');
+    const kpiDateTo = document.getElementById('kpiDateTo');
+
+    kpiPeriodFilter.onchange = () => {
+      const isCustom = kpiPeriodFilter.value === 'custom';
+      kpiCustomDateRange.classList.toggle('hidden', !isCustom);
+      if (isCustom && !kpiDateFrom.value && !kpiDateTo.value) {
+        const now = new Date();
+        const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        kpiDateFrom.value = formatDateInputAR(thirtyDaysAgo);
+        kpiDateTo.value = formatDateInputAR(now);
+      }
+      loadMetrics();
+    };
+    document.getElementById('btnApplyKpiDates').onclick = loadMetrics;
+    kpiDateFrom.onchange = () => { if (kpiPeriodFilter.value === 'custom') loadMetrics(); };
+    kpiDateTo.onchange = () => { if (kpiPeriodFilter.value === 'custom') loadMetrics(); };
     document.getElementById('kpiChannelFilter').onchange = loadMetrics;
 
     ordersSearch.oninput = renderOrders;

@@ -1,6 +1,6 @@
 """Esquemas para el dashboard operativo (RF-22 a RF-25, RF-80 a RF-83)."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -198,7 +198,9 @@ class DashboardMetrics(BaseModel):
     total_catalog_count: int = Field(default=0, ge=0)
     granularity: Literal["day", "week", "month", "year"]
     breakdown_by: Literal["category", "brand"]
-    period: Literal["all", "today", "yesterday", "7d", "30d"] = "all"
+    period: Literal["all", "today", "yesterday", "7d", "30d", "custom"] = "all"
+    date_from: date | None = None
+    date_to: date | None = None
     channel: str | None = None
     time_series: list[TimeSeriesPoint]
     breakdown: list[BreakdownItem]
