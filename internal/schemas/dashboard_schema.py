@@ -208,3 +208,29 @@ class DashboardMetrics(BaseModel):
     channel_breakdown: list[BreakdownItem] = Field(default_factory=list)
     top_products: list[TopProductItem]
     no_movement_products: list[DashboardStockItem] = Field(default_factory=list)
+
+
+class DashboardDemoStatus(BaseModel):
+    dev_tools_enabled: bool
+    demo_active: bool
+    demo_orders_count: int = Field(default=0, ge=0)
+    demo_conversations_count: int = Field(default=0, ge=0)
+
+
+class DashboardDemoEnableRequest(BaseModel):
+    ordenes: int = Field(default=600, ge=10, le=2000)
+    semilla: int = Field(default=42)
+
+
+class DashboardDevResetRequest(BaseModel):
+    confirm: str = Field(description="Debe ser exactamente 'BORRAR' para confirmar el vaciado en desarrollo")
+
+
+class DashboardDevResetResponse(BaseModel):
+    orders_deleted: int = Field(default=0, ge=0)
+    drafts_deleted: int = Field(default=0, ge=0)
+    conversations_deleted: int = Field(default=0, ge=0)
+    csv_orders_removed: int = Field(default=0, ge=0)
+    csv_lines_removed: int = Field(default=0, ge=0)
+    sheet_orders_removed: int = Field(default=0, ge=0)
+    sheet_lines_removed: int = Field(default=0, ge=0)

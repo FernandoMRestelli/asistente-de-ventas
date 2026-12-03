@@ -15,6 +15,7 @@ Características:
 import argparse
 import csv
 import random
+import sqlite3
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -22,7 +23,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from langchain_core.messages import AIMessage, HumanMessage
-from sqlalchemy import delete
+from sqlalchemy import delete, func, select
 
 from internal.agent import norma_agent
 from internal.config import get_settings
@@ -32,6 +33,7 @@ from internal.database.models import (
     DraftRecord,
     OrderEventRecord,
     OrderItemRecord,
+    OrderLeftoverRecord,
     OrderRecord,
     ProcessedMessageRecord,
 )
@@ -40,6 +42,13 @@ from internal.schemas.order_schema import DraftStatus, OrderStatus, descuento
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_CATALOG = ROOT_DIR / "data_example" / "catalogo_test.csv"
 AR_TZ = ZoneInfo("America/Argentina/Buenos_Aires")
+DEMO_ORDER_PREFIX = "DEMO-"
+DEMO_CONV_CUSTOMER_IDS = (
+    "telegram:demo-salon-aurora-01",
+    "telegram:demo-salon-brisa-02",
+    "telegram:demo-salon-cielo-03",
+    "telegram:demo-salon-duna-04",
+)
 
 SALONES_TELEGRAM = [
     ("telegram:salon-aurora-01", "Salón Aurora"),
@@ -178,8 +187,25 @@ def _estado_para_fecha(fecha: datetime, ahora: datetime, rng: random.Random) -> 
     return st, True
 
 
+def _limpiar_checkpoints_sql(cp_path: Path) -> None:
+    """Limpia las tablas de checkpoints.db vía SQL si el archivo está abierto por otro proceso (ej. bot en Windows)."""
+    if not cp_path.is_file():
+        return
+    with sqlite3.connect(str(cp_path), timeout=5.0) as conn:
+        tablas = [
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            ).fetchall()
+        ]
+        for tabla in tablas:
+            conn.execute(f'DELETE FROM "{tabla}"')
+        conn.commit()
+
+
 def _limpiar_base_y_checkpoints() -> None:
     with SessionLocal() as session:
+        session.execute(delete(OrderLeftoverRecord))
         session.execute(delete(OrderEventRecord))
         session.execute(delete(OrderItemRecord))
         session.execute(delete(OrderRecord))
@@ -194,19 +220,27 @@ def _limpiar_base_y_checkpoints() -> None:
             conn.close()
     norma_agent.get_agent.cache_clear()
     cp_path = Path(get_settings().checkpoint_db)
+    bloqueado = False
     for suffix in ("", "-shm", "-wal"):
         p = Path(f"{cp_path}{suffix}")
         if p.exists():
-            p.unlink()
+            try:
+                p.unlink()
+            except OSError:
+                bloqueado = True
+    if bloqueado:
+        _limpiar_checkpoints_sql(cp_path)
 
 
-def _sembrar_conversaciones_demo(session, productos_activos: list[dict], ahora: datetime) -> list[int]:
+def _sembrar_conversaciones_demo(
+    session, productos_activos: list[dict], ahora: datetime, customer_prefix: str = ""
+) -> list[int]:
     """Crea 4 conversaciones realistas que cubren Pendientes, Resueltas, No resueltas e Historial."""
     p1, p2, p3 = productos_activos[0], productos_activos[1], productos_activos[2]
 
     # 1. Pendiente activa por condición comercial (hace 18 min) con carrito armado y audio silenciado
     conv_pendiente = ConversationRecord(
-        customer_id="telegram:salon-aurora-01",
+        customer_id=f"telegram:{customer_prefix}salon-aurora-01",
         channel="telegram",
         status="derivada",
         derivation_reason="condicion_comercial",
@@ -215,7 +249,7 @@ def _sembrar_conversaciones_demo(session, productos_activos: list[dict], ahora: 
     )
     # 2. Pendiente activa por consulta `a_consultar` (hace 9 min, bot sigue abierto)
     conv_consulta = ConversationRecord(
-        customer_id="telegram:salon-brisa-02",
+        customer_id=f"telegram:{customer_prefix}salon-brisa-02",
         channel="telegram",
         status="abierta",
         derivation_reason="a_consultar",
@@ -224,7 +258,7 @@ def _sembrar_conversaciones_demo(session, productos_activos: list[dict], ahora: 
     )
     # 3. Resuelta (descuento 10% aprobado y bot reactivado, conversación cerrada con orden)
     conv_resuelta = ConversationRecord(
-        customer_id="telegram:salon-cielo-03",
+        customer_id=f"telegram:{customer_prefix}salon-cielo-03",
         channel="telegram",
         status="cerrada",
         derivation_reason="condicion_comercial",
@@ -237,7 +271,7 @@ def _sembrar_conversaciones_demo(session, productos_activos: list[dict], ahora: 
     )
     # 4. No resuelta (derivación vencida > 24 h sin atención)
     conv_vencida = ConversationRecord(
-        customer_id="telegram:salon-duna-04",
+        customer_id=f"telegram:{customer_prefix}salon-duna-04",
         channel="telegram",
         status="derivada",
         derivation_reason="solicitud_humano",
@@ -356,6 +390,9 @@ def cargar_demo(
     semilla: int = 42,
     limpiar: bool = False,
     catalogo: Path = DEFAULT_CATALOG,
+    prefijo_orden: str = "ORD-",
+    customer_prefix: str = "",
+    source_override: str | None = None,
 ) -> dict:
     """Siembra la base local con órdenes históricas desde 2024 y 4 conversaciones de ejemplo."""
     if get_settings().app_env == "production":
@@ -431,11 +468,11 @@ def cargar_demo(
                 facturacion_total += total
 
             order = OrderRecord(
-                draft_id=f"DRF-SEED-{idx:04d}-{semilla}",
+                draft_id=f"DRF-{'DEMO' if prefijo_orden == DEMO_ORDER_PREFIX else 'SEED'}-{idx:04d}-{semilla}",
                 customer_id=customer_id,
                 customer_name=customer_name,
                 channel=canal,
-                source=origen,
+                source=source_override or origen,
                 notes=rng.choice(NOTAS_EJEMPLO),
                 status=status,
                 sheets_synced=True,  # evita volcar órdenes demo al Google Sheet 2 real
@@ -464,16 +501,112 @@ def cargar_demo(
                 )
             session.add(order)
             session.flush()
-            order.order_id = f"ORD-{order.id:04d}"
+            order.order_id = (
+                f"{DEMO_ORDER_PREFIX}{idx:04d}" if prefijo_orden == DEMO_ORDER_PREFIX else f"ORD-{order.id:04d}"
+            )
 
         session.commit()
-        conv_ids = _sembrar_conversaciones_demo(session, productos_activos, ahora)
+        conv_ids = _sembrar_conversaciones_demo(session, productos_activos, ahora, customer_prefix=customer_prefix)
 
     return {
         "ordenes": ordenes,
         "por_estado": dict(conteo_estados),
         "facturacion_total": facturacion_total,
         "conversaciones_demo": conv_ids,
+    }
+
+
+def estado_demo() -> dict[str, int | bool]:
+    """Informa si el Modo Demo no destructivo está activo y cuántos registros demo existen (RF-182)."""
+    init_db()
+    with SessionLocal() as session:
+        ordenes_demo = (
+            session.scalar(
+                select(func.count()).select_from(OrderRecord).where(OrderRecord.order_id.like(f"{DEMO_ORDER_PREFIX}%"))
+            )
+            or 0
+        )
+        convs_demo = (
+            session.scalar(
+                select(func.count())
+                .select_from(ConversationRecord)
+                .where(ConversationRecord.customer_id.in_(DEMO_CONV_CUSTOMER_IDS))
+            )
+            or 0
+        )
+    return {
+        "dev_tools_enabled": get_settings().app_env == "development",
+        "demo_active": ordenes_demo > 0 or convs_demo > 0,
+        "demo_orders_count": int(ordenes_demo),
+        "demo_conversations_count": int(convs_demo),
+    }
+
+
+def cargar_demo_no_destructivo(
+    ordenes: int = 600,
+    semilla: int = 42,
+    catalogo: Path = DEFAULT_CATALOG,
+) -> dict[str, int | bool]:
+    """Activa el Modo Demo insertando `DEMO-*` y conversaciones demo sin tocar registros reales (RF-182)."""
+    if get_settings().app_env != "development":
+        raise RuntimeError("El Modo Demo solo está habilitado con APP_ENV=development.")
+    actual = estado_demo()
+    if actual["demo_active"]:
+        return actual
+    cargar_demo(
+        ordenes=ordenes,
+        semilla=semilla,
+        limpiar=False,
+        catalogo=catalogo,
+        prefijo_orden=DEMO_ORDER_PREFIX,
+        customer_prefix="demo-",
+        source_override="demo",
+    )
+    return estado_demo()
+
+
+def eliminar_demo() -> dict[str, int | bool]:
+    """Desactiva el Modo Demo borrando únicamente registros `DEMO-*` y conversaciones demo (RF-182)."""
+    if get_settings().app_env != "development":
+        raise RuntimeError("El Modo Demo solo está habilitado con APP_ENV=development.")
+    init_db()
+    with SessionLocal() as session:
+        demo_order_ids = list(
+            session.scalars(select(OrderRecord.id).where(OrderRecord.order_id.like(f"{DEMO_ORDER_PREFIX}%"))).all()
+        )
+        if demo_order_ids:
+            session.execute(delete(OrderLeftoverRecord).where(OrderLeftoverRecord.order_pk.in_(demo_order_ids)))
+            session.execute(delete(OrderEventRecord).where(OrderEventRecord.order_pk.in_(demo_order_ids)))
+            session.execute(delete(OrderItemRecord).where(OrderItemRecord.order_pk.in_(demo_order_ids)))
+            session.execute(delete(OrderRecord).where(OrderRecord.id.in_(demo_order_ids)))
+
+        demo_conv_ids = list(
+            session.scalars(
+                select(ConversationRecord.id).where(ConversationRecord.customer_id.in_(DEMO_CONV_CUSTOMER_IDS))
+            ).all()
+        )
+        if demo_conv_ids:
+            session.execute(delete(DraftRecord).where(DraftRecord.conversation_id.in_(demo_conv_ids)))
+            session.execute(delete(ConversationRecord).where(ConversationRecord.id.in_(demo_conv_ids)))
+        session.execute(delete(DraftRecord).where(DraftRecord.customer_id.in_(DEMO_CONV_CUSTOMER_IDS)))
+        session.commit()
+    return estado_demo()
+
+
+def limpiar_todo_local() -> dict[str, int]:
+    """Vacía todas las tablas locales de SQLite y `checkpoints.db` en `APP_ENV=development` (RF-183)."""
+    if get_settings().app_env != "development":
+        raise RuntimeError("El reset de pruebas solo está habilitado con APP_ENV=development.")
+    init_db()
+    with SessionLocal() as session:
+        ordenes = session.scalar(select(func.count()).select_from(OrderRecord)) or 0
+        borradores = session.scalar(select(func.count()).select_from(DraftRecord)) or 0
+        conversaciones = session.scalar(select(func.count()).select_from(ConversationRecord)) or 0
+    _limpiar_base_y_checkpoints()
+    return {
+        "orders_deleted": int(ordenes),
+        "drafts_deleted": int(borradores),
+        "conversations_deleted": int(conversaciones),
     }
 
 

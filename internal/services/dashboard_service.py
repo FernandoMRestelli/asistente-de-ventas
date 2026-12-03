@@ -1067,3 +1067,49 @@ def _get_all_orders() -> list[dict[str, Any]]:
         if o.order_id not in en_la_base
     )
     return orders
+
+
+def _require_development_mode() -> None:
+    if get_settings().app_env != "development":
+        raise HTTPException(
+            status_code=403,
+            detail="Las herramientas de prueba (Modo Demo y Reset) solo están habilitadas en APP_ENV=development.",
+        )
+
+
+def get_demo_status() -> dict[str, int | bool]:
+    """Devuelve si el Modo Demo está activo y si las herramientas dev están habilitadas (RF-182)."""
+    from internal import cargar_demo_dashboard
+
+    return cargar_demo_dashboard.estado_demo()
+
+
+def enable_demo_mode(ordenes: int = 600, semilla: int = 42) -> dict[str, int | bool]:
+    """Activa el Modo Demo no destructivo en desarrollo sin pisar órdenes reales (RF-182)."""
+    _require_development_mode()
+    from internal import cargar_demo_dashboard
+
+    return cargar_demo_dashboard.cargar_demo_no_destructivo(ordenes=ordenes, semilla=semilla)
+
+
+def disable_demo_mode() -> dict[str, int | bool]:
+    """Desactiva el Modo Demo borrando únicamente registros `DEMO-*` y conversaciones demo (RF-182)."""
+    _require_development_mode()
+    from internal import cargar_demo_dashboard
+
+    return cargar_demo_dashboard.eliminar_demo()
+
+
+def reset_dev_data(confirm: str) -> dict[str, int]:
+    """Limpia SQLite local, checkpoints, CSV locales y Google Sheet 2 en desarrollo (RF-183)."""
+    _require_development_mode()
+    if confirm.strip() != "BORRAR":
+        raise HTTPException(
+            status_code=422,
+            detail="Confirmación inválida: enviá `confirm: 'BORRAR'` para vaciar los datos de prueba.",
+        )
+    from internal import cargar_demo_dashboard
+
+    local_counts = cargar_demo_dashboard.limpiar_todo_local()
+    sheets_counts = sheets_service.clear_orders_local_and_sheet()
+    return {**local_counts, **sheets_counts}
