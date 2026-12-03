@@ -36,7 +36,7 @@ PROMPT_TRANSCRIPCION = (
 
 
 def _marcas_catalogo() -> list[str]:
-    """Lista ordenada de marcas del catálogo para ayudar a la transcripción (RF-168). Sin productos ni precios."""
+    """Lista ordenada de marcas del catálogo para ayudar a la transcripción (RF-178). Sin productos ni precios."""
     if not get_settings().audio_marcas:
         return []
     try:
@@ -57,7 +57,7 @@ def prompt_transcripcion() -> str:
 
 
 def prompt_whisper() -> str | None:
-    """Prompt corto para OpenAI/Groq STT con las marcas del catálogo (RF-168); None si `AUDIO_MARCAS=false`."""
+    """Prompt corto para OpenAI/Groq STT con las marcas del catálogo (RF-178); None si `AUDIO_MARCAS=false`."""
     marcas = _marcas_catalogo()
     if not marcas:
         return None
@@ -65,10 +65,20 @@ def prompt_whisper() -> str | None:
 
 
 def _es_eco_de_prompt(texto: str, prompt: str) -> bool:
-    """Detecta si Whisper/OpenAI devolvió el propio prompt como alucinación en un audio silencioso (RF-168)."""
-    t = " ".join(texto.lower().split())
-    p = " ".join(prompt.lower().split())
-    return bool(t) and (t == p or t in p or p in t)
+    """Detecta si Whisper/OpenAI devolvió el propio prompt como alucinación en un audio silencioso (RF-178).
+
+    Exige coincidencia completa (o al menos 80 % de la longitud / encabezado exacto del prompt) para no
+    rechazar respuestas cortas válidas que nombran solo una marca del catálogo (p. ej. «Lumine» o «Trevia.»).
+    """
+    t = " ".join(texto.lower().split()).rstrip(".,;:")
+    p = " ".join(prompt.lower().split()).rstrip(".,;:")
+    if not t or not p:
+        return False
+    if t == p or p in t:
+        return True
+    if t in p and len(t) >= int(len(p) * 0.8):
+        return True
+    return t.startswith("pedido de peluquería en español rioplatense")
 
 _EXTENSION_BY_MIME: dict[str, str] = {
     "audio/ogg": "audio.ogg",

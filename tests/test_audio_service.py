@@ -587,7 +587,7 @@ def test_handle_message_errores_audio_devuelven_mensajes_amigables(monkeypatch):
 
 
 def test_audio_marcas_activo_por_defecto_en_openai_y_gemini(monkeypatch):
-    """CA-284, RF-168: con AUDIO_MARCAS activo por defecto, suma solo nombres de marcas al prompt (sin precios/SKUs)."""
+    """CA-304, RF-178: con AUDIO_MARCAS activo por defecto, suma solo nombres de marcas al prompt (sin precios/SKUs)."""
     from internal.services import inventory_service
 
     productos_mock = [
@@ -625,7 +625,7 @@ def test_audio_marcas_activo_por_defecto_en_openai_y_gemini(monkeypatch):
 
 
 def test_audio_marcas_apagado_no_envia_marcas(monkeypatch):
-    """CA-284, RF-168: con AUDIO_MARCAS=false no se envía prompt de marcas en OpenAI ni en Gemini."""
+    """CA-304, RF-178: con AUDIO_MARCAS=false no se envía prompt de marcas en OpenAI ni en Gemini."""
     monkeypatch.setenv("AUDIO_MARCAS", "false")
     monkeypatch.setenv("AUDIO_PROVIDER", "openai")
     monkeypatch.setenv("AUDIO_API_KEY", "test-key-openai")
@@ -643,7 +643,7 @@ def test_audio_marcas_apagado_no_envia_marcas(monkeypatch):
 
 
 def test_audio_marcas_eco_de_prompt_en_silencio_lanza_audio_empty(monkeypatch):
-    """CA-284, RF-168: si OpenAI/Whisper ecoa el prompt de marcas en un audio silencioso, lanza AudioEmptyError."""
+    """CA-304, RF-178: si OpenAI/Whisper ecoa el prompt de marcas en un audio silencioso, lanza AudioEmptyError."""
     from internal.services import inventory_service
 
     monkeypatch.setattr(
@@ -667,3 +667,40 @@ def test_audio_marcas_eco_de_prompt_en_silencio_lanza_audio_empty(monkeypatch):
 
     with pytest.raises(audio_service.AudioEmptyError):
         audio_service.transcribe_audio_bytes(b"SILENT_WAV", "audio/wav", http_client=mock_http)
+
+
+@pytest.mark.parametrize("respuesta_corta", ["Lumine", "Kapris", "Trevia.", "Duomo, Fiorela"])
+def test_audio_marcas_no_rechaza_respuesta_de_una_sola_marca(monkeypatch, respuesta_corta):
+    """CA-306, RF-178: una nota de voz que responde solo con una marca del catálogo no se toma como eco."""
+    from internal.services import inventory_service
+
+    marcas = ["BELKOR", "DUOMO", "FIORELA", "KAPRIS", "LUMINE", "TREVIA"]
+    monkeypatch.setattr(
+        inventory_service,
+        "get_catalog",
+        lambda: [SimpleNamespace(sku=f"{m}-1", name=f"{m} SHAMPOO", brand=m, price=100) for m in marcas],
+    )
+    monkeypatch.setenv("AUDIO_MARCAS", "true")
+    monkeypatch.setenv("AUDIO_PROVIDER", "openai")
+    monkeypatch.setenv("AUDIO_API_KEY", "test-key-openai")
+    get_settings.cache_clear()
+
+    mock_http = Mock(spec=httpx.Client)
+    mock_response = Mock()
+    mock_response.status_code = 200
+    mock_response.json.return_value = {"text": respuesta_corta}
+    mock_http.post.return_value = mock_response
+
+    resultado = audio_service.transcribe_audio_bytes(b"VOICE_BRAND", "audio/ogg", http_client=mock_http)
+    assert resultado == respuesta_corta
+
+
+def test_system_prompt_audio_transcripto_propone_directo_si_exacto():
+    """CA-307, RF-180: el system prompt indica proponer directo en [audio transcripto] con aproximado: false."""
+    from pathlib import Path
+
+    prompt_path = Path(__file__).resolve().parent.parent / "internal" / "agent" / "system_prompt.md"
+    contenido = prompt_path.read_text(encoding="utf-8")
+    assert "[audio transcripto]" in contenido
+    assert "aproximado: false" in contenido
+    assert "proponelo directo" in contenido
