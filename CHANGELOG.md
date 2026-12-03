@@ -8,6 +8,10 @@ Cómo mantenerlo: ver [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Ventana de agrupación de mensajes seguidos activada por defecto en 6 segundos (`MESSAGE_GROUP_SECONDS=6`, tope máximo 20 s, RF-74 / D-26): cuando un cliente manda un pedido partido en varios mensajes consecutivos en Telegram, el bot los junta en un solo turno. **Cambia producción:** `docker-compose.prod.yml` no fija `MESSAGE_GROUP_SECONDS`, por lo que al desplegar cada mensaje en Telegram pasará a esperar 6 s antes de abrir el turno (se explicita en `RNF-06` que el p95 < 10 s se mide desde que cierra la ventana). Para mantener el comportamiento anterior sin espera al desplegar, fijar `MESSAGE_GROUP_SECONDS=0` en `.env`. No requiere migraciones.
+
 ### Agregado
 
 - Evaluador de baselines simples (`internal/evaluar_baseline.py`) en dos modos —`deterministico` (buscador top-1 sin LLM, US$ 0) y `zero_shot` (mismo LLM de texto `gpt-6-luna` con el catálogo en el prompt, sin tools, skills ni guardrails)— sobre exactamente los mismos conjuntos y métricas que `evaluar_agente`, compatible con `comparar_corridas`, sin tocar el agente de producción ni el modelo de visión (`LLM_VISION_*`). Incluye los resultados versionados de las 336 corridas comparadas contra el agente en `docs/benchmark-agente/baselines.md` (determinístico 11,6 % / 7 reg. indebidos, zero-shot 43,8 % / 6 reg. indebidos / 2 SKUs inventados, Norma Agente 93,2 % / 0). No cambia nada en producción.
