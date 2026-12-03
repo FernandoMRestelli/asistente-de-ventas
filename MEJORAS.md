@@ -29,11 +29,12 @@ En orden. Cada punto es una PR o una decisión del equipo.
    aparezca en Sheet 2 y en el dashboard. La medición del 2026-11-29 se hizo con los CSV.
 3. **Desplegar:** hoy cada integrante corre producción en el Docker de su máquina (D-03). Falta un servidor siempre
    prendido para el bot compartido, y la release del MVP con su changelog.
-4. **Decidir la ventana para agrupar mensajes seguidos (D-26):** está implementada y apagada
-   (`MESSAGE_GROUP_SECONDS=0`). Prenderla suma esa espera a cada respuesta.
 
 ## Decisiones cerradas
 
+- **Ventana de agrupación de mensajes fijada en 6 s por defecto (D-26, 2026-12-02).** `MESSAGE_GROUP_SECONDS=6`
+  (tope máximo de 20 s desde el primer mensaje) pasa a ser el valor por defecto en Telegram para juntar pedidos
+  enviados en varios mensajes seguidos. Se puede apagar con `MESSAGE_GROUP_SECONDS=0`.
 - **WhatsApp no entra en el MVP (D-53, 2026-12-01).** El canal del MVP es Telegram. Se sacaron el webhook de Meta,
   las variables `WHATSAPP_*` y sus tests; la etapa 07 del [roadmap](docs/roadmap.md) pasa a la v2.
 - **El orquestador con sub-loops no se queda (D-36, 2026-11-29).** Con el mismo código, prompt y casos, hizo un 11 % más de llamadas que el
