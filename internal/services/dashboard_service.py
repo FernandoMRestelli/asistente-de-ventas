@@ -607,6 +607,13 @@ def get_conversations(state: str | None = None) -> list[DashboardConversationIte
             )
         elif state == "a_consultar":
             query = query.where(ConversationRecord.derivation_reason == "a_consultar")
+        elif state == "atendidas":
+            query = query.where(
+                and_(
+                    ConversationRecord.resolution_type.is_not(None),
+                    ConversationRecord.status != "derivada",
+                )
+            )
         elif state == "derivada":
             query = query.where(
                 or_(

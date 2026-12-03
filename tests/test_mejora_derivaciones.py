@@ -212,8 +212,9 @@ def test_alerta_a_consultar_no_bloqueante_y_sin_ruido_fuera_del_rubro(monkeypatc
     assert res.status == "abierta"
     assert len(tg.sent) == 2
     assert tg.sent[1][0] == 111
-    # Una vez atendida, sale de Pendientes pero queda en Consultas / Historial
+    # Una vez atendida, sale de Pendientes y aparece en Atendidas y Consultas
     assert dashboard_service.get_conversations(state="derivada") == []
+    assert [c.id for c in dashboard_service.get_conversations(state="atendidas")] == [conv_id]
     assert [c.id for c in dashboard_service.get_conversations(state="a_consultar")] == [conv_id]
 
 
