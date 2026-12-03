@@ -2,21 +2,23 @@
 
 Para [`presentacion-opcion-3-v6.html`](presentacion-opcion-3-v6.html). Son **10 minutos** con los tres integrantes,
 y el foco está en las cuatro preguntas de la consigna: cuál es el problema, por qué importa, qué hace la solución y
-qué datos usa. El pie de cada diapositiva dice quién la presenta.
+qué datos usa. Las diapositivas no dicen quién presenta cada una: el reparto está solo en este guion.
 
 | Bloque | Diapositivas | Quién | Tiempo |
 |---|---|---|---|
-| Problema, por qué importa y qué hace Norma | 1 a 4 | Fernando | 3:30 |
-| Datos y benchmark de fotos | 5 y 6 | Federico | 3:30 |
-| Resultados, limitaciones y cierre | 7 y 8 | Pablo | 3:00 |
+| Problema, cómo funciona, por qué importa y qué hace Norma | 1 a 5 | Fernando | 3:30 |
+| Datos y benchmark de fotos | 6 y 7 | Federico | 3:30 |
+| Resultados, limitaciones y cierre | 8 y 9 | Pablo | 3:00 |
 
-Después del cierre, la diapositiva 9, «Probá Norma», queda en pantalla durante las preguntas. Tiene el QR al bot, el
+Las preguntas van al final, en la diapositiva 10, «¿Preguntas?», que queda en pantalla mientras tanto. Tiene el QR al bot, el
 QR al repositorio y 10 productos del catálogo de prueba para pedirle algo al bot. Para que funcione, el bot de la demo
 tiene que estar corriendo, abierto a cualquiera (`TELEGRAM_ALLOWED_USER_IDS=*`) y con el catálogo de prueba
 (`data_example/catalogo_test.csv`, el valor por defecto en desarrollo). Con el catálogo real no encuentra esos
-productos. El resto del apéndice (diapositivas 10 a 15) no se presenta: queda para las preguntas.
+productos. No hay apéndice: las diapositivas técnicas de la v5 se sacaron, y la tabla de abajo dice en qué documento
+está cada respuesta.
 
-Todos los números salen de los documentos que cita el pie de cada diapositiva. El del audio es preliminar: todavía no
+Todos los números salen de los documentos del repo: `docs/benchmark-manuscritos/`, `docs/benchmark-agente/` y
+`docs/benchmark-audio/`. El del audio es preliminar: todavía no
 tiene revisión humana independiente.
 
 ---
@@ -35,21 +37,27 @@ tiene revisión humana independiente.
 > mano, renglón por renglón, contra una planilla de 1.090 códigos. Cuando algo no se entiende, le escribe al cliente,
 > y esa ida y vuelta sigue hasta que el pedido queda acordado y pasa a preparación.
 
-### 3. Por qué importa · 0:45
+### 3. Cómo funciona · 0:30
+
+> Antes de entrar en detalle, el recorrido completo. El cliente manda el pedido por Telegram, en texto, audio o
+> foto. El audio se transcribe y la foto se lee a JSON. El agente busca en el catálogo y arma una propuesta, y el
+> cliente la confirma o la corrige; si corrige, vuelve al agente. El pedido se registra solo cuando el cliente
+> confirma, y el equipo lo ve en el dashboard.
+
+### 4. Por qué importa · 0:45
 
 > El cuello de botella es esa persona transcribiendo: lleva tiempo, y un error de producto, medida o cantidad llega
 > directo a preparación. Además, el cliente espera la confirmación. Pasarlo a un portal B2B no funciona, porque el
 > cliente ya eligió el chat. La solución tiene que aceptar el pedido como llega.
 
-### 4. Qué hace Norma · 1:30
+### 5. Qué hace Norma · 1:00
 
 > Seguimos una foto de punta a punta. Primero, un modelo de visión lee la hoja y la pasa a JSON: producto, marca,
 > presentación y cantidad. Solo lee, no busca nada. Después, una búsqueda tolerante, que no usa LLM, hace el match
 > con el catálogo y marca cada renglón: este es único, este tiene varias opciones.
 >
 > Con eso, Norma confirma lo seguro y pregunta lo dudoso: "ya te armé las máscaras y los shampoo, del oxidante me
-> falta saber si es de 90 o de 900". El pedido se registra solo cuando el cliente confirma, y el equipo lo ve en el
-> dashboard. Los audios se transcriben y los textos entran directo, y siguen el mismo camino.
+> falta saber si es de 90 o de 900".
 
 **Pase:** "Para que esto funcione, la pieza clave es leer bien la foto. Federico cuenta cómo elegimos el modelo."
 
@@ -57,7 +65,7 @@ tiene revisión humana independiente.
 
 ## Federico · 3:30
 
-### 5. Pocos datos reales: armamos los nuestros · 1:45
+### 6. Pocos datos reales: armamos los nuestros · 1:45
 
 > El negocio nos dio el catálogo real, pero solo 3 fotos y 1 audio de pedidos reales, y con eso no se puede medir
 > qué modelo lee mejor. Así que armamos nuestro propio benchmark. Sorteamos listas de 15 renglones del catálogo de
@@ -67,10 +75,16 @@ tiene revisión humana independiente.
 > sabemos qué decía cada lista, sabemos la respuesta correcta. Las separamos por persona: 8 hojas para elegir el
 > modelo y 8 reservadas, que medimos una sola vez al final.
 >
-> El puntaje es por renglón. Un renglón que sale mal sin aviso es un error grave, porque llega así al pedido, y un
-> modelo sirve solo si tiene hasta 2 % de errores graves.
+> El puntaje es por renglón y va de 0 a 1. Si el modelo leyó bien el producto y la cantidad, vale 1. Si lo leyó
+> pero marcó una duda, vale 0,8, porque el agente le va a preguntar al cliente y no se equivoca. Si erró el tono o la
+> cantidad, vale menos, y si se salteó el renglón, 0. El puntaje de la hoja, S, suma todo y lo divide por los
+> renglones pedidos, y lo que el modelo inventó de más también resta.
+>
+> Aparte contamos los errores graves: lo que llega mal a preparación sin que nadie avise, como un renglón que falta,
+> uno que sobra o una cantidad muy distinta. Para elegir un modelo, sus errores graves no pueden pasar del 2 % de los
+> renglones: en las 116 de las hojas reservadas, como mucho 2.
 
-### 6. Por qué Terra y no Luna · 1:45
+### 7. Por qué Terra y no Luna · 1:45
 
 > Probamos cinco modelos con el mismo prompt: dos de API y tres locales. En desarrollo, Terra saca 0,96 y Luna 0,80.
 > Los locales no pasan de 0,56, y además a veces devuelven un JSON inválido y pierden la hoja entera.
@@ -87,17 +101,20 @@ tiene revisión humana independiente.
 
 ## Pablo · 3:00
 
-### 7. El agente completo, medido · 1:45
+### 8. El agente completo, medido · 1:45
 
-> Medimos el agente con 112 conversaciones guionadas, cada una tres veces, contra dos alternativas simples. Un
-> script sin LLM acierta 11,6 % de los pedidos, y el mismo modelo sin tools ni controles, 43,8 %. Norma llega a
-> 93,2 %.
+> Medimos el agente con 112 conversaciones guionadas y lo comparamos con dos alternativas simples. La primera no
+> usa LLM: separa el mensaje por renglón, saca la cantidad con reglas y se queda con el primer resultado de la
+> búsqueda. Acierta el 11,6 % de los pedidos. La segunda es el mismo LLM que usa Norma, pero solo: le pasamos el
+> catálogo en el prompt y le pedimos el pedido, sin tools ni controles. Llega al 43,8 %. Norma, con ese mismo LLM más
+> la búsqueda, las skills y los controles en código, llega al 93,2 %. La diferencia no es el modelo: es lo que
+> armamos alrededor.
 >
 > Lo más importante es que Norma registró cero pedidos sin confirmación del cliente, contra 7 y 6 de las otras dos.
 > Ese control está en el código, no en el prompt. Con audios, el piloto da 84,8 % de turnos exactos, pero todavía es
 > preliminar. Operarlo con 60 pedidos por día cuesta unos 39 dólares por mes, contando el servidor.
 
-### 8. Limitaciones y cierre · 1:15
+### 9. Limitaciones y cierre · 1:15
 
 > Lo que todavía no resolvimos: de las 16 hojas, usamos 8 para elegir el modelo y guardamos 8 para medirlo una sola
 > vez, sin tocar nada. En esas 8, Terra queda apenas arriba del filtro del 2 %, por un solo renglón: hacen falta más
@@ -108,7 +125,12 @@ tiene revisión humana independiente.
 > *(Si sobra tiempo, clic en "qué aprendimos".)* Nos llevamos dos cosas: un benchmark propio dice más que un ranking
 > general, y lo que el negocio no puede arriesgar se valida en código, no en el prompt.
 >
-> En resumen: el LLM lee, el catálogo valida y el cliente confirma. ¿Preguntas?
+> En resumen: el LLM lee, el catálogo valida y el cliente confirma.
+
+### 10. ¿Preguntas? · fuera de los 10 minutos
+
+> Les dejamos dos QR: uno abre el bot en Telegram y el otro, el repositorio. Mientras preguntan, pueden mandarle un
+> pedido con alguno de estos productos, por mensaje, audio o foto. ¿Preguntas?
 
 ---
 
@@ -116,9 +138,9 @@ tiene revisión humana independiente.
 
 | Pregunta | Quién responde | Dónde |
 |---|---|---|
-| ¿Cómo está armado el agente? | Fernando | Apéndice: arquitectura y cómo decide el agente |
-| ¿Por qué no usaron embeddings? | Fernando | Apéndice: búsqueda tolerante (recall@3 de 0,943, sin LLM) |
+| ¿Cómo está armado el agente? | Fernando | Diapositiva 3 (cómo funciona), `internal/skills/` y `internal/agent/tool_registry.py` |
+| ¿Por qué no usaron embeddings? | Fernando | `docs/spec/busqueda-tolerante.md` (recall@3 de 0,943, sin LLM) |
 | ¿Cómo se calcula S? ¿Por qué 2 %? | Federico | `docs/spec/benchmark-manuscritos.md` |
-| ¿Por qué no un modelo local? | Federico | Diapositiva 6: S entre 0,46 y 0,56, y JSON inválido |
-| ¿De dónde sale el costo? | Pablo | Apéndice: costos en detalle |
-| ¿Qué pasa si el modelo inventa un producto? | Pablo | Apéndice: alcance y riesgos (solo entran los SKU que devuelven las tools) |
+| ¿Por qué no un modelo local? | Federico | Diapositiva 7: S entre 0,46 y 0,56, y JSON inválido |
+| ¿De dónde sale el costo? | Pablo | Diapositiva 8 y `docs/benchmark-agente/README.md` |
+| ¿Qué pasa si el modelo inventa un producto? | Pablo | `MEJORAS.md` y `internal/agent/tool_registry.py` (solo entran los SKU que devuelven las tools) |
