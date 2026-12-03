@@ -10,7 +10,7 @@ Cómo mantenerlo: ver [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ### Cambiado
 
-- Ventana de agrupación de mensajes seguidos activada por defecto en 6 segundos (`MESSAGE_GROUP_SECONDS=6`, tope máximo 20 s, RF-74 / D-26): cuando un cliente manda un pedido partido en varios mensajes consecutivos en Telegram, el bot los junta en un solo turno. Quien prefiera respuesta inmediata por mensaje puede fijar `MESSAGE_GROUP_SECONDS=0` en `.env`. No requiere migraciones.
+- Ventana de agrupación de mensajes seguidos activada por defecto en 6 segundos (`MESSAGE_GROUP_SECONDS=6`, tope máximo 20 s, RF-74 / D-26): cuando un cliente manda un pedido partido en varios mensajes consecutivos en Telegram, el bot los junta en un solo turno. **Cambia producción:** `docker-compose.prod.yml` no fija `MESSAGE_GROUP_SECONDS`, por lo que al desplegar cada mensaje en Telegram pasará a esperar 6 s antes de abrir el turno (se explicita en `RNF-06` que el p95 < 10 s se mide desde que cierra la ventana). Para mantener el comportamiento anterior sin espera al desplegar, fijar `MESSAGE_GROUP_SECONDS=0` en `.env`. No requiere migraciones.
 
 ### Agregado
 
