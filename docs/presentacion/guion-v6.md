@@ -63,7 +63,7 @@ tiene revisión humana independiente.
 > qué modelo lee mejor. Así que armamos nuestro propio benchmark. Sorteamos listas de 15 renglones del catálogo de
 > prueba, con trampas a propósito: abreviaturas, un "1" que parece "7", marcas parecidas, "media docena".
 >
-> Con un Google Form, 14 personas copiaron su lista a mano y subieron la foto. Juntamos 16 hojas, como esta, y como
+> Con un Google Form, 16 personas copiaron su lista a mano y subieron la foto. Juntamos 16 pedidos, como este, y como
 > sabemos qué decía cada lista, sabemos la respuesta correcta. Las separamos por persona: 8 hojas para elegir el
 > modelo y 8 reservadas, que medimos una sola vez al final.
 >
