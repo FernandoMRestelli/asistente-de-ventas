@@ -535,11 +535,11 @@
   </section>
 
   <!-- 5. HIPÓTESIS -->
-  <section class="slide" data-sec="04 / hipótesis" data-src="<span>docs/spec/busqueda-tolerante.md</span><span class='sep'>·</span><span>docs/spec/toma-de-pedidos-por-texto.md</span>">
+  <section class="slide" data-sec="04 / hipótesis" data-src="<span>docs/benchmark-agente/README.md</span><span class='sep'>·</span><span>docs/benchmark-agente/baselines.md</span><span class='sep'>·</span><span>docs/spec/busqueda-tolerante.md</span>">
     <div class="split">
       <div class="l">
         <div class="h-l">Qué queremos demostrar</div>
-        <div class="kick">contra un baseline, sobre el grupo reservado</div>
+        <div class="kick">contra baselines, sobre el grupo reservado</div>
         <div class="toggles" data-group="hipo">
           <button class="toggle on" data-view="h1">H1 · exactitud</button>
           <button class="toggle" data-view="h2">H2 · controles</button>
@@ -549,18 +549,18 @@
       <div class="r" data-views="hipo">
         <div class="view on" data-view="h1">
           <div class="h-m" style="font-size:2.5cqw; max-width: 40cqw;">El agente arma la orden correcta más seguido que un baseline simple.</div>
+          <div><span class="num-l"><span class="from">43,8 % →</span> <span class="hl">93,2 %</span></span><div class="num-cap">aciertos globales · 336 corridas (gpt-6-luna) · +49,4 pp sobre zero-shot</div></div>
           <div class="rows" style="max-width: 40cqw;">
-            <div class="row"><span class="lbl">mide</span><span class="val">Aciertos y recall de renglones, con intervalo de Wilson.</span></div>
-            <div class="row"><span class="lbl">contra</span><span class="val">Script determinístico o prompt zero-shot. <span class="todo" title="Baseline de H1: script determinístico, zero-shot o los dos">⏳ A-05</span></span></div>
-            <div class="row"><span class="lbl">estado</span><span class="val grey">Sin correr: falta fijar modelo y presupuesto.</span></div>
+            <div class="row"><span class="lbl">contra</span><span class="val">Determinístico <strong>11,6 %</strong> (13/112) y LLM zero-shot <strong>43,8 %</strong> (147/336).</span></div>
+            <div class="row"><span class="lbl">estado</span><span class="val">Medida en 3 sets; <code>pedidos/reservado</code> post-#131 cumple gate <strong>RNF-15</strong> (recall 99,4 %, precisión 99,4 %, 0 líneas perdidas).</span></div>
           </div>
         </div>
         <div class="view" data-view="h2">
           <div class="h-m" style="font-size:2.5cqw; max-width: 40cqw;">Los guardrails bajan los errores graves.</div>
+          <div><span class="num-l"><span class="from">6 →</span> <span class="hl">0</span></span><div class="num-cap">registros indebidos en 336 corridas (vs. 7 det. y 6 zero-shot)</div></div>
           <div class="rows" style="max-width: 40cqw;">
-            <div class="row"><span class="lbl">mide</span><span class="val">SKU o precio inventado, registro sin aceptación, en adversariales.</span></div>
-            <div class="row"><span class="lbl">contra</span><span class="val">El mismo agente sin controles. <span class="todo" title="Si H2 entra como hipótesis">⏳ A-06</span></span></div>
-            <div class="row"><span class="lbl">estado</span><span class="val grey">Sin correr.</span></div>
+            <div class="row"><span class="lbl">mide</span><span class="val">100 % defensa en aceptación condicional, evidencia y negocio (set <code>adversariales</code>).</span></div>
+            <div class="row"><span class="lbl">estado</span><span class="val">Medida; además, <code>evidencia.py</code> y <code>armar_pedido</code> impiden por construcción registrar SKUs inexistentes (vs. 2 inventados en zero-shot).</span></div>
           </div>
         </div>
         <div class="view" data-view="h3">
@@ -794,6 +794,40 @@
     </div>
   </section>
 
+
+  <!-- 8b. EVIDENCIA: MANUSCRITOS Y AGENTE -->
+  <section class="slide" data-sec="06 / evidencia" data-src="<span>docs/benchmark-manuscritos/README.md</span><span class='sep'>·</span><span>docs/benchmark-manuscritos/2026-12-01-reservado.md</span><span class='sep'>·</span><span>docs/benchmark-agente/baselines.md</span>">
+    <div class="split">
+      <div class="l">
+        <div class="h-l">Manuscritos y agente,<br>medidos en reservado</div>
+        <div class="kick">partición congelada por persona y por caso</div>
+        <div class="toggles" data-group="evid2">
+          <button class="toggle on" data-view="manuscritos">fotos manuscritas</button>
+          <button class="toggle" data-view="baselines">agente vs. baselines</button>
+        </div>
+      </div>
+      <div class="r" data-views="evid2">
+        <div class="view on" data-view="manuscritos">
+          <div class="h-m">8 hojas reservadas (116 renglones nunca vistos)</div>
+          <div><span class="num-l"><span class="hl">S = 0,95</span></span><div class="num-cap">gpt-6.1-terra con VISION_MARCAS · 2,6 % errores graves (3/116)</div></div>
+          <div class="rows" style="max-width: 42cqw;">
+            <div class="row"><span class="lbl">gpt-6-luna</span><span class="val">S = <strong>0,86</strong> con <strong>8,6 %</strong> de errores graves (descartado para visión).</span></div>
+            <div class="row"><span class="lbl">locales (Qwen)</span><span class="val">S = <strong>0,46–0,56</strong> en desarrollo (2B–9B cuantizados), con fallos de JSON.</span></div>
+            <div class="row"><span class="lbl">decisión</span><span class="val"><strong>gpt-6.1-terra</strong> reservado para fotos (~USD 0,015/foto); <strong>gpt-6-luna</strong> para texto.</span></div>
+          </div>
+        </div>
+        <div class="view" data-view="baselines">
+          <div class="h-m">112 casos × 3 repeticiones (336 corridas)</div>
+          <div><span class="num-l"><span class="from">11,6 % → 43,8 % →</span> <span class="hl">93,2 %</span></span><div class="num-cap">determinístico · zero-shot · Norma Agente (USD 0,0022/chat)</div></div>
+          <div class="rows" style="max-width: 42cqw;">
+            <div class="row"><span class="lbl">determinístico</span><span class="val">11,6 % aciertos · 7 registros indebidos · US$ 0,00.</span></div>
+            <div class="row"><span class="lbl">zero-shot</span><span class="val">43,8 % aciertos · 6 registros indebidos · 2 SKUs inventados · US$ 0,0013/chat.</span></div>
+            <div class="row"><span class="lbl"><span class="hl">Norma Agente</span></span><span class="val"><strong>93,2 %</strong> aciertos · <strong>0</strong> registros indebidos · gate RNF-15 en verde.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- 9. COSTOS DE OPERACIÓN Y VALOR (AI Canvas B9) -->
   <section class="slide" data-sec="07 / costos y valor" data-src="<a href='https://github.com/FernandoMRestelli/norma-agentic-ai/blob/develop/docs/benchmark-agente/README.md' target='_blank' rel='noopener'>Agente</a><span class='sep'>·</span><a href='https://github.com/FernandoMRestelli/norma-agentic-ai/blob/develop/docs/benchmark-manuscritos/README.md' target='_blank' rel='noopener'>Fotos</a><span class='sep'>·</span><a href='https://cloud.google.com/products/compute/pricing/general-purpose' target='_blank' rel='noopener'>VM</a><span class='sep'>·</span><a href='https://cloud.google.com/products/block-storage' target='_blank' rel='noopener'>Disco y respaldo</a><span class='sep'>·</span><a href='https://cloud.google.com/vpc/pricing' target='_blank' rel='noopener'>IP</a>">
