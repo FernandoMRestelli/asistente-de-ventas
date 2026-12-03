@@ -187,6 +187,11 @@ def _limpiar_base_y_checkpoints() -> None:
         session.execute(delete(ConversationRecord))
         session.execute(delete(ProcessedMessageRecord))
         session.commit()
+    if norma_agent.get_agent.cache_info().currsize:
+        checkpointer = getattr(norma_agent.get_agent().graph, "checkpointer", None)
+        conn = getattr(checkpointer, "conn", None)
+        if conn is not None:
+            conn.close()
     norma_agent.get_agent.cache_clear()
     cp_path = Path(get_settings().checkpoint_db)
     for suffix in ("", "-shm", "-wal"):
