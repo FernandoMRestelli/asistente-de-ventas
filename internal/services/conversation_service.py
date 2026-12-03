@@ -178,13 +178,17 @@ def _abrir_conversacion(customer_id: str, channel: Channel, now: datetime | None
         return ConversacionAbierta(nueva.id, nueva=True, tenia_propuesta_vencida=tenia_propuesta_vencida)
 
 
-def _touch_conversation(conversation_id: int, now: datetime | None = None) -> None:
-    """Actualiza la fecha de última actividad de una conversación que sigue abierta (RF-28)."""
+def _touch_conversation(
+    conversation_id: int, now: datetime | None = None, derivation_reason: str | None = None
+) -> None:
+    """Actualiza la fecha de última actividad de una conversación que sigue abierta (RF-28, RF-169)."""
     momento = now or _clock()
     with SessionLocal() as session:
         conv = session.get(ConversationRecord, conversation_id)
         if conv and conv.status == "abierta":
             conv.updated_at = momento
+            if derivation_reason and not conv.derivation_reason:
+                conv.derivation_reason = derivation_reason
             session.commit()
 
 
@@ -398,7 +402,11 @@ def handle_message(message: IncomingMessage) -> ChannelReply:
             if nuevo_estado == "derivada":
                 _notify_operator_derivation(conversation_id, message.channel, outcome.derivation_reason)
         else:
-            _touch_conversation(conversation_id)
-            if getattr(outcome, "tiene_a_consultar", False):
+            tiene_a_consultar = getattr(outcome, "tiene_a_consultar", False)
+            _touch_conversation(
+                conversation_id,
+                derivation_reason="a_consultar" if tiene_a_consultar else None,
+            )
+            if tiene_a_consultar:
                 _notify_operator_a_consultar(conversation_id, message.channel)
     return ChannelReply(text=outcome.message)

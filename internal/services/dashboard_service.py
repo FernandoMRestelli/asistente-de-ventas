@@ -594,6 +594,8 @@ def get_conversations(state: str | None = None) -> list[DashboardConversationIte
                     ConversationRecord.resolution_type.is_not(None),
                 )
             )
+        elif state == "a_consultar":
+            query = query.where(ConversationRecord.derivation_reason == "a_consultar")
         elif state:
             query = query.where(ConversationRecord.status == state)
         query = query.order_by(ConversationRecord.updated_at.desc())
@@ -729,7 +731,8 @@ def resolve_conversation(
         conv = session.get(ConversationRecord, conversation_id)
         if not conv:
             raise HTTPException(status_code=404, detail="Conversación no encontrada")
-        if conv.status != "derivada":
+        es_consulta_atendible = conv.status == "abierta" and conv.derivation_reason == "a_consultar"
+        if conv.status != "derivada" and not es_consulta_atendible:
             raise HTTPException(
                 status_code=409,
                 detail=(

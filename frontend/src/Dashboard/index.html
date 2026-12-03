@@ -650,6 +650,7 @@
         <div class="flex items-center space-x-2 self-start sm:self-auto">
           <select id="convStateFilter" class="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-zinc-800 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-brand-5/40">
             <option value="derivada">Pendientes</option>
+            <option value="a_consultar">Consultas (a_consultar)</option>
             <option value="resuelta">Resueltas</option>
             <option value="todas">Historial</option>
           </select>
@@ -1967,7 +1968,7 @@
               <td class="px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400 whitespace-nowrap tabular-nums">${escapeHtml(dateStr)}</td>
               <td class="px-4 py-3 text-right">
                 <button onclick="openConversationModal(${c.id})" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-900 transition">
-                  ${c.status === 'derivada' ? 'Atender' : 'Ver'}
+                  ${(c.status === 'derivada' || (c.status === 'abierta' && c.derivation_reason === 'a_consultar')) ? 'Atender' : 'Ver'}
                 </button>
               </td>
             </tr>
@@ -2002,7 +2003,10 @@
       const container = document.getElementById('convCartItems');
       const totalsBox = document.getElementById('convCartTotals');
       const badge = document.getElementById('convCartStatusBadge');
-      const isEditable = currentConvData && currentConvData.status === 'derivada';
+      const isEditable = currentConvData && (
+        currentConvData.status === 'derivada' ||
+        (currentConvData.status === 'abierta' && currentConvData.derivation_reason === 'a_consultar')
+      );
 
       if (cartDirty) {
         badge.textContent = 'Modificado (se actualizará al enviar)';
@@ -2165,6 +2169,7 @@
       condicion_comercial: 'Condición comercial / descuento o pago',
       solicitud_humano: 'El cliente pidió hablar con una persona',
       reclamo: 'Reclamo o devolución',
+      a_consultar: 'Consulta de producto del rubro no cargado en catálogo',
       fallas_repetidas: 'Derivado tras fallas técnicas repetidas',
       aclaraciones_repetidas: 'Derivado tras aclaraciones repetidas sin borrador',
       otro: 'Derivación general a equipo humano'
@@ -2203,6 +2208,7 @@
     function preselectScenarioByReason(reason) {
       if (reason === 'condicion_comercial') return 'descuento_volumen';
       if (reason === 'reclamo') return 'reclamo';
+      if (reason === 'a_consultar') return 'producto_no_encontrado';
       return 'mensaje_directo';
     }
 
@@ -2335,12 +2341,13 @@
         document.getElementById('convDiscountPct').value = data.discount_percentage ?? 10;
         document.getElementById('convOrderNotes').value = data.order_notes || '';
         document.getElementById('convOperatorNotes').value = data.operator_notes || '';
-        document.getElementById('convReactivateBot').checked = data.status === 'derivada' && !data.is_expired;
+        const canAttend = data.status === 'derivada' || (data.status === 'abierta' && data.derivation_reason === 'a_consultar');
+        document.getElementById('convReactivateBot').checked = canAttend && !data.is_expired;
         document.getElementById('convCloseConversation').checked = data.status === 'resuelta' || Boolean(data.is_expired);
 
         const canSendMsg = data.channel === 'telegram';
-        document.getElementById('convMessageText').disabled = !canSendMsg || data.status !== 'derivada';
-        document.getElementById('btnSubmitResolution').disabled = data.status !== 'derivada';
+        document.getElementById('convMessageText').disabled = !canSendMsg || !canAttend;
+        document.getElementById('btnSubmitResolution').disabled = !canAttend;
 
         updateScenarioUI();
         if (!canSendMsg) {

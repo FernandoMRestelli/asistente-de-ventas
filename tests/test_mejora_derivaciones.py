@@ -193,6 +193,23 @@ def test_alerta_a_consultar_no_bloqueante_y_sin_ruido_fuera_del_rubro(monkeypatc
         conv = session.scalar(select(ConversationRecord).where(ConversationRecord.customer_id == "telegram:111"))
         assert conv is not None
         assert conv.status == "abierta"
+        assert conv.derivation_reason == "a_consultar"
+        conv_id = conv.id
+
+    # Aparece en el Dashboard bajo filtro `a_consultar` y `todas`, y el operador puede responderle
+    assert [c.id for c in dashboard_service.get_conversations(state="a_consultar")] == [conv_id]
+    assert conv_id in [c.id for c in dashboard_service.get_conversations(state="todas")]
+    res = dashboard_service.resolve_conversation(
+        conv_id,
+        ConversationResolveRequest(
+            resolution_type="producto_no_encontrado",
+            message="Te conseguimos Igora Royal a pedido para el viernes.",
+            reactivate_bot=True,
+        ),
+    )
+    assert res.status == "abierta"
+    assert len(tg.sent) == 2
+    assert tg.sent[1][0] == 111
 
 
 def test_silencio_transcribe_audio_y_lee_imagen_con_fallback(monkeypatch):
