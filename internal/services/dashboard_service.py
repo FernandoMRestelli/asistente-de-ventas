@@ -611,10 +611,11 @@ def get_conversations(state: str | None = None) -> list[DashboardConversationIte
             query = query.where(
                 and_(
                     ConversationRecord.resolution_type.is_not(None),
+                    ConversationRecord.resolution_type != "sin_resolver",
                     ConversationRecord.status != "derivada",
                 )
             )
-        elif state == "derivada":
+        elif state in ("derivada", "no_resueltas"):
             query = query.where(
                 or_(
                     ConversationRecord.status == "derivada",
@@ -623,6 +624,7 @@ def get_conversations(state: str | None = None) -> list[DashboardConversationIte
                         ConversationRecord.derivation_reason == "a_consultar",
                         ConversationRecord.resolution_type.is_(None),
                     ),
+                    ConversationRecord.resolution_type == "sin_resolver",
                 )
             )
         elif state:
@@ -632,6 +634,10 @@ def get_conversations(state: str | None = None) -> list[DashboardConversationIte
         items: list[DashboardConversationItem] = []
         for r in records:
             waiting_minutes, is_expired = _derivation_sla(r, now_utc)
+            if state == "derivada" and (is_expired or r.resolution_type == "sin_resolver"):
+                continue
+            if state == "no_resueltas" and not (is_expired or r.resolution_type == "sin_resolver"):
+                continue
             silenced_count = _count_silenced_messages(r.id) if r.status == "derivada" else 0
             items.append(
                 DashboardConversationItem(

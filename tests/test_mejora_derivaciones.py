@@ -319,13 +319,16 @@ def test_summary_y_cola_derivaciones_sla_historial_y_silenciados():
     assert summary.expired_derivations_count == 1
 
     pendientes = {c.id: c for c in dashboard_service.get_conversations(state="derivada")}
-    assert set(pendientes) == {activa_id, vencida_id}
+    assert set(pendientes) == {activa_id}
     assert pendientes[activa_id].is_expired is False
     assert pendientes[activa_id].waiting_minutes is not None and pendientes[activa_id].waiting_minutes >= 29
     assert pendientes[activa_id].silenced_messages_count == 1
-    assert pendientes[vencida_id].is_expired is True
 
-    resueltas = [c.id for c in dashboard_service.get_conversations(state="resuelta")]
+    no_resueltas = {c.id: c for c in dashboard_service.get_conversations(state="no_resueltas")}
+    assert set(no_resueltas) == {vencida_id}
+    assert no_resueltas[vencida_id].is_expired is True
+
+    resueltas = [c.id for c in dashboard_service.get_conversations(state="atendidas")]
     assert resueltas == [resuelta_id]
 
     historial = {c.id for c in dashboard_service.get_conversations(state="todas")}
