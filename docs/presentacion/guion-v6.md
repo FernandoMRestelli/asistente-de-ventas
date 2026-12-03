@@ -28,7 +28,7 @@ reales equivalente al de fotos.
 ### 1. Portada · 0:15
 
 > Somos el grupo 10. Les vamos a mostrar Norma, un agente que toma los pedidos de una distribuidora de perfumería
-> tal como llegan, ya sea una foto de una lista escrita a mano, un audio o un mensaje, y los convierte en órdenes.
+> tal como llegan, ya sea una foto de una lista escrita a mano, un audio o un mensaje, y los convierte en órdenes de compra.
 
 ### 2. El problema · 1:00
 
