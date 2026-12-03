@@ -34,10 +34,13 @@ def telegram_env(monkeypatch):
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:token-de-prueba")
     monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", f"{USUARIO}, 222")
     monkeypatch.setenv("TELEGRAM_WEBHOOK_SECRET", "secreto-webhook")
+    monkeypatch.setenv("MESSAGE_GROUP_SECONDS", "0")
     get_settings.cache_clear()
+    telegram_service._agrupador = None
     telegram_service.processed_updates.clear()
     yield
     get_settings.cache_clear()
+    telegram_service._agrupador = None
     telegram_service.processed_updates.clear()
 
 
@@ -162,8 +165,20 @@ def test_mensajes_seguidos_llegan_juntos_al_orquestador(monkeypatch, orquestador
     assert bot.sent == [("send_message", USUARIO, "respuesta")]
 
 
+def test_ventana_agrupacion_por_defecto_es_6_segundos(monkeypatch):
+    """RF-74 / D-26: sin MESSAGE_GROUP_SECONDS en .env, la ventana por defecto es de 6 s."""
+    monkeypatch.delenv("MESSAGE_GROUP_SECONDS", raising=False)
+    get_settings.cache_clear()
+    telegram_service._agrupador = None
+    assert get_settings().message_group_seconds == 6.0
+    agrupador = telegram_service.get_agrupador()
+    assert agrupador is not None
+    assert agrupador.ventana == 6.0
+    assert agrupador.maximo == 20.0
+
+
 def test_sin_ventana_cada_mensaje_se_contesta_al_llegar(orquestador):
-    """RF-74: por defecto no se agrupa, como hasta ahora."""
+    """RF-74: con MESSAGE_GROUP_SECONDS=0 no se agrupa y cada mensaje se contesta al llegar."""
     bot = FakeTelegram()
     telegram_service.handle_update(mensaje(update_id=1, text="Pantene"), bot)
     telegram_service.handle_update(mensaje(update_id=2, text="2 sh 400"), bot)

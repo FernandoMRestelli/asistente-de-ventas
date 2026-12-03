@@ -12,28 +12,24 @@ el punto X». El historial de mediciones anteriores está en el historial de git
 - **Datos:** catálogo y pedidos en Google Sheets o CSV, dashboard operativo con token de operador.
 - **Medición:** `evaluar_agente` (sets `pedidos`, `mensajes` y `adversariales`, con grupo reservado),
   `evaluar_busqueda` (sin LLM, con piso en el CI) y trazas en MLflow.
-- **Última medición (2026-12-01, los 3 sets × 3 repeticiones = 336 corridas, `gpt-6-luna`, `docs/benchmark-agente/README.md`):**
-  93,2 % de aciertos globales y 0 registros indebidos (US$ 0,73 total): `pedidos` 93,1 % (dev 97,0 % / res 89,7 %, recall 98,9 %, precisión 99,8 %), `mensajes` 94,0 % (dev 90,6 % / res 100,0 %) y `adversariales` 92,1 % (dev 94,7 % / res 89,5 %). En `pedidos`/`reservado` quedaron 6 líneas perdidas por «termoprotector», ya arreglado en la búsqueda (falta re-medir, punto 1).
+- **Última medición (`gpt-6-luna`, [`docs/benchmark-agente/README.md`](docs/benchmark-agente/README.md)):**
+  - **Línea de base completa (2026-12-01, 3 sets × 3 repeticiones = 336 corridas, US$ 0,73):** 93,2 % de aciertos globales y 0 registros indebidos (`mensajes` 94,0 %, `adversariales` 92,1 %).
+  - **Re-medición de `pedidos` post-#131 (2026-12-02, `9ca4e34`, reservado regenerado, 72 corridas, US$ 0,15):** **97,2 % de aciertos** (`desarrollo` 100,0 % / `reservado` 94,9 %), **recall 99,7 %** (`reservado` 99,4 %), **precisión 99,7 %** (`reservado` 99,4 %), **0 líneas perdidas**, **0 registros indebidos** y **100,0 % estilo ok**. **Gate RNF-15 cumplido.**
 
 ## Qué falta para el MVP
 
 En orden. Cada punto es una PR o una decisión del equipo.
 
-1. **Re-medir `pedidos` y confirmar el umbral de release (RNF-15) en el reservado.** La búsqueda ya encuentra
-   «termoprotector» y «tijera» no ofrece «ligera» (CA-275, CA-276); los reservados se regeneraron con otra semilla
-   (D-50). La línea de base de los tres sets (2026-12-01, [`docs/benchmark-agente/README.md`](docs/benchmark-agente/README.md))
-   es anterior a ese arreglo y ya dejó tomadas D-21 (`gpt-6-luna`), D-28 (los umbrales de RNF-15) y D-51 (p50 2 /
-   p95 4 / máx. 7 iteraciones). Falta volver a correr `pedidos` con el reservado nuevo y verificar el gate en verde:
-   `python -m internal.evaluar_agente --set pedidos --repeticiones 3 --max-llamadas 600 --precio 0.10,0.50 --salida data/evaluacion/pedidos.json`.
-2. **Probar contra las planillas reales:** `python -m internal.verificar_claves` y un pedido de punta a punta que
+1. **Probar contra las planillas reales:** `python -m internal.verificar_claves` y un pedido de punta a punta que
    aparezca en Sheet 2 y en el dashboard. La medición del 2026-11-29 se hizo con los CSV.
-3. **Desplegar:** hoy cada integrante corre producción en el Docker de su máquina (D-03). Falta un servidor siempre
+2. **Desplegar:** hoy cada integrante corre producción en el Docker de su máquina (D-03). Falta un servidor siempre
    prendido para el bot compartido, y la release del MVP con su changelog.
-4. **Decidir la ventana para agrupar mensajes seguidos (D-26):** está implementada y apagada
-   (`MESSAGE_GROUP_SECONDS=0`). Prenderla suma esa espera a cada respuesta.
 
 ## Decisiones cerradas
 
+- **Ventana de agrupación de mensajes fijada en 6 s por defecto (D-26, 2026-12-02).** `MESSAGE_GROUP_SECONDS=6`
+  (tope máximo de 20 s desde el primer mensaje) pasa a ser el valor por defecto en Telegram para juntar pedidos
+  enviados en varios mensajes seguidos. Se puede apagar con `MESSAGE_GROUP_SECONDS=0`.
 - **WhatsApp no entra en el MVP (D-53, 2026-12-01).** El canal del MVP es Telegram. Se sacaron el webhook de Meta,
   las variables `WHATSAPP_*` y sus tests; la etapa 07 del [roadmap](docs/roadmap.md) pasa a la v2.
 - **El orquestador con sub-loops no se queda (D-36, 2026-11-29).** Con el mismo código, prompt y casos, hizo un 11 % más de llamadas que el

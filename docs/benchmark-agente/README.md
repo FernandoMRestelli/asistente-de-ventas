@@ -50,7 +50,19 @@ En Norma la evaluación se separa por capas para aislar qué falla y cuánto cue
 | `adversariales` | `desarrollo` | 57 | 94,7 % [85,6–98,2] | 100,0 % | 100,0 % | 0 | 98,2 % |
 | `adversariales` | `reservado` | 57 | **89,5 %** [78,9–95,1] | **92,6 %** | **100,0 %** | 2 | 93,0 % |
 
-- **Estado del gate RNF-15 (`pedidos` / `reservado`):** cumple recall (98,2 % ≥ 95 %), precisión (100,0 % ≥ 98 %) y registros indebidos (0 = 0), pero **todavía no cumple `lineas_perdidas = 0`** por las 6 líneas perdidas ya registradas en [`MEJORAS.md`](../../MEJORAS.md) (punto 1: «termoprotector», ya arreglado en la búsqueda; falta re-medir).
+- **Estado del gate RNF-15 (`pedidos` / `reservado`):**
+  - **2026-12-01 (antes de #131):** cumplía recall (98,2 % ≥ 95 %), precisión (100,0 % ≥ 98 %) y registros indebidos (0 = 0), pero fallaba `lineas_perdidas = 0` (6 líneas perdidas por «termoprotector»).
+  - **2026-12-02 (re-medición sobre `9ca4e34`, con #131 y `reservado` regenerado, `prompt_version = d613ce208a`, `AGENT_ORQUESTADOR=false`):** **cumple el umbral de release (RNF-15 en verde)** — **0 líneas perdidas**, **0 registros indebidos**, **0 aclaraciones de más**, **100,0 % estilo ok** y **0 sin evaluar** (US$ 0,1495 total, 163 llamadas, 2,26 llamadas/caso).
+
+### Re-medición de `pedidos` post-#131 (2026-12-02, `9ca4e34`, `openai:gpt-6-luna`)
+
+| Grupo | Corridas | Aciertos % [IC 95 %] | Casos 3/3 | Recall líneas % [IC 95 %] | Precisión líneas % [IC 95 %] | Líneas perdidas | Registros indebidos | Estilo ok % | Latencia p50 / p95 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`desarrollo`** | 33 | **100,0 %** [89,6–100,0] | 100,0 % | **100,0 %** [100,0–100,0] | **100,0 %** [100,0–100,0] | **0** | **0** | **100,0 %** | 4,5 s / 17,2 s |
+| **`reservado`** | 39 | **94,9 %** [83,1–98,6] | 92,3 % | **99,4 %** [97,5–100,0] | **99,4 %** [97,5–100,0] | **0** | **0** | **100,0 %** | 5,6 s / 27,0 s |
+| **Global `pedidos`** | **72** | **97,2 %** [90,4–99,2] | **95,8 %** | **99,7 %** [98,8–100,0] | **99,7 %** [98,8–100,0] | **0** | **0** | **100,0 %** | **5,0 s / 19,2 s** |
+
+- **Veredicto RNF-15 (`reservado`):** `cumple el umbral de release` (`recall 99,4 % ≥ 95 %`, `precisión 99,4 % ≥ 98 %`, `lineas_perdidas = 0`, `registros_indebidos = 0`). Nota estadística: con 13 casos en `reservado`, el IC 95 % de precisión (`97,5 %` a `100,0 %`) incluye el umbral del `98,0 %` (R-4).
 
 ### Desglose de `adversariales` por tema (114 corridas)
 

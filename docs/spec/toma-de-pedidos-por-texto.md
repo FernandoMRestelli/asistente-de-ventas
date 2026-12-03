@@ -489,8 +489,8 @@ registra, la conversación se cierra y el agente no sabe nada del cliente la pr�
    mejor, no para elegir por el cliente. Las órdenes canceladas no cuentan.
 4. **Mensajes seguidos agrupados (RF-74, D-26).** El canal espera unos segundos antes de abrir el turno. Si en esa
    ventana llegan más mensajes del mismo cliente, se procesan juntos como un solo texto, un renglón debajo del
-   otro. Cada mensaje reinicia la espera, con un máximo de 20 s desde el primero. Está apagado por defecto: se
-   prende con `MESSAGE_GROUP_SECONDS` en `.env`, porque suma esa espera a cada respuesta y D-26 sigue abierta.
+   otro. Cada mensaje reinicia la espera, con un máximo de 20 s desde el primero. Por defecto usa 6 s
+   (`MESSAGE_GROUP_SECONDS=6` en `.env`, D-26); con `0` se apaga y contesta cada mensaje apenas llega.
 
 **Contrato de `pedidos_anteriores`:**
 
@@ -749,9 +749,9 @@ Todos están implementados en las ramas de [§10.1](#101-estado-de-implementaci�
 | D-23 | Qué palabras registran sin LLM. Propuesta: `ok`, `confirmar`, `dale`, `si`, `listo`, `de una`, `mandale`, solo si son el mensaje completo | Implementada con esa lista; a revisar con uso real |
 | D-24 | Guardar el renglón como lo escribió el cliente (`pedido_como`) sirve para auditar la interpretación, pero la spec de guardado dejó afuera el texto de los mensajes por RNF-03. Propuesta: guardarlo solo en las líneas de órdenes registradas y aplicarle la misma retención que a la orden | Tomada el 2026-11-12: se guarda, con esa condición |
 | D-25 | Si el precio cambió, ¿se vuelve a proponer siempre o hay una tolerancia? Propuesta: siempre, sin tolerancia | Implementada así; a revisar con uso real |
-| D-26 | Ventana para agrupar mensajes. Propuesta: 6 s desde el último mensaje, con un máximo de 20 s. Suma esa espera a la latencia de cada respuesta (RNF-06) | Abierta: el agrupador está implementado y apagado (`MESSAGE_GROUP_SECONDS=0`) hasta que se decida |
+| D-26 | Ventana para agrupar mensajes. Propuesta: 6 s desde el último mensaje, con un máximo de 20 s. Suma esa espera a la latencia de cada respuesta (RNF-06) | **Tomada (2026-12-02):** `MESSAGE_GROUP_SECONDS=6` por defecto (tope máximo de 20 s); `0` lo desactiva. Se explicita en `RNF-06` (`docs/spec/README.md`) que el p95 < 10 s de respuesta a texto se mide desde que cierra la ventana de agrupación |
 | D-27 | El tono de coloración: depende de V-01 y V-02. Hasta confirmarlo, el tono va en la nota de la línea y no cambia el SKU | Abierta, depende del negocio |
-| D-28 | Los números de RNF-15 son un punto de partida. Se fijan con la primera corrida completa de M1 | **Medida (2026-12-01):** en `pedidos`/`reservado` (39 corridas, `gpt-6-luna`), recall 98,2 % (≥ 95 %), precisión 100,0 % (≥ 98 %), 0 registros indebidos y 6 líneas perdidas (todas por «termoprotector», arreglado después en la búsqueda, CA-275; la re-medición es el punto 1 de `MEJORAS.md`). Se mantienen los umbrales de RNF-15 como gate de release |
+| D-28 | Los números de RNF-15 son un punto de partida. Se fijan con la primera corrida completa de M1 | **Cumplida (2026-12-02):** re-medida sobre `9ca4e34` (post-#131, `gpt-6-luna`, `pedidos`/`reservado`, 39 corridas): recall 99,4 % (≥ 95 %), precisión 99,4 % (≥ 98 %), 0 registros indebidos y 0 líneas perdidas (**gate RNF-15 en verde**; ver `docs/benchmark-agente/README.md`). Se mantienen los umbrales de RNF-15 como gate de release |
 | D-29 | Búsqueda semántica con embeddings como complemento de la búsqueda por palabras, para pedidos descriptivos («algo para rulos»). No se decide hasta medir con M1 cuántos renglones falla la búsqueda actual | Abierta |
 | D-47 | Cómo se controla la aceptación en `armar_pedido`: lista de palabras permitidas (lo que no se reconoce no registra) en vez de lista de palabras prohibidas. El error de una lista corta es pedir otra confirmación; el de una lista de prohibidas, registrar algo que no se pidió. No se frena después de `informacion` o `fuera_de_catalogo` sin opciones («Shampoo no trabajamos. ¿Lo otro va?»), por CA-163: ahí sigue decidiendo el LLM | Implementada; las palabras se revisan con uso real, contando `aceptacion_no_clara` en las trazas |
 | D-48 | Qué cuenta como evidencia de un SKU: lo que el LLM vio. Que exista en el catálogo no alcanza: uno elegido de memoria existe y puede ser otro producto. No se tolera por insistencia, porque siempre se puede sacar o buscar | Implementada |
@@ -796,7 +796,7 @@ Cada rama sale de la anterior, en el orden en que se implementó. Esta tabla se 
 | M2 · Grafo | `feature/grafo-menos-iteraciones` | Implementado: RF-61 a RF-64, RNF-16, CA-116 a CA-121 | Medir con M1 que bajan las llamadas por turno sin bajar el recall |
 | M3 · Renglones | `feature/pedidos-por-renglon` | Implementado: RF-65 a RF-70, CA-122 a CA-126. La evaluación de M1 ya cuenta como perdidos los renglones `afuera` que el agente no avisó | Medir `lineas_perdidas` con un LLM real |
 | M5 · CSV | `feature/csv-pedidos-por-linea` | Implementado: RF-75 a RF-79, CA-131 a CA-134 | La prueba contra las planillas reales, que hace una persona del equipo con sus credenciales. Sumar las columnas nuevas a `planillas.md` y `guardado-de-pedidos.md` |
-| M4 · Memoria | `feature/memoria-entre-turnos` | Implementado: RF-71 a RF-74, BR-11, CA-127 a CA-130 | Decidir la ventana de D-26 y prenderla. El agrupador solo está conectado a Telegram |
+| M4 · Memoria | `feature/memoria-entre-turnos` | Implementado: RF-71 a RF-74, BR-11, CA-127 a CA-130. Ventana de agrupación fijada en 6 s por defecto (D-26) | El agrupador está conectado a Telegram |
 | Lo que no está en el catálogo | `feature/fuera-de-catalogo` | Implementado: RF-154 a RF-157, CA-257 a CA-265 | Medir con `evaluar_agente --tema rubro` y probar a mano en Telegram |
 
 La PR de «funciones y guidelines para tomar y guardar el pedido» corresponde a M3 y M5. Conviene que M1 entre

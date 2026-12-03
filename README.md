@@ -148,7 +148,7 @@ cliente distinto (`telegram:<id>`).
 
 | Variable | Para qué | Por defecto |
 |---|---|---|
-| `MESSAGE_GROUP_SECONDS` | Espera más mensajes seguidos del mismo cliente antes de contestar | `0`: contesta cada mensaje |
+| `MESSAGE_GROUP_SECONDS` | Espera más mensajes seguidos del mismo cliente antes de contestar (máx. 20 s) | `6` s (`0`: contesta cada mensaje) |
 | `AGENT_MAX_ITERATIONS`, `AGENT_MAX_SECONDS_PER_TURN`, `AGENT_MAX_TOKENS_PER_TURN` | Tope de cada respuesta del agente | `50`, `300` s y `200000` tokens |
 | `AGENT_ORQUESTADOR` | Turno con orquestador y sub-loops ([spec](docs/spec/orquestador-y-sub-loops.md)) | `false` |
 | `CONVERSATION_TIMEOUT_HOURS` | Horas sin actividad antes de descartar un borrador abierto | `24` |
@@ -244,4 +244,5 @@ El detalle de cada pieza está en [docs/architecture.md](docs/architecture.md).
 - [Changelog](CHANGELOG.md): historial de cambios por versión
 - [Mejoras](MEJORAS.md): estado actual, limitaciones y próximos pasos
 - [Benchmark de pedidos escritos a mano](docs/benchmark-manuscritos/README.md): qué modelo lee mejor las fotos
+- [Revisión de antecedentes](docs/antecedentes.md): soluciones de mercado y estado del arte en literatura
 - [Fuentes de datos](docs/data/fuentes.md): catálogo, pedidos privados y accesos
