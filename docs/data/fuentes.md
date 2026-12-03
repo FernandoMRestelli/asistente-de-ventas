@@ -1,100 +1,62 @@
-# Fuentes de datos preparadas
+# Fuentes de datos y generación sintética
 
-Estado al 4 de noviembre de 2026. Seguimiento: issue #2.
+> **Estado:** actualizado al 2026-12-02 (consolida la preparación privada inicial del issue #2 y el inventario completo de fuentes reales, datos sintéticos versionados y controles de calidad del repositorio).
 
-El responsable del proyecto confirmó que los archivos entregados son todo el material disponible.
-Las imágenes y el audio son ejemplos de pedidos. La planilla es la fuente del catálogo.
+El proyecto separa estrictamente los **datos reales privados** (catálogo y pedidos de la distribuidora, nunca versionados en Git) de los **datos sintéticos versionados** en `data_example/` y `tests/fixtures/`, con los que se corren todos los tests y evaluaciones reproducibles.
 
-## Inventario del material
+---
 
-| Tipo | Archivos recibidos | Contenidos únicos | Uso |
-|---|---:|---:|---|
-| Imagen | 5 | 3 | Pedidos manuscritos para evaluación posterior |
-| Audio | 1 | 1 | Pedido hablado para evaluación posterior |
-| Excel | 1 | 1 | Catálogo de productos y precios |
-| **Total** | **7** | **5** | Incluye dos copias exactas de una imagen |
+## 1. Inventario general de fuentes (volumen, actualización y licencia)
 
-Se conservaron los siete originales en Drive privado. El inventario registra ID estable de fuente,
-nombre, tipo, tamaño, SHA-256, duplicados y referencias de Drive. El archivo temporal de bloqueo del
-editor de planillas se excluyó porque no contiene material adicional.
+| Fuente | Ubicación | Volumen | Frecuencia de actualización | Licencia / privacidad | Uso |
+|---|---|---|---|---|---|
+| **Órdenes reales (Sheet 2 / `data/pedidos.csv`)** | Google Sheets privado / `data/` (ignorado por Git) | Creciente por operación | En tiempo real al confirmar cada orden | **Privado** (contiene clientes y pedidos; no se publica) | Seguimiento operativo y dashboard |
+| **Muestra inicial real (Drive privado)** | Carpeta privada (issue #2) | 5 imágenes (3 únicas) + 1 audio + 1 Excel | Estática (entrega inicial del 2026-11-04) | **Privado**, sin anonimizar | Referencia de formato real (marcas, abreviaturas, estructura) |
+| **Catálogo sintético mayorista (`catalogo_test.csv`)** | `data_example/catalogo_test.csv` | **394 productos**, **12 marcas** inventadas | Determinística vía `tests/datos_sinteticos.py` | **Sintético / público** (propio del repo) | Bot en desarrollo (`CATALOG_FILE` por defecto) y todas las evaluaciones |
+| **Catálogo chico de tests (`catalogo_mini.csv`)** | `tests/fixtures/catalogo_mini.csv` | **15 productos**, **8 marcas** | Estática (fixture versionado) | **Sintético / público** | Tests unitarios y conjunto `mensajes` |
+| **Conjunto `pedidos`** | `data_example/pedidos_evaluacion.json` | **24 casos** (11 `desarrollo`, 13 `reservado`) | Versionado; reservados generados por semilla | **Sintético / público** | Evaluación por línea del agente y gate RNF-15 |
+| **Conjunto `mensajes`** | `data_example/mensajes.json` | **50 casos** (32 `desarrollo`, 18 `reservado`) | Versionado; reservados generados por semilla | **Sintético / público** | Evaluación conversacional multi-turno |
+| **Conjunto `adversariales`** | `data_example/adversariales.json` | **38 casos** (19 `desarrollo`, 19 `reservado`) | Versionado; tema `rubro` generado por semilla | **Sintético / público** | Evaluación de guardrails, inyección, aceptación y rubro |
+| **Consultas de búsqueda** | `data_example/consultas_busqueda.json` | **129 consultas** (67 `desarrollo`, 62 `reservado`) | Versionado en Git | **Sintético / público** | Benchmark determinístico del buscador sin LLM (en CI) |
+| **Benchmark de manuscritos** | `data_example/benchmark_manuscritos/` y `tests/fixtures/benchmark_manuscritos/fotos/` | 30 listas ficticias (15 renglones c/u); **16 fotos** de 14 personas (8 `desarrollo` en `tests/fixtures/`, 8 `reservado` congeladas fuera del repo) | Congelado (`congelado.json`, 2026-12-01); fotos nuevas van a `desarrollo` | **Sintético** (listas ficticias); fotos de `desarrollo` achicadas a 1200 px y **sin EXIF**; originales y `reservado` privados | Evaluación de lectura de fotos con VLMs (`docs/benchmark-manuscritos/README.md`) |
+| **Piloto de audio (AR01)** | `docs/benchmark-audio/piloto-ar01.json` | 5 turnos con cambios de cantidad | Estático (evidencia descriptiva) | **Sintético / público** | Registro del flujo de pedidos por audio |
 
-## Artefactos privados disponibles
+---
 
-| Artefacto | Estado y finalidad |
-|---|---|
-| Carpeta de originales | Siete archivos conservados sin anonimizar ni modificar |
-| Inventario CSV | Siete registros con `drive_file_id`, `drive_url` y `drive_folder_id` |
-| Base SQLite de preparación | Catálogo, inventario y cuatro ejemplos únicos; copia descargable, no base operativa del backend |
-| Ejemplos JSON | Tres imágenes únicas y un audio, con referencias a Drive y anotación pendiente |
-| Google Sheet 1 | Catálogo con 1.090 códigos únicos, descripción, grupo y precio; copia de valores originales en otra pestaña |
-| Google Sheet 2 | Seguimiento vacío de pedidos confirmados, con estados y canales predefinidos |
+## 2. Privacidad, acceso y controles técnicos
 
-La ubicación y los identificadores concretos se consultan en el inventario privado. No se publican
-datos reales, rutas personales, identificadores de archivos privados ni credenciales en este repositorio.
+- **Ningún dato real entra al repositorio público:** `data/`, `.env`, `.env.*` y `credentials/` están en `.gitignore` y bloqueados además para asistentes de IA (`.claude/settings.json`, `.geminiignore`, `AGENTS.md`).
+- **Hooks obligatorios en local y en CI (`pre-commit` + `secretos.yml`):** bloquean secretos (`gitleaks`), claves privadas, archivos > 500 KB, archivos prohibidos (`.opus`, `.m4a`, `.vcf`, `_chat.txt`, `.zip`, `*service-account*.json`), multimedia fuera de `tests/` y números telefónicos argentinos en datos.
+- **Google Sheets (Sheet 1 y Sheet 2):** acceso por cuenta de servicio con permisos por archivo (lectura en Sheet 1, escritura en Sheet 2), sin acceso público por enlace. En desarrollo, si no se configuran `CATALOG_SHEET_ID` ni `ORDERS_SHEET_ID`, todo opera localmente sobre `data_example/catalogo_test.csv` y `data/pedidos.csv`.
+- **Observabilidad sin PII (RNF-03):** MLflow no guarda texto de mensajes por defecto (`MLFLOW_TRACE_TEXT=false`), se prohíbe encenderlo fuera de `APP_ENV=development` y se ignora automáticamente cuando el bot está abierto (`TELEGRAM_ALLOWED_USER_IDS=*`).
 
-## Catálogo para las primeras pruebas
+---
 
-- Se conservan los códigos de producto del Excel como SKU, sin generar una convención nueva.
-- Se preservan las descripciones y los precios de la fuente.
-- `stock` permanece vacío porque la fuente no informa disponibilidad real.
-- Se agregó `stock_ficticio`: enteros de 0 a 100, generados con semilla fija y orden por SKU.
-  Se usa exclusivamente para pruebas; la futura integración debe mapearlo explícitamente en ese entorno.
-- Marca, presentación y alias no se completan manualmente en esta entrega. El responsable decidió
-  usar el catálogo actual como punto de partida y revisar necesidades cuando funcione el agente.
-- Las columnas originales sin encabezado se conservaron sin atribuirles significado de stock o cantidad.
+## 3. Generación y validación de datos sintéticos
 
-Esto prepara una fuente de datos; no prueba aún su compatibilidad con el adaptador del backend ni
-certifica precios o disponibilidad vigentes para operar con clientes.
+Como los pedidos y precios reales son confidenciales, el repositorio incluye generadores reproducibles que replican las trampas reales del dominio sin exponer datos de clientes:
 
-## Seguimiento de órdenes
+### Cómo se generan
+1. **Catálogo sintético mayorista (`tests/datos_sinteticos.py` → `data_example/catalogo_test.csv`):**
+   - `catalogo_mayorista()` genera de forma determinística **394 productos en 12 marcas ficticias**, copiando las dificultades reales observadas en el Excel original: medidas embebidas en el nombre (`X 900 ML`, `X 1 KG`, `X 5 L`), columna `presentacion` vacía, productos en múltiples tamaños, coloraciones sin tono en el nombre y cobertura desigual de categorías por marca.
+   - Regeneración reproducible: `python -m tests.datos_sinteticos > data_example/catalogo_test.csv`.
+2. **Casos reservados determinísticos (`tests/casos_reservados.py`):**
+   - Genera por semilla fija (`SEMILLA_RESERVADOS`) los casos `reservado` de `mensajes.json`, `pedidos_evaluacion.json` y el tema `rubro` de `adversariales.json`, preservando intactos los de `desarrollo`.
+   - Si un caso reservado se inspecciona para corregir el sistema, se rota `SEMILLA_RESERVADOS` y se regeneran los reservados (D-50, M8-1).
+3. **Listas y fotos de manuscritos (`data_example/benchmark_manuscritos/`):**
+   - Se sortean 30 listas ficticias de 15 renglones a partir del pool de `catalogo_test.csv` con trampas deliberadas (abreviaturas, confusión «1»/«7», marcas parecidas, tonos `5.0`, cantidades en palabras).
+   - Voluntarios copiaron a mano las listas y subieron la foto por Google Form; la partición `desarrollo`/`reservado` se asigna por persona con semilla fija (`congelado.json`) para evitar fuga de caligrafía entre grupos.
 
-Una fila por orden, con los encabezados del ejemplo existente de Sheet 2:
+### Cómo se evalúa y controla la calidad del generador sintético
+El repositorio ejecuta controles automáticos en cada PR (`pytest` en CI) sobre los datos sintéticos:
+- **Coherencia e integridad de esquemas (`tests/test_datos_ejemplo.py`):** verifica que todos los JSON y CSV cumplan los contratos Pydantic y que **todo SKU esperado exista en su catálogo correspondiente**.
+- **Control anti-contaminación, anti-fuga y reproducibilidad de reservados (`tests/test_contaminacion.py`):** falla el CI si algún caso `reservado` comparte tres palabras seguidas con prompts, skills o reglas de negocio (`internal/agent/*.md`, `internal/skills/`), si es demasiado similar a un caso de `desarrollo` (D-M8-1) o si los casos reservados dejan de coincidir con `tests/casos_reservados.py` (`test_los_reservados_son_los_del_generador`, evitando ediciones manuales silenciosas).
+- **Piso de calidad del buscador sin LLM (`internal/evaluar_busqueda.py`):** valida en CI las 129 consultas contra `catalogo_test.csv` exigiendo pisos mínimos de `recall@3`, `MRR`, `acierto@1`, abstención y **0 falsos únicos** (RF-119).
 
-`id_orden`, `fecha_hora`, `cliente`, `canal`, `productos`, `notas`, `estado`.
+---
 
-`productos` contiene el detalle de productos y cantidades. Los canales son `web` y `whatsapp`.
-Los estados son `Recibido`, `Preparado`, `Retirado` y `Cancelado`. La hoja usa zona horaria argentina.
-Se verificó que no tiene órdenes cargadas. El backend debe registrar exclusivamente órdenes con
-confirmación explícita del cliente, como exige la spec del MVP; la planilla por sí sola no impone esa regla.
+## 4. Referencias relacionadas
 
-## Acceso y privacidad
-
-- Los originales se conservan privados, sin anonimizar, por decisión del responsable.
-- Se verificaron permisos sin acceso público, por enlace abierto ni para todo un dominio.
-- El propietario conserva el acceso. Los otros dos colaboradores de GitHub aún deben indicar sus
-  cuentas de Google para incorporarlos: la pertenencia al repositorio no concede acceso a Drive.
-- La cuenta de servicio creada por el responsable tiene lectura de los siete originales, catálogo,
-  inventario, base de preparación y ejemplos JSON, y escritura en Sheet 2.
-- Los permisos se otorgaron por archivo. No habilitan listar la carpeta ni acceder automáticamente a
-  nuevos archivos; cada incorporación requiere revisar permisos.
-- La autenticación del backend con esa identidad todavía no se configuró ni se probó.
-- Los permisos privados de Drive no controlan un eventual envío del contenido a un proveedor de IA.
-  Ese procesamiento deberá definirse al implementar la evaluación.
-- La copia local de trabajo excluye el directorio de originales de Git. Los hooks y reglas existentes
-  del repositorio siguen aplicando. No se agrega material privado a los tests ni a artefactos públicos de CI.
-
-## Evaluación pendiente
-
-El responsable decidió conservar los pedidos tal como están y evaluar la interpretación cuando exista
-una instancia funcional del agente. No hay transcripciones, SKU esperados ni cantidades verificadas.
-El inventario técnico completo no equivale a una catalogación del contenido ni a un dataset validado.
-
-Los mínimos del issue original (diez textos, cinco audios, cinco imágenes y tres casos ambiguos)
-no se cumplen con este material. Se difieren para revisar el plan de evaluación; no se fabricaron
-archivos, resultados esperados ni un glosario de términos todavía no verificados.
-
-## Alcance de esta entrega
-
-Preparación de fuentes y registro documental. No implementa el conector de Drive/Sheets, la
-persistencia operativa, el agente ni pruebas de interpretación. Los datos sintéticos existentes en
-`data_example/` y `tests/` siguen siendo la fuente de las pruebas automatizadas.
-
-### Pendientes
-
-- Incorporar a los otros dos colaboradores cuando estén identificadas sus cuentas de Google.
-- Configurar y probar la autenticación del backend, sin entregar claves a asistentes ni publicarlas.
-- Implementar la lectura del catálogo y escritura idempotente de órdenes confirmadas en tareas posteriores.
-- Evaluar los cuatro pedidos únicos con la instancia del agente; documentar correcciones, ambigüedades y glosario.
-- Revisar la cobertura y los criterios originales de cierre del issue #2 con el equipo.
-
-Este documento no declara completadas las etapas 02, 03 o 05 del roadmap ni cierra automáticamente el issue.
+- Detalle de columnas y formato de cada archivo de ejemplo: [`data_example/README.md`](../../data_example/README.md).
+- Configuración de Google Sheets y catálogo por entorno: [`docs/spec/planillas.md`](../spec/planillas.md).
+- Diseño del benchmark de manuscritos y partición congelada: [`docs/spec/benchmark-manuscritos.md`](../spec/benchmark-manuscritos.md).
