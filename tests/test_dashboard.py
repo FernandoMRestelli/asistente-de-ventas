@@ -781,7 +781,7 @@ def test_dashboard_metrics_revenue_granularity_and_breakdown(monkeypatch):
 
 
 def test_dashboard_summary_period_filtering_and_metrics_yesterday(monkeypatch, tmp_path):
-    """Verifica el filtrado por período en /dashboard/summary y units_count / yesterday en /dashboard/metrics."""
+    """CA-299: período all en /dashboard/summary y custom/yesterday en /dashboard/metrics (RF-176)."""
     monkeypatch.setenv("CATALOG_FILE", str(CATALOGO_MINI))
     monkeypatch.setenv("ORDERS_FILE", str(tmp_path / "empty_orders.csv"))
     get_settings.cache_clear()
@@ -832,6 +832,13 @@ def test_dashboard_summary_period_filtering_and_metrics_yesterday(monkeypatch, t
     assert d_7d["orders_today"] == 3
     assert sum(d_7d["orders_by_status"].values()) == 3
 
+    resp_all = client.get("/dashboard/summary?period=all", headers=AUTH_HEADERS)
+    assert resp_all.status_code == 200
+    d_all = resp_all.json()
+    assert d_all["period"] == "all"
+    assert d_all["orders_today"] == 3
+    assert sum(d_all["orders_by_status"].values()) == 3
+
     resp_m_yest = client.get("/dashboard/metrics?granularity=day&period=yesterday", headers=AUTH_HEADERS)
     assert resp_m_yest.status_code == 200
     m_yest = resp_m_yest.json()
@@ -840,6 +847,28 @@ def test_dashboard_summary_period_filtering_and_metrics_yesterday(monkeypatch, t
     assert len(m_yest["time_series"]) == 1
     assert m_yest["time_series"][0]["orders_count"] == 1
     assert m_yest["time_series"][0]["units_count"] == 3
+
+    # Rango personalizado entre fechas (5 días atrás hasta ayer -> 2 pedidos: five_days y yesterday)
+    d_from = dates_by_tag["five_days"].date().isoformat()
+    d_to = dates_by_tag["yesterday"].date().isoformat()
+    resp_custom = client.get(
+        f"/dashboard/metrics?granularity=day&period=custom&date_from={d_from}&date_to={d_to}",
+        headers=AUTH_HEADERS,
+    )
+    assert resp_custom.status_code == 200
+    m_custom = resp_custom.json()
+    assert m_custom["period"] == "custom"
+    assert m_custom["date_from"] == d_from
+    assert m_custom["date_to"] == d_to
+    assert m_custom["active_orders_count"] == 2
+    assert sum(pt["units_count"] for pt in m_custom["time_series"]) == 7
+
+    # Rango invertido -> 400
+    resp_invalid = client.get(
+        f"/dashboard/metrics?period=custom&date_from={d_to}&date_to={d_from}",
+        headers=AUTH_HEADERS,
+    )
+    assert resp_invalid.status_code == 400
 
 
 def test_dashboard_orders_with_discount():
