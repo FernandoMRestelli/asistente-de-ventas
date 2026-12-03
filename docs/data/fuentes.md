@@ -10,7 +10,6 @@ El proyecto separa estrictamente los **datos reales privados** (catálogo y pedi
 
 | Fuente | Ubicación | Volumen | Frecuencia de actualización | Licencia / privacidad | Uso |
 |---|---|---|---|---|---|
-| **Catálogo real (Sheet 1 / `data/catalogo.csv`)** | Google Sheets privado / `data/` (ignorado por Git) | 1.090 SKUs únicos del negocio | Operativa (cuando la distribuidora actualiza precios o stock) | **Privado** (uso interno del negocio; no se publica) | Producción (`docker-compose.prod.yml`) |
 | **Órdenes reales (Sheet 2 / `data/pedidos.csv`)** | Google Sheets privado / `data/` (ignorado por Git) | Creciente por operación | En tiempo real al confirmar cada orden | **Privado** (contiene clientes y pedidos; no se publica) | Seguimiento operativo y dashboard |
 | **Muestra inicial real (Drive privado)** | Carpeta privada (issue #2) | 5 imágenes (3 únicas) + 1 audio + 1 Excel | Estática (entrega inicial del 2026-11-04) | **Privado**, sin anonimizar | Referencia de formato real (marcas, abreviaturas, estructura) |
 | **Catálogo sintético mayorista (`catalogo_test.csv`)** | `data_example/catalogo_test.csv` | **394 productos**, **12 marcas** inventadas | Determinística vía `tests/datos_sinteticos.py` | **Sintético / público** (propio del repo) | Bot en desarrollo (`CATALOG_FILE` por defecto) y todas las evaluaciones |
@@ -50,8 +49,8 @@ Como los pedidos y precios reales son confidenciales, el repositorio incluye gen
 
 ### Cómo se evalúa y controla la calidad del generador sintético
 El repositorio ejecuta controles automáticos en cada PR (`pytest` en CI) sobre los datos sintéticos:
-- **Coherencia e integridad de esquemas (`tests/test_datos_ejemplo.py`):** verifica que todos los JSON y CSV cumplan los contratos Pydantic, que **todo SKU esperado exista en su catálogo correspondiente** y que los archivos generados coincidan exactamente con la salida del generador `tests/casos_reservados.py` (evita ediciones manuales silenciosas).
-- **Control anti-contaminación y anti-fuga (`tests/test_contaminacion.py`):** falla el CI si algún caso `reservado` comparte tres palabras seguidas con prompts, skills o reglas de negocio (`internal/agent/*.md`, `internal/skills/`), o si es demasiado similar a un caso de `desarrollo` (D-M8-1).
+- **Coherencia e integridad de esquemas (`tests/test_datos_ejemplo.py`):** verifica que todos los JSON y CSV cumplan los contratos Pydantic y que **todo SKU esperado exista en su catálogo correspondiente**.
+- **Control anti-contaminación, anti-fuga y reproducibilidad de reservados (`tests/test_contaminacion.py`):** falla el CI si algún caso `reservado` comparte tres palabras seguidas con prompts, skills o reglas de negocio (`internal/agent/*.md`, `internal/skills/`), si es demasiado similar a un caso de `desarrollo` (D-M8-1) o si los casos reservados dejan de coincidir con `tests/casos_reservados.py` (`test_los_reservados_son_los_del_generador`, evitando ediciones manuales silenciosas).
 - **Piso de calidad del buscador sin LLM (`internal/evaluar_busqueda.py`):** valida en CI las 129 consultas contra `catalogo_test.csv` exigiendo pisos mínimos de `recall@3`, `MRR`, `acierto@1`, abstención y **0 falsos únicos** (RF-119).
 
 ---
