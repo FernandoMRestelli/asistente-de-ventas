@@ -10,6 +10,7 @@ Cómo mantenerlo: ver [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ### Cambiado
 
+- `.env.example` alineado con la configuración validada del proyecto: ejemplo de audio actualizado a `openai` / `gpt-4o-mini-transcribe` (piloto AR02–AR10), mención de `mlx` y requisito de `LLM_VISION_API_KEY` en visión, nota sobre herramientas dev del Dashboard en `APP_ENV`, alternativa `groq` en LLM de texto y referencias de RF corregidas (`RF-178` y `RF-170`, también en comentarios de `internal/config.py`). Solo documentación y comentarios.
 - Ventana de agrupación de mensajes seguidos activada por defecto en 6 segundos (`MESSAGE_GROUP_SECONDS=6`, tope máximo 20 s, RF-74 / D-26): cuando un cliente manda un pedido partido en varios mensajes consecutivos en Telegram, el bot los junta en un solo turno. **Cambia producción:** `docker-compose.prod.yml` no fija `MESSAGE_GROUP_SECONDS`, por lo que al desplegar cada mensaje en Telegram pasará a esperar 6 s antes de abrir el turno (se explicita en `RNF-06` que el p95 < 10 s se mide desde que cierra la ventana). Para mantener el comportamiento anterior sin espera al desplegar, fijar `MESSAGE_GROUP_SECONDS=0` en `.env`. No requiere migraciones.
 
 ### Agregado
