@@ -21,7 +21,7 @@ Esta guía explica cómo levantar la demo 100 % remota de Norma en **Render Free
    - **`norma-demo`**: FastAPI + Dashboard (`/dashboard/ui`) + Webhook de Telegram (`/webhook/telegram`).
    - **`norma-mlflow`**: MLflow UI con Basic Auth (`Dockerfile.mlflow`).
 3. Cargar las variables privadas (`sync: false`) en Render:
-   - **En `norma-mlflow`:** `MLFLOW_ADMIN_USER` y `MLFLOW_ADMIN_PASSWORD`.
+   - **En `norma-mlflow`:** `MLFLOW_ADMIN_USER` y `MLFLOW_ADMIN_PASSWORD` *(mínimo 12 caracteres, exigido por MLflow 3.18)*.
    - **En `norma-demo`:**
      - `DEMO_AUTH_USER` y `DEMO_AUTH_PASSWORD` (usuario y contraseña para abrir el Dashboard; pueden coincidir con los de MLflow).
      - `OPERATOR_TOKEN` (token interno de respaldo).

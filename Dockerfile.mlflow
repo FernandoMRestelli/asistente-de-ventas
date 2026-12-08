@@ -1,7 +1,12 @@
 FROM ghcr.io/mlflow/mlflow:v3.18.0
 
-# Contenedor liviano para hospedar MLflow UI remoto con Basic Auth en Render Free (Issue #154).
-# Las credenciales se inyectan exclusivamente por variables de entorno privadas en Render.
+# Contenedor liviano para hospedar MLflow UI remoto con Basic Auth en Render Free (512 MiB RAM, Issue #154).
+# Desactiva el job runner interno y limita arenas de glibc para mantenerse holgado bajo 512 MiB.
+ENV MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false \
+    MALLOC_ARENA_MAX=2 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 RUN pip install --no-cache-dir Flask-WTF && mkdir -p /mlflow/artifacts
 
 EXPOSE 5000
