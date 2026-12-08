@@ -2,7 +2,7 @@ FROM ghcr.io/mlflow/mlflow:v3.18.0
 
 # Contenedor liviano para hospedar MLflow UI remoto con Basic Auth en Render Free (Issue #154).
 # Las credenciales se inyectan exclusivamente por variables de entorno privadas en Render.
-RUN mkdir -p /mlflow/artifacts
+RUN pip install --no-cache-dir Flask-WTF && mkdir -p /mlflow/artifacts
 
 EXPOSE 5000
 
