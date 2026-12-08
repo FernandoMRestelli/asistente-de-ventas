@@ -1,0 +1,9 @@
+FROM ghcr.io/mlflow/mlflow:v3.18.0
+
+# Contenedor liviano para hospedar MLflow UI remoto con Basic Auth en Render Free (Issue #154).
+# Las credenciales se inyectan exclusivamente por variables de entorno privadas en Render.
+RUN mkdir -p /mlflow/artifacts
+
+EXPOSE 5000
+
+CMD ["sh", "-c", "cat <<EOF > /tmp/basic_auth.ini\n[mlflow]\ndefault_permission = READ\ndatabase_uri = sqlite:////mlflow/basic_auth.db\nadmin_username = ${MLFLOW_ADMIN_USER:-admin}\nadmin_password = ${MLFLOW_ADMIN_PASSWORD:?definir MLFLOW_ADMIN_PASSWORD}\nauthorization_function = mlflow.server.auth:authenticate_request_basic_auth\nEOF\nexport MLFLOW_AUTH_CONFIG_PATH=/tmp/basic_auth.ini\nexec mlflow server --app-name basic-auth --host 0.0.0.0 --port ${PORT:-5000} --workers 1 --backend-store-uri sqlite:////mlflow/mlflow.db --artifacts-destination /mlflow/artifacts --allowed-hosts '*'"]
