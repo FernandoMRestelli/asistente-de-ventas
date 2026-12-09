@@ -151,6 +151,12 @@ pages = APIRouter(prefix="/demo", include_in_schema=False, dependencies=[Depends
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend/src/Demo"
 
 
+@pages.get("")
+@pages.get("/")
+def landing_page():
+    return FileResponse(FRONTEND / "index.html")
+
+
 @pages.get("/chat")
 def chat_page():
     return FileResponse(FRONTEND / "chat.html")

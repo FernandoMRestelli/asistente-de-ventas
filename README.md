@@ -266,3 +266,5 @@ el chat usa las claves del modelo del servidor y sus turnos pueden generar costo
 La primera versión limita 20 mensajes por sesión y 100 diarios globales, además de 2 turnos
 concurrentes por proceso. Son límites de uso, no un presupuesto monetario garantizado.
 Ver [spec de la demo](docs/spec/demo-personal.md) y [chat web](docs/spec/chat-web-demo.md).
+
+El enlace para compartir esta demo es `/demo`: portada con accesos al chat, dashboard personal y flujo del proyecto. Abrirla no crea una sesión ni consume IA.
