@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from internal.config import get_settings
-from internal.services import demo_chat_service, demo_trace_service
+from internal.services import demo_chat_service, demo_trace_service, inventory_service
 from internal.services.demo_session_service import COOKIE, DemoSessions
 
 
@@ -147,6 +147,17 @@ async def message_history(request: Request) -> list[dict]:
     return await asyncio.to_thread(DemoSessions().run, request.cookies.get(COOKIE), demo_chat_service.history)
 
 
+@router.get("/catalog")
+async def personal_catalog(request: Request) -> list[dict]:
+    def catalog():
+        return [
+            product.model_dump(mode="json", include={"name", "brand", "presentation", "price", "stock"})
+            for product in inventory_service.get_catalog()
+        ]
+
+    return await asyncio.to_thread(DemoSessions().run, request.cookies.get(COOKIE), catalog)
+
+
 @router.get("/traces")
 async def personal_traces(request: Request) -> dict:
     sessions = DemoSessions()
@@ -187,6 +198,6 @@ def dashboard_page():
 
 @pages.get("/assets/{filename}")
 def asset(filename: str):
-    if filename not in {"demo.css", "demo.js"}:
+    if filename not in {"demo.css", "demo.js", "cosmetica-background.jpg"}:
         raise HTTPException(404)
     return FileResponse(FRONTEND / filename)

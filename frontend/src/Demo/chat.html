@@ -82,19 +82,48 @@
             </p>
           </form>
         </div>
-        <aside>
-          <p class="eyebrow">CÓMO PROBAR</p>
-          <ol>
-            <li>Pedí un producto del catálogo ficticio.</li>
-            <li>Probá cambiar una cantidad o quitar algo.</li>
-            <li>Confirmá el pedido explícitamente.</li>
-            <li>Abrí tu dashboard para verlo registrado.</li>
-          </ol>
-          <p>El pedido se registra únicamente después de tu confirmación.</p>
-          <p>
-            La prueba vence por inactividad o al llegar a su duración máxima. No
-            hace falta dejar el chat abierto para consultar el dashboard.
+        <aside class="catalog-sidebar" aria-labelledby="catalog-title">
+          <p class="eyebrow">PRODUCTOS PARA PROBAR</p>
+          <h2 id="catalog-title">Catálogo de ejemplo</h2>
+          <label for="catalog-search" class="small"
+            >Buscar producto o marca</label
+          >
+          <input
+            id="catalog-search"
+            type="search"
+            maxlength="80"
+            placeholder="Shampoo, máscara, Nordika…"
+            autocomplete="off"
+          />
+          <p class="small" id="catalog-status" role="status">
+            Cargando productos…
           </p>
+          <ul
+            id="catalog-products"
+            class="catalog-products"
+            aria-label="Productos del catálogo de ejemplo"
+          ></ul>
+          <p class="small">
+            Elegí «Usar producto» para agregarlo al mensaje. Podés cambiar la
+            cantidad antes de enviar.
+          </p>
+          <section class="multimodal-note" aria-labelledby="multimodal-title">
+            <h3 id="multimodal-title">También entiende audio e imágenes</h3>
+            <p>
+              La versión completa interpreta audios y listas escritas a mano.
+              Utiliza modelos potentes y especializados para leer imágenes y
+              transcribir audio.
+            </p>
+            <p class="small">Esta demo web permite probar pedidos por texto.</p>
+          </section>
+          <details class="catalog-help">
+            <summary>Cómo probar el pedido</summary>
+            <ol>
+              <li>Elegí un producto y enviá tu pedido.</li>
+              <li>Probá cambiar una cantidad o quitar algo.</li>
+              <li>Confirmá explícitamente y mirá tu dashboard.</li>
+            </ol>
+          </details>
           <a class="button secondary" href="/demo/dashboard"
             >Ver mi dashboard →</a
           >

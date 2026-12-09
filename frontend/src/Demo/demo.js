@@ -13,6 +13,7 @@ if (lifecycle)
     if (event.data === "ended")
       ended("La prueba se terminó desde otra pestaña.");
   };
+let catalogProducts = [];
 const money = (value) =>
   new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" }).format(
     Number(value),
@@ -35,6 +36,9 @@ function ended(message) {
   if ($("metrics")) $("metrics").replaceChildren();
   if ($("traces")) $("traces").replaceChildren();
   if ($("usage-note")) $("usage-note").textContent = "";
+  catalogProducts = [];
+  if ($("catalog-products")) $("catalog-products").replaceChildren();
+  if ($("catalog-search")) $("catalog-search").value = "";
   if (message) notice(message);
 }
 async function api(path, options = {}) {
@@ -161,6 +165,7 @@ async function boot() {
         bubble(row.reply, "bot");
       }
       $("send").disabled = false;
+      await loadCatalog();
     } else if (document.body.dataset.page === "traces") await traceDashboard();
     else await dashboard();
   } catch (error) {
@@ -187,6 +192,7 @@ if ($("chat-form")) {
       $("message").value = "";
       pending = null;
       session(result.session);
+      loadCatalog();
     } catch (error) {
       notice(error.message + " El texto queda listo para reintentar.");
     } finally {
@@ -304,3 +310,100 @@ async function traceDashboard() {
     $("traces").append(tr);
   });
 }
+
+function catalogLabel(product) {
+  const name = product.name;
+  const compact = (value) => value.toLocaleLowerCase().replace(/\s+/g, "");
+  return product.presentation &&
+    !compact(name).includes(compact(product.presentation))
+    ? name + " · " + product.presentation
+    : name;
+}
+function renderCatalog() {
+  if (!active || !$("catalog-products")) return;
+  const clean = (value) =>
+    value
+      .toLocaleLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+  const query = clean($("catalog-search").value.trim());
+  let matches = catalogProducts.filter((p) =>
+    clean([p.name, p.brand || "", p.presentation || ""].join(" ")).includes(
+      query,
+    ),
+  );
+  matches.sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
+  let shown;
+  if (!query) {
+    const groups = new Map();
+    for (const product of matches.filter((p) => p.stock > 0)) {
+      const key = product.brand || "Otros";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(product);
+    }
+    shown = [];
+    while (
+      shown.length < 12 &&
+      [...groups.values()].some((group) => group.length)
+    ) {
+      for (const group of groups.values()) {
+        if (group.length && shown.length < 12) shown.push(group.shift());
+      }
+    }
+  } else shown = matches.slice(0, 12);
+  $("catalog-products").replaceChildren();
+  $("catalog-status").textContent = shown.length
+    ? `Mostrando ${shown.length} de ${matches.length} productos · Precios de ejemplo`
+    : "No hay productos para esta búsqueda. Probá otro nombre o marca.";
+  for (const product of shown) {
+    const item = document.createElement("li");
+    item.className = "catalog-product";
+    const text = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = catalogLabel(product);
+    const price = document.createElement("small");
+    price.textContent =
+      money(product.price) +
+      " · " +
+      (product.stock > 0 ? product.stock + " disponibles" : "Sin stock");
+    text.append(name, price);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "quiet";
+    button.textContent = "Usar producto +";
+    button.disabled = product.stock <= 0;
+    button.setAttribute("aria-label", "Usar " + catalogLabel(product));
+    button.addEventListener("click", () => {
+      if (!active || sending) return;
+      const draft = $("message").value;
+      const addition =
+        (draft.trim() ? "\n1 " : "Quiero 1 ") + catalogLabel(product);
+      if ((draft + addition).length > 4000) {
+        notice(
+          "El mensaje llegó al largo máximo. Enviá o acortá el texto antes de sumar productos.",
+        );
+        return;
+      }
+      $("message").value = draft + addition;
+      $("message").focus();
+      notice();
+    });
+    item.append(text, button);
+    $("catalog-products").append(item);
+  }
+}
+async function loadCatalog() {
+  if (!$("catalog-products") || !active) return;
+  try {
+    const products = await api("/catalog");
+    if (!active) return;
+    catalogProducts = products;
+    renderCatalog();
+  } catch (error) {
+    if (active)
+      $("catalog-status").textContent =
+        "No pudimos cargar el catálogo. Podés seguir escribiendo tu pedido o volver a abrir el chat.";
+  }
+}
+if ($("catalog-search"))
+  $("catalog-search").addEventListener("input", renderCatalog);
