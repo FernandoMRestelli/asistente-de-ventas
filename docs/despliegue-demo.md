@@ -46,6 +46,17 @@ curl -X POST "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook" \
 
 ---
 
+### Verificación rápida post-despliegue
+
+1. **Healthcheck y protección de MLflow:**
+   - `curl -s https://<tu-norma-demo>.onrender.com/health` debe responder `{"status":"ok"}`.
+   - `curl -i -X POST https://<tu-norma-mlflow>.onrender.com/v1/traces` (sin credenciales) debe devolver `401`.
+2. **Estado del webhook de Telegram:**
+   - `curl -s https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/getWebhookInfo` debe mostrar la URL de Render sin `last_error_message`.
+3. **Trazas end-to-end:** enviar un mensaje de prueba al bot dedicado y confirmar que el turno aparece en la pestaña **Traces** del experimento `norma-agente` en `norma-mlflow`.
+
+---
+
 ## 4. Comportamiento esperado en Render Free
 
 - **Acceso directo:** abrir `https://<tu-norma-demo>.onrender.com/` pide usuario y contraseña (HTTP Basic Auth) y redirige directo a `/dashboard/ui` sin mostrar el modal de Token.
