@@ -96,6 +96,7 @@ app.include_router(orders.router)
 app.include_router(dashboard.router)
 app.include_router(telegram_webhook.router)
 app.include_router(demo.router)
+app.include_router(demo.pages)
 
 
 @app.middleware("http")
@@ -105,6 +106,11 @@ async def demo_no_cache(request, call_next):
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "same-origin"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; "
+            "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+        )
     return response
 
 

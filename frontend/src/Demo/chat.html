@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Asistente de ventas · Demo personal</title>
+    <link rel="stylesheet" href="/demo/assets/demo.css" />
+    <script src="/demo/assets/demo.js" defer></script>
+  </head>
+  <body data-page="chat">
+    <main class="shell">
+      <header class="top">
+        <a class="brand" href="/demo/chat"
+          >ASISTENTE DE VENTAS<span>DEMO PERSONAL</span></a
+        >
+        <nav aria-label="Navegación de la prueba">
+          <a href="/demo/chat">Chat</a><a href="/demo/dashboard">Mi dashboard</a
+          ><button class="quiet" id="end" type="button">Terminar prueba</button>
+        </nav>
+      </header>
+      <div class="session-bar">
+        <span class="badge">DATOS FICTICIOS · SOLO TU SESIÓN</span
+        ><span id="session-info" role="status">Preparando tu prueba…</span>
+      </div>
+      <p id="notice" class="notice" role="alert" hidden></p>
+      <div id="ended" class="ended" hidden>
+        <h2>Tu prueba terminó.</h2>
+        <p>
+          Los pedidos y la conversación de esta sesión se eliminaron o
+          vencieron.
+        </p>
+        <button id="restart" type="button">Iniciar otra prueba</button>
+      </div>
+      <section class="intro compact">
+        <p class="eyebrow">01 / PROBÁ</p>
+        <h1>Conversá con el<br /><mark>Asistente de ventas.</mark></h1>
+        <p>
+          Pedí productos, corregí cantidades y confirmá cuando esté todo bien.
+          Después mirá tu pedido en <a href="/demo/dashboard">tu dashboard</a>.
+        </p>
+      </section>
+      <p class="integration">
+        <strong
+          >Integrable con WhatsApp, Telegram y otros servicios de
+          mensajería.</strong
+        ><br /><span>En esta demo conversás directamente por la web.</span>
+      </p>
+      <section id="workspace" class="chat-layout" aria-label="Chat de prueba">
+        <div class="chat-panel">
+          <div class="chat-title">
+            <span class="bot-icon" aria-hidden="true">▣</span
+            ><strong>Asistente de ventas</strong
+            ><span class="small">Tu prueba privada</span>
+          </div>
+          <div
+            id="messages"
+            class="messages"
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions"
+          >
+            <p class="welcome">
+              ¡Hola! ¿Qué te preparo hoy? Podés empezar con un producto del
+              catálogo de ejemplo.
+            </p>
+          </div>
+          <form id="chat-form">
+            <label for="message" class="small">Tu mensaje</label>
+            <div class="composer">
+              <textarea
+                id="message"
+                maxlength="4000"
+                rows="2"
+                placeholder="Quiero 2 shampoos de keratina…"
+                required
+              ></textarea
+              ><button id="send" type="submit" disabled>Enviar →</button>
+            </div>
+            <p class="small">
+              Enter para enviar · Shift + Enter para un salto de línea.
+            </p>
+          </form>
+        </div>
+        <aside>
+          <p class="eyebrow">CÓMO PROBAR</p>
+          <ol>
+            <li>Pedí un producto del catálogo ficticio.</li>
+            <li>Probá cambiar una cantidad o quitar algo.</li>
+            <li>Confirmá el pedido explícitamente.</li>
+            <li>Abrí tu dashboard para verlo registrado.</li>
+          </ol>
+          <p>El pedido se registra únicamente después de tu confirmación.</p>
+          <p>
+            La prueba vence por inactividad o al llegar a su duración máxima. No
+            hace falta dejar el chat abierto para consultar el dashboard.
+          </p>
+          <a class="button secondary" href="/demo/dashboard"
+            >Ver mi dashboard →</a
+          >
+        </aside>
+      </section>
+      <footer>
+        <p>
+          Esta demo usa chat web de texto. WhatsApp es una integración futura.
+          No incluye adjuntos ni atención humana en vivo.
+        </p>
+        <p>
+          Usá pedidos ficticios: tus mensajes se procesan con el proveedor de IA
+          del servidor. Se eliminan de esta demo al terminar o vencer.
+        </p>
+      </footer>
+    </main>
+  </body>
+</html>
