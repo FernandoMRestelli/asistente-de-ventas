@@ -3,6 +3,7 @@ FROM ghcr.io/mlflow/mlflow:v3.18.0
 # Contenedor liviano en UN solo proceso Uvicorn para MLflow UI remoto con Basic Auth en Render Free (512 MiB RAM).
 # Evita el proceso padre de `mlflow server` (~220 MiB extra) y desactiva el job runner interno.
 ENV MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false \
+    _MLFLOW_SGI_NAME=uvicorn \
     MLFLOW_BACKEND_STORE_URI=sqlite:////mlflow/mlflow.db \
     MLFLOW_DEFAULT_ARTIFACT_ROOT=/mlflow/artifacts \
     MLFLOW_SERVER_ALLOWED_HOSTS=* \
@@ -18,14 +19,13 @@ RUN cat <<'PY' > /mlflow/asgi_app.py
 import os
 import mlflow
 from mlflow.server.auth import bootstrap_admin_user, create_app
-from mlflow.server.fastapi_app import create_fastapi_app
 
 mlflow.set_tracking_uri("sqlite:////mlflow/mlflow.db")
 mlflow.set_experiment(os.environ.get("MLFLOW_EXPERIMENT", "norma-agente"))
 bootstrap_admin_user()
 
-_auth = create_app()
-app = _auth if hasattr(_auth, "add_middleware") else create_fastapi_app()
+# En modo Uvicorn la factoría instala los permisos de Flask Y de las rutas ASGI.
+app = create_app()
 PY
 
 EXPOSE 5000

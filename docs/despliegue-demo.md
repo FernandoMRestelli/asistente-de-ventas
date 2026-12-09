@@ -49,6 +49,8 @@ curl -X POST "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook" \
 ## 4. Comportamiento esperado en Render Free
 
 - **Acceso directo:** abrir `https://<tu-norma-demo>.onrender.com/` pide usuario y contraseña (HTTP Basic Auth) y redirige directo a `/dashboard/ui` sin mostrar el modal de Token.
+- **MLflow protegido:** tanto la interfaz como las rutas ASGI que reciben trazas exigen las credenciales de MLflow. Un `POST /v1/traces` sin autenticación debe devolver `401`; la aplicación envía las trazas usando `MLFLOW_TRACKING_USERNAME` y `MLFLOW_TRACKING_PASSWORD`.
+- **Datos temporales:** Render Free no conserva el disco al reiniciar, redesplegar o suspender el servicio. Se pueden perder los pedidos de prueba y las trazas; el auto-seed solo recupera los datos ficticios iniciales.
 - **Auto-seed tras cold start:** si el servicio duerme tras 15 min de inactividad, al despertar vuelve a poblar automáticamente los 600 pedidos `DEMO-*` y 4 derivaciones (`DEMO_AUTO_SEED=true`), y el botón `Reset` queda bloqueado (`DEMO_DISABLE_RESET=true`).
 - **Trazas sin PII:** como `TELEGRAM_ALLOWED_USER_IDS=*`, `MLFLOW_TRACE_TEXT` queda forzado en `false` (`RF-166`).
 

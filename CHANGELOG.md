@@ -8,6 +8,10 @@ Cómo mantenerlo: ver [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ## [Sin publicar]
 
+### Seguridad
+
+- MLflow de la demo exige autenticación también al recibir trazas por sus rutas ASGI; una prueba de regresión comprueba accesos anónimos, contraseñas incorrectas y acceso válido (RF-184 / CA-314).
+
 ### Agregado
 
 - Soporte para demo 100 % remota en Render Free con acceso por usuario y contraseña (`docs/spec/hosting-demo.md`, `RF-184` a `RF-186`, `CA-314` a `CA-317`, Issue #154): HTTP Basic Auth opcional (`DEMO_AUTH_USER`/`DEMO_AUTH_PASSWORD`) para el Dashboard y API operativa fuera de producción, redirección `GET /` → `/dashboard/ui`, auto-seed idempotente `DEMO_AUTO_SEED` para discos efímeros, bloqueo del botón/endpoint Reset con `DEMO_DISABLE_RESET=true`, banner opcional en el Dashboard con enlace al bot de Telegram (`DEMO_TELEGRAM_BOT_USERNAME`) y a MLflow remoto (`DEMO_MLFLOW_PUBLIC_URL`), soporte de `${PORT:-8000}` en `Dockerfile`, `Dockerfile.mlflow` con Basic Auth, `render.yaml` y guía en `docs/despliegue-demo.md`. No cambia nada en producción (todas las variables son opcionales y se ignoran en `APP_ENV=production`).
