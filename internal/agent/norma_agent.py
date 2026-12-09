@@ -19,6 +19,7 @@ from internal.agent.graph import FAILURE_MESSAGE, build_graph, recursion_limit
 from internal.agent.llm import get_chat_model
 from internal.agent.state import EstadoNorma
 from internal.config import get_settings
+from internal.demo_context import current_demo
 from internal.schemas.agent_schema import AgentOutcome
 from internal.schemas.order_schema import Channel, OrderDraft
 
@@ -60,6 +61,22 @@ class NormaAgent:
             outcome, state = self._run(thread_id, customer_id, channel, text, customer_name, origen, lectura)
             resumen = observabilidad.resumir(state)
             latencia_ms = round((time.perf_counter() - inicio) * 1000)
+            scope = current_demo.get()
+            if scope is not None:
+                recent = state.get("messages", [])[state.get("inicio_turno", 0) :]
+                reports = sum(bool(getattr(message, "usage_metadata", None)) for message in recent)
+                scope.trace = {
+                    "llm_calls": outcome.iterations,
+                    "input_tokens": resumen.tokens_entrada if reports or not outcome.iterations else None,
+                    "output_tokens": resumen.tokens_salida if reports or not outcome.iterations else None,
+                    "usage_complete": reports >= outcome.iterations,
+                    "tools": resumen.tools,
+                    "skills": resumen.skills,
+                    "errors": resumen.errores,
+                    "via": resumen.via,
+                    "kind": outcome.kind,
+                    "latency_ms": latencia_ms,
+                }
             turno.cerrar(outcome, resumen, latencia_ms, self.prompt_version)
         # Solo IDs, nombres y números: sin el texto de los mensajes (RNF-03, RNF-07)
         logger.info(
@@ -183,8 +200,22 @@ class NormaAgent:
 
 
 @lru_cache
-def get_agent() -> NormaAgent:
+def _default_agent() -> NormaAgent:
     path = Path(get_settings().checkpoint_db)
     path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(path, timeout=CHECKPOINT_BUSY_TIMEOUT, check_same_thread=False)
     return NormaAgent(get_chat_model(), SqliteSaver(connection))
+
+
+def get_agent() -> NormaAgent:
+    scope = current_demo.get()
+    if scope is None:
+        return _default_agent()
+    if scope.agent is None:
+        # El recurso pertenece a la operación y se cierra antes de poder borrar la sesión.
+        scope.agent = _default_agent.__wrapped__()
+    return scope.agent
+
+
+get_agent.cache_clear = _default_agent.cache_clear
+get_agent.cache_info = _default_agent.cache_info

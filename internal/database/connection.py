@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from internal.config import get_settings
 from internal.database import migrations
+from internal.demo_context import current_demo
 
 
 def make_engine(url: str) -> Engine:
@@ -25,7 +26,15 @@ def make_engine(url: str) -> Engine:
 
 
 engine = make_engine(get_settings().database_url)
-SessionLocal = sessionmaker(bind=engine, autoflush=False)
+
+
+class ContextSessionFactory(sessionmaker):
+    def __call__(self, **kwargs) -> Session:
+        scope = current_demo.get()
+        return scope.factory(**kwargs) if scope else super().__call__(**kwargs)
+
+
+SessionLocal = ContextSessionFactory(bind=engine, autoflush=False)
 
 
 def get_session() -> Iterator[Session]:
@@ -39,7 +48,8 @@ def get_session() -> Iterator[Session]:
 
 def init_db(target: Engine | None = None) -> int:
     """Crea la carpeta de la base, las tablas que falten y aplica las migraciones pendientes (RF-49)."""
-    target = target or engine
+    scope = current_demo.get()
+    target = target or (scope.engine if scope else engine)
     if target.url.get_backend_name() == "sqlite" and target.url.database:
         Path(target.url.database).parent.mkdir(parents=True, exist_ok=True)
     return migrations.migrate(target)

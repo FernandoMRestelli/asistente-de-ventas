@@ -250,3 +250,23 @@ El detalle de cada pieza está en [docs/architecture.md](docs/architecture.md).
 - [Presentación del proyecto](docs/presentacion/presentacion-opcion-3-v6.html): diapositivas de exposición final y [guion](docs/presentacion/guion-v6.md)
 - [Revisión de antecedentes](docs/antecedentes.md): soluciones de mercado y estado del arte en literatura
 - [Fuentes de datos](docs/data/fuentes.md): catálogo, pedidos privados y accesos
+
+## Demo personal por navegador
+
+Después de habilitar `PUBLIC_DEMO_ENABLED=true`, abrir `/demo/chat` y `/demo/dashboard`.
+En Render definir `PUBLIC_DEMO_ORIGIN=https://<servicio>.onrender.com`. No hace falta
+Telegram para esta demo: cada navegador recibe una cookie anónima y una base independiente.
+Los ejemplos no reservan stock. Un pedido propio aparece al confirmarlo y no llega a los
+Sheets ni al dashboard operativo. Usar datos ficticios. No incluye fotos, audios ni atención
+humana en vivo. Al terminar se borran los datos; cerrar la pestaña depende del vencimiento
+(30 min de inactividad / 2 h máximo). El barrido corre cada minuto mientras el servidor está
+encendido y al volver a arrancar. No hay llamadas pagas si solo se abre el dashboard, pero
+el chat usa las claves del modelo del servidor y sus turnos pueden generar costo.
+
+La primera versión limita 20 mensajes por sesión y 100 diarios globales, además de 2 turnos
+concurrentes por proceso. Son límites de uso, no un presupuesto monetario garantizado.
+Ver [spec de la demo](docs/spec/demo-personal.md) y [chat web](docs/spec/chat-web-demo.md).
+
+El enlace para compartir esta demo es `/demo`: portada con accesos al chat, dashboard personal y flujo del proyecto. Abrirla no crea una sesión ni consume IA.
+
+La portada incluye «Seguimiento MLFlow» en `/demo/traces`: resumen de tu propia sesión, con la misma instrumentación de tokens/herramientas del agente. Estas trazas se guardan solo en el sandbox y se eliminan al terminar o vencer. No abre la UI global de MLflow ni calcula costos monetarios.

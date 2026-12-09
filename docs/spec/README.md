@@ -4,6 +4,22 @@
 > Esta spec es la fuente de verdad del comportamiento del MVP. El código y los tests la siguen; si no coinciden,
 > uno de los dos tiene un error y se corrige en una PR.
 
+## Demo personal por visitante
+
+[Demo personal](demo-personal.md): RF-188 a RF-190, CA-320 a CA-324.
+
+## Chat web de la demo
+
+[Chat web de demo](chat-web-demo.md): RF-191 a RF-193, CA-325 a CA-327.
+
+## Portada de la demo
+
+[Portada](portada-demo.md): RF-194 a RF-196, CA-328 a CA-330.
+
+## Seguimiento MLFlow personal
+
+[Seguimiento personal](trazas-demo.md): RF-197 a RF-199, CA-331 a CA-333.
+
 ## 0. Estado del documento
 
 | | |

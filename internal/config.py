@@ -1,9 +1,12 @@
 """Configuración central leída desde variables de entorno (.env)."""
 
 from functools import lru_cache
+from urllib.parse import urlsplit
 
-from pydantic import PrivateAttr, model_validator
+from pydantic import Field, PrivateAttr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from internal.demo_context import current_demo
 
 
 class Settings(BaseSettings):
@@ -11,6 +14,36 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     app_version: str = "dev"  # la imagen de cada release la fija con el número del tag
+
+    # Demo pública aislada por visitante (RF-188 a RF-190); nunca reutiliza datos operativos.
+    public_demo_enabled: bool = False
+    public_demo_dir: str = "data/demo-sessions"
+    public_demo_origin: str | None = None
+    public_demo_idle_minutes: int = Field(default=30, ge=1, le=120)
+    public_demo_max_minutes: int = Field(default=120, ge=1, le=1440)
+    public_demo_max_sessions: int = Field(default=20, ge=1, le=100)
+    public_demo_max_turns: int = Field(default=20, ge=1, le=100)
+    public_demo_daily_turns: int = Field(default=100, ge=1, le=1000)
+
+    @field_validator("public_demo_origin")
+    @classmethod
+    def validate_demo_origin(cls, value: str | None) -> str | None:
+        if not value:
+            return None
+        parsed = urlsplit(value)
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not parsed.hostname
+            or parsed.username
+            or parsed.password
+            or parsed.path not in {"", "/"}
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError("PUBLIC_DEMO_ORIGIN debe ser un origen HTTP(S), sin ruta ni credenciales")
+        if parsed.scheme == "http" and parsed.hostname not in {"localhost", "127.0.0.1", "::1"}:
+            raise ValueError("PUBLIC_DEMO_ORIGIN público debe usar HTTPS")
+        return f"{parsed.scheme}://{parsed.netloc}"
 
     # LLM de texto (ver internal/agent/llm.py): openai (pago) o los free tier gemini, groq, openrouter
     llm_provider: str | None = None
@@ -142,5 +175,14 @@ class Settings(BaseSettings):
 
 
 @lru_cache
-def get_settings() -> Settings:
+def _default_settings() -> Settings:
     return Settings()
+
+
+def get_settings() -> Settings:
+    scope = current_demo.get()
+    return scope.settings if scope else _default_settings()
+
+
+# Compatibilidad con las herramientas y fixtures que invalidan la configuración de desarrollo.
+get_settings.cache_clear = _default_settings.cache_clear

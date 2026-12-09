@@ -1,0 +1,192 @@
+"""API pública de pruebas personales; no expone endpoints del operador."""
+
+import asyncio
+import json
+import threading
+from pathlib import Path
+from urllib.parse import urlsplit
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from internal.config import get_settings
+from internal.services import demo_chat_service, demo_trace_service
+from internal.services.demo_session_service import COOKIE, DemoSessions
+
+
+def enabled() -> None:
+    if not get_settings().public_demo_enabled:
+        raise HTTPException(404, "Demo no disponible")
+
+
+def same_origin(request: Request) -> None:
+    origin = request.headers.get("origin") or request.headers.get("referer")
+    try:
+        parsed = urlsplit(origin or "")
+        expected = urlsplit(get_settings().public_demo_origin or str(request.base_url))
+    except ValueError:
+        raise HTTPException(403, "Origen inválido") from None
+    if (
+        parsed.scheme not in {"http", "https"}
+        or parsed.netloc != expected.netloc
+        or parsed.scheme != expected.scheme
+        or request.headers.get("sec-fetch-site") == "cross-site"
+    ):
+        raise HTTPException(403, "La operación debe iniciarse desde esta misma página.")
+    if request.headers.get("content-type", "").split(";", 1)[0].strip() != "application/json":
+        raise HTTPException(415, "Se requiere application/json")
+
+
+router = APIRouter(prefix="/demo/api", tags=["demo personal"], dependencies=[Depends(enabled)])
+
+
+def secure_cookie(request: Request) -> bool:
+    return request.url.scheme == "https" or (get_settings().public_demo_origin or "").startswith("https://")
+
+
+@router.post("/session", dependencies=[Depends(same_origin)])
+async def create_session(request: Request, response: Response) -> dict:
+    sessions = DemoSessions()
+    # Una pestaña nueva comparte la misma prueba; iniciar de nuevo no deja pruebas huérfanas.
+    old = request.cookies.get(COOKIE)
+    if old:
+        try:
+            result = await asyncio.to_thread(sessions.run, old, sessions.info)
+            response.headers["Cache-Control"] = "no-store"
+            return result
+        except HTTPException as exc:
+            if exc.status_code != 410:
+                raise
+    token, result = await asyncio.to_thread(sessions.create)
+    response.set_cookie(
+        COOKIE,
+        token,
+        httponly=True,
+        secure=secure_cookie(request),
+        samesite="strict",
+        path="/demo",
+        max_age=get_settings().public_demo_max_minutes * 60,
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
+@router.get("/session")
+async def get_session(request: Request, response: Response) -> dict:
+    sessions = DemoSessions()
+    response.headers["Cache-Control"] = "no-store"
+    return await asyncio.to_thread(sessions.run, request.cookies.get(COOKIE), sessions.info)
+
+
+@router.get("/dashboard")
+async def dashboard(request: Request, response: Response) -> dict:
+    sessions = DemoSessions()
+    response.headers["Cache-Control"] = "no-store"
+    return await asyncio.to_thread(sessions.run, request.cookies.get(COOKIE), sessions.dashboard)
+
+
+@router.post("/end", dependencies=[Depends(same_origin)])
+async def end_session(request: Request, response: Response) -> dict:
+    sessions = DemoSessions()
+    if token := request.cookies.get(COOKIE):
+        await asyncio.to_thread(sessions.end, token)
+    response.delete_cookie(COOKIE, path="/demo", secure=secure_cookie(request), httponly=True, samesite="strict")
+    response.headers["Cache-Control"] = "no-store"
+    return {"ended": True}
+
+
+async def cleanup_loop() -> None:
+    while True:
+        await asyncio.to_thread(DemoSessions().prune)
+        await asyncio.sleep(60)
+
+
+class WebMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    request_id: UUID
+    text: str = Field(min_length=1, max_length=4000)
+
+
+_turns = threading.BoundedSemaphore(2)
+
+
+def send_message(token: str | None, message: WebMessage) -> dict:
+    if not _turns.acquire(blocking=False):
+        raise HTTPException(429, "El asistente está atendiendo otras pruebas. Probá de nuevo en un momento.")
+    try:
+        sessions = DemoSessions()
+        return sessions.run(token, lambda: demo_chat_service.send(str(message.request_id), message.text, sessions))
+    finally:
+        _turns.release()
+
+
+@router.post("/messages", dependencies=[Depends(same_origin)])
+async def chat_message(request: Request) -> dict:
+    body = bytearray()
+    async for chunk in request.stream():
+        body.extend(chunk)
+        if len(body) > 16384:
+            raise HTTPException(413, "Mensaje demasiado grande")
+    try:
+        message = WebMessage.model_validate(json.loads(body))
+    except (ValueError, ValidationError):
+        raise HTTPException(422, "Se requiere texto (1–4000 caracteres) y request_id UUID, sin otros campos.") from None
+    try:
+        return await asyncio.to_thread(send_message, request.cookies.get(COOKIE), message)
+    except HTTPException:
+        raise
+    except Exception:
+        # No incluir argumentos del proveedor, claves ni texto del visitante en el error HTTP.
+        raise HTTPException(503, "No pudimos procesar el mensaje. Podés reintentar con el mismo mensaje.") from None
+
+
+@router.get("/messages")
+async def message_history(request: Request) -> list[dict]:
+    return await asyncio.to_thread(DemoSessions().run, request.cookies.get(COOKIE), demo_chat_service.history)
+
+
+@router.get("/traces")
+async def personal_traces(request: Request) -> dict:
+    sessions = DemoSessions()
+    return await asyncio.to_thread(
+        sessions.run,
+        request.cookies.get(COOKIE),
+        lambda: {
+            "traces": demo_trace_service.list_traces(),
+            "session": sessions.info(),
+        },
+    )
+
+
+pages = APIRouter(prefix="/demo", include_in_schema=False, dependencies=[Depends(enabled)])
+FRONTEND = Path(__file__).resolve().parents[2] / "frontend/src/Demo"
+
+
+@pages.get("")
+@pages.get("/")
+def landing_page():
+    return FileResponse(FRONTEND / "index.html")
+
+
+@pages.get("/chat")
+def chat_page():
+    return FileResponse(FRONTEND / "chat.html")
+
+
+@pages.get("/traces")
+def traces_page():
+    return FileResponse(FRONTEND / "traces.html")
+
+
+@pages.get("/dashboard")
+def dashboard_page():
+    return FileResponse(FRONTEND / "dashboard.html")
+
+
+@pages.get("/assets/{filename}")
+def asset(filename: str):
+    if filename not in {"demo.css", "demo.js"}:
+        raise HTTPException(404)
+    return FileResponse(FRONTEND / filename)
