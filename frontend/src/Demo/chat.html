@@ -73,9 +73,48 @@
                 maxlength="4000"
                 rows="2"
                 placeholder="Quiero 2 shampoos de keratina…"
-                required
               ></textarea
               ><button id="send" type="submit" disabled>Enviar →</button>
+            </div>
+            <div class="attachment-tools" aria-label="Adjuntar un pedido">
+              <label class="button secondary" for="image-file"
+                >Adjuntar imagen</label
+              >
+              <input
+                id="image-file"
+                class="file-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled
+              />
+              <label class="button secondary" for="audio-file"
+                >Adjuntar audio</label
+              >
+              <input
+                id="audio-file"
+                class="file-input"
+                type="file"
+                accept="audio/ogg,audio/mpeg,audio/mp4,audio/wav,audio/webm,.m4a,.ogg,.mp3,.wav,.webm"
+                disabled
+              />
+              <button id="record" class="quiet" type="button" disabled>
+                Grabar audio
+              </button>
+            </div>
+            <p id="media-info" class="small" role="status">
+              Comprobando audio e imágenes…
+            </p>
+            <div id="attachment-preview" class="attachment-preview" hidden>
+              <span id="attachment-label"></span>
+              <img
+                id="image-preview"
+                alt="Vista previa del pedido adjunto"
+                hidden
+              />
+              <audio id="audio-preview" controls hidden></audio>
+              <button id="remove-attachment" class="quiet" type="button">
+                Quitar adjunto
+              </button>
             </div>
             <p class="small">
               Enter para enviar · Shift + Enter para un salto de línea.
@@ -114,7 +153,10 @@
               Utiliza modelos potentes y especializados para leer imágenes y
               transcribir audio.
             </p>
-            <p class="small">Esta demo web permite probar pedidos por texto.</p>
+            <p class="small">
+              Podés enviar texto, audio o una foto cuando el lector esté
+              habilitado. Revisá la propuesta y confirmá el pedido.
+            </p>
           </section>
           <details class="catalog-help">
             <summary>Cómo probar el pedido</summary>
@@ -131,12 +173,15 @@
       </section>
       <footer>
         <p>
-          Esta demo usa chat web de texto. WhatsApp es una integración futura.
-          No incluye adjuntos ni atención humana en vivo.
+          Esta demo usa chat web con texto y adjuntos según la configuración.
+          WhatsApp es una integración futura. No incluye atención humana en
+          vivo.
         </p>
         <p>
-          Usá pedidos ficticios: tus mensajes se procesan con el proveedor de IA
-          del servidor. Se eliminan de esta demo al terminar o vencer.
+          Usá pedidos ficticios: tus mensajes y adjuntos se procesan con los
+          proveedores de IA del servidor. Los archivos no se guardan; la
+          interpretación queda en tu sesión privada. Se eliminan de esta demo al
+          terminar o vencer.
         </p>
       </footer>
     </main>

@@ -14,6 +14,13 @@ if (lifecycle)
       ended("La prueba se terminó desde otra pestaña.");
   };
 let catalogProducts = [];
+let selectedAttachment = null,
+  previewUrl = null,
+  recorder = null,
+  recordingStream = null,
+  recordingTimer = null,
+  mediaCaps = null,
+  recordingStarting = false;
 const money = (value) =>
   new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" }).format(
     Number(value),
@@ -26,6 +33,8 @@ function ended(message) {
   active = false;
   deadline = 0;
   pending = null;
+  clearMedia();
+  stopRecording(true);
   $("workspace").hidden = true;
   $("ended").hidden = false;
   $("session-info").textContent = "Prueba finalizada";
@@ -165,6 +174,7 @@ async function boot() {
         bubble(row.reply, "bot");
       }
       $("send").disabled = false;
+      await loadCapabilities();
       await loadCatalog();
     } else if (document.body.dataset.page === "traces") await traceDashboard();
     else await dashboard();
@@ -175,28 +185,65 @@ async function boot() {
 if ($("chat-form")) {
   $("chat-form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!active || sending) return;
+    if (!active || sending || recorder || recordingStarting) return;
     const text = $("message").value.trim();
-    if (!text) return;
-    if (!pending || pending.text !== text)
-      pending = { request_id: crypto.randomUUID(), text };
+    if (!text && !selectedAttachment) return;
+    if (
+      !pending ||
+      pending.text !== text ||
+      pending.attachment !== selectedAttachment
+    )
+      pending = {
+        request_id: crypto.randomUUID(),
+        text,
+        attachment: selectedAttachment,
+      };
     sending = true;
+    mediaControls();
+    $("message").disabled = true;
     $("send").disabled = true;
     $("send").textContent = "Respondiendo…";
     notice();
     try {
-      const result = await post("/messages", pending);
+      let result;
+      if (pending.attachment) {
+        const { file, kind } = pending.attachment;
+        if (!pending.payload)
+          pending.payload = {
+            request_id: pending.request_id,
+            caption: text,
+            kind,
+            mime: file.type.split(";")[0],
+            data: await encodeFile(file),
+          };
+        result = await post("/attachments", pending.payload);
+      } else
+        result = await post("/messages", {
+          request_id: pending.request_id,
+          text,
+        });
       if (!active) return;
-      bubble(text, "user");
+      const label = pending.attachment
+        ? (pending.attachment.kind === "audio"
+            ? "[Audio enviado]"
+            : "[Imagen enviada]") + (text ? "\n" + text : "")
+        : text;
+      bubble(label, "user");
       bubble(result.reply, "bot");
       $("message").value = "";
       pending = null;
+      clearMedia();
       session(result.session);
       loadCatalog();
     } catch (error) {
-      notice(error.message + " El texto queda listo para reintentar.");
+      notice(
+        error.message +
+          " El mensaje y el adjunto quedan listos para reintentar.",
+      );
     } finally {
       sending = false;
+      $("message").disabled = false;
+      mediaControls();
       $("send").disabled = !active;
       $("send").textContent = "Enviar →";
       if (active) $("message").focus();
@@ -253,8 +300,8 @@ async function traceDashboard() {
   for (const [value, label] of [
     [rows.length, "Turnos"],
     [calls, "Llamadas al modelo"],
-    [input, "Tokens de entrada" + (incomplete ? " · parcial" : "")],
-    [output, "Tokens de salida" + (incomplete ? " · parcial" : "")],
+    [input, "Tokens del agente · entrada" + (incomplete ? " · parcial" : "")],
+    [output, "Tokens del agente · salida" + (incomplete ? " · parcial" : "")],
   ]) {
     const box = document.createElement("div");
     box.className = "metric";
@@ -267,7 +314,7 @@ async function traceDashboard() {
   }
   $("usage-note").textContent = incomplete
     ? "Hay llamadas sin uso completo reportado por el proveedor. Los totales son parciales; no significan consumo cero."
-    : "Tokens reportados por el proveedor. No se estima un costo monetario.";
+    : "Tokens del agente reportados por el proveedor. El audio y la visión se muestran por separado en cada recorrido; no se estima un costo monetario.";
   $("empty-traces").hidden = rows.length > 0;
   $("traces").replaceChildren();
   rows.forEach((row, index) => {
@@ -304,6 +351,27 @@ async function traceDashboard() {
       const text = document.createElement("p");
       text.textContent = line;
       details.append(text);
+    }
+    if (row.media) {
+      const media = row.media;
+      const p = document.createElement("p");
+      p.textContent =
+        (media.kind === "audio" ? "Audio" : "Imagen") +
+        ": " +
+        media.provider +
+        " / " +
+        media.model +
+        " · " +
+        media.status +
+        " · " +
+        (media.kind === "audio"
+          ? media.audio_seconds + " s (transcripción)"
+          : "tokens de visión: " +
+            (media.input_tokens ?? "No informado") +
+            " entrada / " +
+            (media.output_tokens ?? "No informado") +
+            " salida");
+      details.append(p);
     }
     td.append(details);
     tr.append(td);
@@ -407,3 +475,185 @@ async function loadCatalog() {
 }
 if ($("catalog-search"))
   $("catalog-search").addEventListener("input", renderCatalog);
+
+function mediaControls() {
+  if (!$("image-file")) return;
+  const locked = !active || sending || !!recorder || recordingStarting;
+  $("image-file").disabled = locked || !mediaCaps?.image;
+  $("audio-file").disabled = locked || !mediaCaps?.audio;
+  $("remove-attachment").disabled = locked;
+  $("send").disabled = locked;
+  $("record").disabled =
+    !active ||
+    sending ||
+    recordingStarting ||
+    !mediaCaps?.audio ||
+    !window.MediaRecorder ||
+    !navigator.mediaDevices?.getUserMedia;
+}
+async function loadCapabilities() {
+  mediaCaps = await api("/capabilities");
+  if (!active) return;
+  $("media-info").textContent =
+    "Un archivo por mensaje · Imagen: 5 MB / 12 MP · Audio: 2 MB / 60 s. " +
+    (!mediaCaps.audio ? "Audio no configurado. " : "") +
+    (!mediaCaps.image ? "Imágenes no configuradas. " : "") +
+    "Los adjuntos usan los modelos del servidor y consumen un turno.";
+  mediaControls();
+}
+function clearMedia() {
+  selectedAttachment = null;
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = null;
+  if (!$("attachment-preview")) return;
+  $("attachment-preview").hidden = true;
+  $("image-preview").removeAttribute("src");
+  $("image-preview").hidden = true;
+  $("audio-preview").pause();
+  $("audio-preview").removeAttribute("src");
+  $("audio-preview").load();
+  $("audio-preview").hidden = true;
+  $("image-file").value = "";
+  $("audio-file").value = "";
+}
+function chooseFile(file, kind) {
+  if (!file || !active || sending) return;
+  const limit =
+    kind === "image" ? mediaCaps.max_image_bytes : mediaCaps.max_audio_bytes;
+  if (!file.size || file.size > limit) {
+    notice(
+      kind === "image"
+        ? "La imagen debe pesar hasta 5 MB."
+        : "El audio debe pesar hasta 2 MB y durar hasta 60 s.",
+    );
+    return;
+  }
+  if (!file.type) {
+    const types = {
+      m4a: "audio/mp4",
+      mp3: "audio/mpeg",
+      ogg: "audio/ogg",
+      wav: "audio/wav",
+      webm: "audio/webm",
+    };
+    const mime = types[file.name.split(".").pop().toLowerCase()];
+    if (mime) file = new File([file], "audio", { type: mime });
+  }
+  clearMedia();
+  pending = null;
+  selectedAttachment = { file, kind };
+  previewUrl = URL.createObjectURL(file);
+  $("attachment-label").textContent =
+    (kind === "audio"
+      ? "Audio listo para enviar"
+      : "Imagen lista para enviar") +
+    " · " +
+    (file.size / 1024).toFixed(0) +
+    " KB";
+  const preview = $(kind === "audio" ? "audio-preview" : "image-preview");
+  preview.src = previewUrl;
+  preview.hidden = false;
+  $("attachment-preview").hidden = false;
+  notice("Revisá el adjunto y presioná Enviar cuando esté listo.");
+}
+function encodeFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",", 2)[1]);
+    reader.onerror = () =>
+      reject(new Error("No pudimos leer el archivo seleccionado."));
+    reader.readAsDataURL(file);
+  });
+}
+function stopRecording(discard = false) {
+  clearTimeout(recordingTimer);
+  if (recorder) {
+    recorder.discard = discard;
+    if (recorder.state !== "inactive") recorder.stop();
+  }
+  recordingStream?.getTracks().forEach((track) => track.stop());
+  recordingStream = null;
+}
+if ($("image-file")) {
+  for (const kind of ["image", "audio"])
+    $(kind + "-file").addEventListener("change", (event) => {
+      if (recorder || recordingStarting || !mediaCaps?.[kind]) return;
+      chooseFile(event.target.files[0], kind);
+    });
+  $("remove-attachment").addEventListener("click", () => {
+    clearMedia();
+    pending = null;
+    notice();
+  });
+  $("record").addEventListener("click", async () => {
+    if (!active || sending) return;
+    if (recorder) {
+      stopRecording();
+      return;
+    }
+    recordingStarting = true;
+    mediaControls();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!active) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      recordingStream = stream;
+      const mime = [
+        "audio/webm;codecs=opus",
+        "audio/ogg;codecs=opus",
+        "audio/mp4",
+      ].find((type) => MediaRecorder.isTypeSupported(type));
+      const current = new MediaRecorder(
+        stream,
+        mime ? { mimeType: mime } : undefined,
+      );
+      const parts = [];
+      let bytes = 0;
+      recorder = current;
+      current.ondataavailable = (event) => {
+        parts.push(event.data);
+        bytes += event.data.size;
+        if (bytes > mediaCaps.max_audio_bytes) {
+          stopRecording(true);
+          notice("La grabación supera 2 MB. Probá un audio más corto.");
+        }
+      };
+      current.onstop = () => {
+        stopRecording(current.discard);
+        recorder = null;
+        $("record").textContent = "Grabar audio";
+        mediaControls();
+        if (!current.discard && active)
+          chooseFile(
+            new File(parts, "grabacion", {
+              type: current.mimeType.split(";")[0],
+            }),
+            "audio",
+          );
+      };
+      current.onerror = () => {
+        stopRecording(true);
+        notice("No pudimos grabar. Podés adjuntar un audio.");
+      };
+      current.start(250);
+      $("record").textContent = "Detener grabación";
+      notice("Grabando… Máximo 60 segundos. Detené y escuchá antes de enviar.");
+      recordingTimer = setTimeout(() => stopRecording(), 59000);
+    } catch (error) {
+      stopRecording(true);
+      recorder = null;
+      notice(
+        "No pudimos acceder al micrófono. Revisá el permiso o adjuntá un archivo de audio.",
+      );
+    } finally {
+      recordingStarting = false;
+      mediaControls();
+    }
+  });
+  window.addEventListener("pagehide", () => {
+    stopRecording(true);
+    clearMedia();
+  });
+}

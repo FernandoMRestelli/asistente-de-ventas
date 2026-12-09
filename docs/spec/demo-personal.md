@@ -24,7 +24,7 @@ de los pedidos operativos y del Modo Demo compartido del PR #155.
 - Hasta 20 sesiones activas, 20 turnos por sesión y 100 turnos diarios globales, por defecto.
   El cupo se guarda en disco y no se reinicia al terminar una prueba. No equivale a un límite monetario.
 - La limpieza espera a que termine el uso de una sesión antes de borrar sus bases y checkpoints.
-- Demo de texto, sin adjuntos ni atención humana en vivo; el chat web y la portada se agregan en PRs posteriores.
+- El chat web y la portada se definen en RF-191 a RF-196; audio e imágenes limitados, en RF-202 a RF-205. No incluye atención humana en vivo.
 - Los visitantes deben usar pedidos ficticios. La sesión no genera una cuenta ni es anónima frente al proveedor
   del modelo: el texto de las consultas que se envíen al agente se procesa con el proveedor configurado.
 

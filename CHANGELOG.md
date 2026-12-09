@@ -8,6 +8,8 @@ Cómo mantenerlo: ver [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ## [Sin publicar]
 
+- Audio e imágenes en la demo web personal: adjuntos limitados, grabación de micrófono, lectores existentes y trazas de preprocesamiento separadas; bytes solo en memoria, cuotas e idempotencia compartidas con texto (RF-202 a RF-205).
+
 - La portada destaca los últimos modelos de IA conectados con catálogo, precios, stock y canales conversacionales. El fondo de perfumería se extiende a todas las páginas de la demo con superficies claras para preservar la lectura (RF-201 / CA-336).
 
 ### Seguridad

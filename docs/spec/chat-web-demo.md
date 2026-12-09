@@ -11,7 +11,7 @@ de RF-188 a RF-190. No abre Telegram ni pide datos personales o claves al visita
 
 El chat muestra: **Integrable con WhatsApp, Telegram y otros servicios de mensajería**.
 Aclara que esa frase describe posibilidades de integración: esta demo usa chat web y
-WhatsApp no es una conexión disponible en el MVP. No incluye adjuntos ni atención humana en vivo.
+WhatsApp no es una conexión disponible en el MVP. Los adjuntos se incorporan en RF-202 a RF-205; no incluye atención humana en vivo.
 Los visitantes deben usar pedidos ficticios; el texto llega al proveedor del modelo del servidor.
 Las pestañas del mismo navegador comparten prueba; otras cookies tienen pruebas separadas.
 No se usan `unload`/`beforeunload` para borrar: se vuelve a poder ver el pedido en el dashboard

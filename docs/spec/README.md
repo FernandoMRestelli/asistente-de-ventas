@@ -24,6 +24,10 @@
 
 [Catálogo del chat](catalogo-chat-demo.md): RF-200/RF-201 y CA-334 a CA-336.
 
+## Adjuntos en la demo
+
+[Audio e imágenes](adjuntos-demo.md): RF-202 a RF-205 y CA-337 a CA-340.
+
 ## 0. Estado del documento
 
 | | |

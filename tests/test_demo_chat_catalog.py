@@ -56,7 +56,7 @@ def test_panel_y_mensaje_multimodal_con_fondo_compartido():
     assert 'id="catalog-search"' in response.text
     assert 'id="catalog-products"' in response.text
     assert "La versión completa interpreta audios y listas escritas a mano" in visible
-    assert "Esta demo web permite probar pedidos por texto" in visible
+    assert "Podés enviar texto, audio o una foto cuando el lector esté habilitado" in visible
     assert web.get("/demo/assets/cosmetica-background.jpg").headers["content-type"] == "image/jpeg"
     assert web.get("/demo/assets/otra-imagen.jpg").status_code == 404
     js = web.get("/demo/assets/demo.js").text

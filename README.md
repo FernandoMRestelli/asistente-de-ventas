@@ -270,3 +270,12 @@ Ver [spec de la demo](docs/spec/demo-personal.md) y [chat web](docs/spec/chat-we
 El enlace para compartir esta demo es `/demo`: portada con accesos al chat, dashboard personal y flujo del proyecto. Abrirla no crea una sesión ni consume IA.
 
 La portada incluye «Seguimiento MLFlow» en `/demo/traces`: resumen de tu propia sesión, con la misma instrumentación de tokens/herramientas del agente. Estas trazas se guardan solo en el sandbox y se eliminan al terminar o vencer. No abre la UI global de MLflow ni calcula costos monetarios.
+
+
+### Audio e imágenes en la demo personal
+
+El chat permite adjuntar fotos JPEG/PNG/WebP (5 MiB, 12 MP), audios Ogg/MP3/M4A/WAV/WebM (2 MiB, 60 s) y grabar desde el navegador (HTTPS o localhost). Se usa la configuración existente `AUDIO_ENABLED`, `AUDIO_PROVIDER`, `AUDIO_MODEL`, `AUDIO_API_KEY` (o respaldo del mismo proveedor) y `LLM_VISION_PROVIDER`, `LLM_VISION_MODEL`, `LLM_VISION_API_KEY`. La visión de la demo usa proveedores por API. Sin configuración, se explica qué lector no está disponible; el chat de texto sigue funcionando.
+
+Docker incluye FFmpeg para comprobar duración y normalizar audio sin archivos persistentes (M4A usa memoria anónima en Linux; temporal privado con limpieza en otros sistemas). Fuera de Docker, debe estar instalado y disponible en PATH. No se guardan los archivos adjuntos: la interpretación queda en el estado privado de la conversación y se elimina al terminar o vencer. Los adjuntos usan el cupo de mensajes y los modelos reales del servidor; el hosting gratuito no vuelve gratuitas esas llamadas. Seguimiento MLFlow separa los tokens del agente del audio/visión.
+
+Ver [spec de adjuntos](docs/spec/adjuntos-demo.md).
