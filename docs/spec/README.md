@@ -4,6 +4,10 @@
 > Esta spec es la fuente de verdad del comportamiento del MVP. El código y los tests la siguen; si no coinciden,
 > uno de los dos tiene un error y se corrige en una PR.
 
+## Demo personal por visitante
+
+[Demo personal](demo-personal.md): RF-188 a RF-190, CA-320 a CA-324.
+
 ## 0. Estado del documento
 
 | | |

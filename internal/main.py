@@ -10,6 +10,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Header, HTTPException, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+import internal.api.demo as demo
 from internal.api import chat, dashboard, orders, telegram_webhook
 from internal.api.orders import DEMO_BASIC_REALM, is_valid_demo_basic_auth
 from internal.config import get_settings
@@ -75,9 +76,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logging.getLogger("uvicorn.error").info(sheets_service.describe_catalog())
     maybe_auto_seed_demo()
     app.state.reintento_pedidos = asyncio.create_task(reintentar_pedidos_pendientes(SYNC_INTERVAL_SECONDS))
+    demo_cleanup = asyncio.create_task(demo.cleanup_loop()) if get_settings().public_demo_enabled else None
     try:
         yield
     finally:
+        if demo_cleanup is not None:
+            demo_cleanup.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await demo_cleanup
         app.state.reintento_pedidos.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await app.state.reintento_pedidos
@@ -89,6 +95,17 @@ app.include_router(chat.router)
 app.include_router(orders.router)
 app.include_router(dashboard.router)
 app.include_router(telegram_webhook.router)
+app.include_router(demo.router)
+
+
+@app.middleware("http")
+async def demo_no_cache(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/demo"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "same-origin"
+    return response
 
 
 @app.get("/health", tags=["health"])

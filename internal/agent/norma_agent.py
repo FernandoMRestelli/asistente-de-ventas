@@ -19,6 +19,7 @@ from internal.agent.graph import FAILURE_MESSAGE, build_graph, recursion_limit
 from internal.agent.llm import get_chat_model
 from internal.agent.state import EstadoNorma
 from internal.config import get_settings
+from internal.demo_context import current_demo
 from internal.schemas.agent_schema import AgentOutcome
 from internal.schemas.order_schema import Channel, OrderDraft
 
@@ -183,8 +184,22 @@ class NormaAgent:
 
 
 @lru_cache
-def get_agent() -> NormaAgent:
+def _default_agent() -> NormaAgent:
     path = Path(get_settings().checkpoint_db)
     path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(path, timeout=CHECKPOINT_BUSY_TIMEOUT, check_same_thread=False)
     return NormaAgent(get_chat_model(), SqliteSaver(connection))
+
+
+def get_agent() -> NormaAgent:
+    scope = current_demo.get()
+    if scope is None:
+        return _default_agent()
+    if scope.agent is None:
+        # El recurso pertenece a la operación y se cierra antes de poder borrar la sesión.
+        scope.agent = _default_agent.__wrapped__()
+    return scope.agent
+
+
+get_agent.cache_clear = _default_agent.cache_clear
+get_agent.cache_info = _default_agent.cache_info
