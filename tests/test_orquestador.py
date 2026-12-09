@@ -88,7 +88,9 @@ def _notas(agent):
 
 
 def _es_sub_loop(mensajes) -> bool:
-    return isinstance(mensajes[0], SystemMessage) and mensajes[0].content.startswith("# Sub-loop de Norma")
+    return isinstance(mensajes[0], SystemMessage) and mensajes[0].content.startswith(
+        "# Sub-loop del Asistente de ventas"
+    )
 
 
 def test_pedido_delegado_en_un_sub_loop(catalogo):

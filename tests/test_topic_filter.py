@@ -178,3 +178,14 @@ def test_desvio_no_renueva_propuesta_vencida(monkeypatch):
         draft = session.scalar(select(DraftRecord).where(DraftRecord.draft_id == "propuesta-sintetica-filtro-vencida"))
         assert draft.status == DraftStatus.DISCARDED.value
     agent.assert_not_called()
+
+
+def test_identidad_respuesta_fuera_de_tema():
+    """CA-319: el filtro y el prompt presentan la misma respuesta con la identidad nueva."""
+    from pathlib import Path
+
+    from internal.services.topic_filter import OFF_TOPIC_REPLY
+
+    prompt = (Path(__file__).resolve().parents[1] / "internal/agent/system_prompt.md").read_text()
+    assert OFF_TOPIC_REPLY == "Por acá te ayudo con productos y pedidos. ¿Qué necesitás?"
+    assert OFF_TOPIC_REPLY in prompt

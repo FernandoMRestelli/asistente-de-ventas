@@ -83,7 +83,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await app.state.reintento_pedidos
 
 
-app = FastAPI(title="Norma Agentic AI", version=get_settings().app_version, lifespan=lifespan)
+app = FastAPI(title="Asistente de ventas", version=get_settings().app_version, lifespan=lifespan)
 
 app.include_router(chat.router)
 app.include_router(orders.router)

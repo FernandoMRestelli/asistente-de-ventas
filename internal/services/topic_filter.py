@@ -3,7 +3,7 @@
 import re
 import unicodedata
 
-OFF_TOPIC_REPLY = "Por acá te ayudo con productos y pedidos de Norma. ¿Qué necesitás?"
+OFF_TOPIC_REPLY = "Por acá te ayudo con productos y pedidos. ¿Qué necesitás?"
 
 # Son intenciones concretas, no palabras prohibidas: «Python» o «capital» solos no bloquean.
 _OFF_TOPIC = re.compile(

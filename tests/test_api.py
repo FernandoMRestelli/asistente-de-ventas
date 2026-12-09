@@ -5,6 +5,13 @@ from internal.main import app
 client = TestClient(app)
 
 
+def test_identidad_publica_api():
+    """CA-318: OpenAPI usa el nombre público sin cambiar los contratos de los endpoints."""
+    response = client.get("/openapi.json")
+    assert response.status_code == 200
+    assert response.json()["info"]["title"] == "Asistente de ventas"
+
+
 def test_health():
     response = client.get("/health")
     assert response.status_code == 200

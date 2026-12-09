@@ -144,7 +144,9 @@ class ConversationResolveRequest(BaseModel):
         default=None,
         description="Ítems actualizados del borrador (None = sin cambios; [] = descartar borrador pendiente)",
     )
-    reactivate_bot: bool = Field(default=True, description="Si es True, levanta el silencio y reactiva a Norma")
+    reactivate_bot: bool = Field(
+        default=True, description="Si es True, levanta el silencio y reactiva al Asistente de ventas"
+    )
     close_conversation: bool = Field(
         default=False,
         description="Si es True (y reactivate_bot es False), cierra la conversación en estado 'resuelta'",

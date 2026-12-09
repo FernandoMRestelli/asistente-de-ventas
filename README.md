@@ -1,4 +1,4 @@
-# Norma Agentic AI
+# Asistente de ventas
 
 Asistente que toma los pedidos de los clientes de una distribuidora de perfumería por **Telegram**. El cliente
 escribe, manda un audio o la foto de una lista escrita a mano; el asistente la interpreta, busca cada producto en el
