@@ -33,6 +33,8 @@ function ended(message) {
   if ($("orders")) $("orders").replaceChildren();
   if ($("stock")) $("stock").replaceChildren();
   if ($("metrics")) $("metrics").replaceChildren();
+  if ($("traces")) $("traces").replaceChildren();
+  if ($("usage-note")) $("usage-note").textContent = "";
   if (message) notice(message);
 }
 async function api(path, options = {}) {
@@ -159,7 +161,8 @@ async function boot() {
         bubble(row.reply, "bot");
       }
       $("send").disabled = false;
-    } else await dashboard();
+    } else if (document.body.dataset.page === "traces") await traceDashboard();
+    else await dashboard();
   } catch (error) {
     notice(error.message);
   }
@@ -220,10 +223,84 @@ $("end").addEventListener("click", async () => {
 $("restart").addEventListener("click", () => boot());
 if ($("refresh"))
   $("refresh").addEventListener("click", () =>
-    dashboard().catch((error) => notice(error.message)),
+    (document.body.dataset.page === "traces"
+      ? traceDashboard()
+      : dashboard()
+    ).catch((error) => notice(error.message)),
   );
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) location.reload();
 });
 setInterval(tick, 15000);
 boot();
+
+async function traceDashboard() {
+  const data = await api("/traces");
+  if (!active) return;
+  session(data.session);
+  const rows = data.traces;
+  const incomplete = rows.some((row) => !row.usage_complete);
+  const input = rows.reduce((n, row) => n + (row.input_tokens ?? 0), 0);
+  const output = rows.reduce((n, row) => n + (row.output_tokens ?? 0), 0);
+  const calls = rows.reduce((n, row) => n + row.llm_calls, 0);
+  $("metrics").replaceChildren();
+  for (const [value, label] of [
+    [rows.length, "Turnos"],
+    [calls, "Llamadas al modelo"],
+    [input, "Tokens de entrada" + (incomplete ? " · parcial" : "")],
+    [output, "Tokens de salida" + (incomplete ? " · parcial" : "")],
+  ]) {
+    const box = document.createElement("div");
+    box.className = "metric";
+    const num = document.createElement("strong");
+    num.textContent = String(value);
+    const cap = document.createElement("span");
+    cap.textContent = label;
+    box.append(num, cap);
+    $("metrics").append(box);
+  }
+  $("usage-note").textContent = incomplete
+    ? "Hay llamadas sin uso completo reportado por el proveedor. Los totales son parciales; no significan consumo cero."
+    : "Tokens reportados por el proveedor. No se estima un costo monetario.";
+  $("empty-traces").hidden = rows.length > 0;
+  $("traces").replaceChildren();
+  rows.forEach((row, index) => {
+    const tr = document.createElement("tr");
+    for (const value of [
+      String(index + 1),
+      String(row.llm_calls),
+      row.input_tokens === null ? "No informado" : String(row.input_tokens),
+      row.output_tokens === null ? "No informado" : String(row.output_tokens),
+      (row.latency_ms / 1000).toFixed(2) + " s",
+    ]) {
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.append(td);
+    }
+    const td = document.createElement("td");
+    const details = document.createElement("details");
+    details.className = "trace-detail";
+    const summary = document.createElement("summary");
+    summary.textContent =
+      row.via === "confirmar_directo"
+        ? "Confirmación sin modelo"
+        : "Ver recorrido";
+    details.append(summary);
+    for (const line of [
+      "Modelo: " +
+        (row.llm_calls ? row.model || "No informado" : "Sin llamada al modelo"),
+      "Proveedor: " + (row.provider || "—"),
+      "Herramientas: " + (row.tools.join(" → ") || "Sin herramientas"),
+      "Skills: " + (row.skills.join(", ") || "—"),
+      "Errores: " + (row.errors.join(", ") || "Sin errores"),
+      "Resultado: " + row.kind,
+    ]) {
+      const text = document.createElement("p");
+      text.textContent = line;
+      details.append(text);
+    }
+    td.append(details);
+    tr.append(td);
+    $("traces").append(tr);
+  });
+}

@@ -12,6 +12,7 @@ class DemoContext:
     engine: Any
     customer_id: str
     agent: Any = None
+    trace: dict | None = None
 
 
 current_demo: ContextVar[DemoContext | None] = ContextVar("current_demo", default=None)

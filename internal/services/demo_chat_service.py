@@ -1,6 +1,7 @@
 """Adaptación web del servicio de conversación, exclusivamente dentro de un sandbox."""
 
 import hashlib
+import time
 from datetime import UTC, datetime
 
 from fastapi import HTTPException
@@ -8,7 +9,7 @@ from sqlalchemy import text
 
 from internal.demo_context import current_demo
 from internal.schemas.order_schema import Channel, IncomingMessage
-from internal.services import conversation_service
+from internal.services import conversation_service, demo_trace_service
 from internal.services.demo_session_service import DemoSessions
 
 
@@ -48,6 +49,7 @@ def send(request_id: str, content: str, sessions: DemoSessions) -> dict:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute("SELECT * FROM sessions WHERE id = ?", (sid,)).fetchone()
         sessions._charge(db, row)
+    started = time.perf_counter()
     reply = conversation_service.handle_message(
         IncomingMessage(
             customer_id=scope.customer_id,
@@ -56,6 +58,7 @@ def send(request_id: str, content: str, sessions: DemoSessions) -> dict:
             external_id=request_id,
         )
     ).text
+    demo_trace_service.record(request_id, round((time.perf_counter() - started) * 1000))
     if not reply:
         reply = (
             "Esta prueba quedó a la espera de atención humana, que no está disponible en la demo. "

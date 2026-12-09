@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from internal.config import get_settings
-from internal.services import demo_chat_service
+from internal.services import demo_chat_service, demo_trace_service
 from internal.services.demo_session_service import COOKIE, DemoSessions
 
 
@@ -147,6 +147,19 @@ async def message_history(request: Request) -> list[dict]:
     return await asyncio.to_thread(DemoSessions().run, request.cookies.get(COOKIE), demo_chat_service.history)
 
 
+@router.get("/traces")
+async def personal_traces(request: Request) -> dict:
+    sessions = DemoSessions()
+    return await asyncio.to_thread(
+        sessions.run,
+        request.cookies.get(COOKIE),
+        lambda: {
+            "traces": demo_trace_service.list_traces(),
+            "session": sessions.info(),
+        },
+    )
+
+
 pages = APIRouter(prefix="/demo", include_in_schema=False, dependencies=[Depends(enabled)])
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend/src/Demo"
 
@@ -160,6 +173,11 @@ def landing_page():
 @pages.get("/chat")
 def chat_page():
     return FileResponse(FRONTEND / "chat.html")
+
+
+@pages.get("/traces")
+def traces_page():
+    return FileResponse(FRONTEND / "traces.html")
 
 
 @pages.get("/dashboard")

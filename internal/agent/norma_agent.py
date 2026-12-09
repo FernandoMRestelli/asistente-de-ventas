@@ -61,6 +61,22 @@ class NormaAgent:
             outcome, state = self._run(thread_id, customer_id, channel, text, customer_name, origen, lectura)
             resumen = observabilidad.resumir(state)
             latencia_ms = round((time.perf_counter() - inicio) * 1000)
+            scope = current_demo.get()
+            if scope is not None:
+                recent = state.get("messages", [])[state.get("inicio_turno", 0) :]
+                reports = sum(bool(getattr(message, "usage_metadata", None)) for message in recent)
+                scope.trace = {
+                    "llm_calls": outcome.iterations,
+                    "input_tokens": resumen.tokens_entrada if reports or not outcome.iterations else None,
+                    "output_tokens": resumen.tokens_salida if reports or not outcome.iterations else None,
+                    "usage_complete": reports >= outcome.iterations,
+                    "tools": resumen.tools,
+                    "skills": resumen.skills,
+                    "errors": resumen.errores,
+                    "via": resumen.via,
+                    "kind": outcome.kind,
+                    "latency_ms": latencia_ms,
+                }
             turno.cerrar(outcome, resumen, latencia_ms, self.prompt_version)
         # Solo IDs, nombres y números: sin el texto de los mensajes (RNF-03, RNF-07)
         logger.info(

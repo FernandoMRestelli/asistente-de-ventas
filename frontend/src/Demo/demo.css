@@ -636,3 +636,27 @@ footer p {
     min-width: 0;
   }
 }
+
+.choices.with-traces {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.trace-detail {
+  max-width: 330px;
+  font-size: 12px;
+}
+.trace-detail summary {
+  cursor: pointer;
+}
+.trace-detail p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1100px) {
+  .choices.with-traces {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .choices.with-traces {
+    grid-template-columns: 1fr;
+  }
+}
