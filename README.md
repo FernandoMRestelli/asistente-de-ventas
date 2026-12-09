@@ -279,3 +279,12 @@ El chat permite adjuntar fotos JPEG/PNG/WebP (5 MiB, 12 MP), audios Ogg/MP3/M4A/
 Docker incluye FFmpeg para comprobar duración y normalizar audio sin archivos persistentes (M4A usa memoria anónima en Linux; temporal privado con limpieza en otros sistemas). Fuera de Docker, debe estar instalado y disponible en PATH. No se guardan los archivos adjuntos: la interpretación queda en el estado privado de la conversación y se elimina al terminar o vencer. Los adjuntos usan el cupo de mensajes y los modelos reales del servidor; el hosting gratuito no vuelve gratuitas esas llamadas. Seguimiento MLFlow separa los tokens del agente del audio/visión.
 
 Ver [spec de adjuntos](docs/spec/adjuntos-demo.md).
+
+
+### Dashboard completo de cada visitante
+
+`/demo/dashboard` reutiliza la interfaz operativa con pedidos de ejemplo y los confirmados por esa sesión: filtros y detalle, ventas/KPIs, gráficos, catálogo/stock completo, Excel y simulación de estados. No pide usuario, contraseña o token de operador. Las derivaciones se muestran en solo lectura; reset, activación global y resolución humana no se publican. `/dashboard/ui` sigue siendo la administración protegida.
+
+Los scripts y estilos de la demo se sirven localmente. La plantilla única es `frontend/src/Dashboard/index.html`; el adaptador de demo está en `internal/services/demo_dashboard_view.py` y `frontend/src/Demo/dashboard-personal.js`. Si se agregan clases Tailwind a la plantilla, regenerar el CSS con `python scripts/build_dashboard_demo.py` (Node/npx solo en desarrollo). Tailwind 3.4.17 y Chart.js 4.4.3 incluyen sus licencias junto a los assets.
+
+Ver [spec del dashboard personal completo](docs/spec/dashboard-personal-completo.md). El enlace público sigue siendo `/demo`; para ir directo al panel personal, `/demo/dashboard`.

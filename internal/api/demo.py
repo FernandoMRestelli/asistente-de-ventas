@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from internal.config import get_settings
@@ -258,11 +258,20 @@ def traces_page():
 
 @pages.get("/dashboard")
 def dashboard_page():
-    return FileResponse(FRONTEND / "dashboard.html")
+    from internal.services.demo_dashboard_view import resources
+
+    return HTMLResponse(resources()["page"])
 
 
 @pages.get("/assets/{filename}")
 def asset(filename: str):
+    from internal.services.demo_dashboard_view import resources
+
+    generated = resources()
+    if filename != "page" and filename in generated:
+        return Response(generated[filename], media_type="text/css" if filename.endswith(".css") else "text/javascript")
+    if filename in {"dashboard-personal.js", "dashboard-utilities.css", "chart-4.4.3.min.js"}:
+        return FileResponse(FRONTEND / filename)
     if filename not in {"demo.css", "demo.js", "cosmetica-background.jpg"}:
         raise HTTPException(404)
     return FileResponse(FRONTEND / filename)

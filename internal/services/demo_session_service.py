@@ -257,6 +257,8 @@ class DemoSessions:
                         presentation=product.presentation,
                         quantity=1,
                         unit_price=product.price,
+                        brand=product.brand,
+                        category=product.category,
                     )
                 ]
                 db.add(order)

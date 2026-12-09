@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 import internal.api.demo as demo
+import internal.api.demo_dashboard as demo_dashboard
 from internal.api import chat, dashboard, orders, telegram_webhook
 from internal.api.orders import DEMO_BASIC_REALM, is_valid_demo_basic_auth
 from internal.config import get_settings
@@ -96,6 +97,7 @@ app.include_router(orders.router)
 app.include_router(dashboard.router)
 app.include_router(telegram_webhook.router)
 app.include_router(demo.router)
+app.include_router(demo_dashboard.router)
 app.include_router(demo.pages)
 
 

@@ -28,6 +28,10 @@
 
 [Audio e imágenes](adjuntos-demo.md): RF-202 a RF-205 y CA-337 a CA-340.
 
+## Dashboard completo de la demo
+
+[Dashboard personal completo](dashboard-personal-completo.md): RF-206 a RF-209, CA-341 a CA-344.
+
 ## 0. Estado del documento
 
 | | |
