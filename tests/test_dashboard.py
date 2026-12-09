@@ -721,11 +721,11 @@ def test_migracion_5_agrega_resolucion_operador(tmp_path):
 
 
 def test_dashboard_ui_served():
-    """Verifica que la SPA del dashboard se sirva como HTML en /dashboard/ui."""
+    """CA-318: la UI del dashboard se sirve con la identidad Asistente de ventas."""
     resp = client.get("/dashboard/ui")
     assert resp.status_code == 200
     assert "text/html" in resp.headers["content-type"]
-    assert "Norma · Dashboard Operativo" in resp.text
+    assert "Asistente de ventas · Dashboard Operativo" in resp.text
 
 
 # ============================================================================

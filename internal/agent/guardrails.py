@@ -701,7 +701,8 @@ def _regla_fuera_de_tema(texto: str) -> Rechazo | None:
     if _CODIGO_EN_RESPUESTA.search(texto):
         return Rechazo(
             "fuera_de_tema",
-            "No incluyas código fuente ni contestes pedidos de programación: atendé solo productos y pedidos de Norma",
+            "No incluyas código fuente ni contestes pedidos de programación: "
+            "atendé solo productos y pedidos del negocio",
         )
     return None
 

@@ -702,3 +702,7 @@ prueba hoy; «pendiente» significa que el test se escribe con la etapa.
 - [Plan de Fernando (imagen)](../Flujo%20completo%20de%20Norma%20Agentic%20AI.png) · [Arquitectura](../architecture.md) · [Roadmap](../roadmap.md)
 - [Datos de ejemplo](../../data_example/README.md) · [`internal/schemas/`](../../internal/schemas/)
 - [Cómo trabajamos](../../CONTRIBUTING.md) · [Mejoras](../../MEJORAS.md) · [Changelog](../../CHANGELOG.md)
+
+## Identidad del producto
+
+[Identidad Asistente de ventas](identidad-asistente.md): RF-187 y CA-318/CA-319.

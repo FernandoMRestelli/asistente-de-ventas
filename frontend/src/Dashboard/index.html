@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Norma · Dashboard Operativo</title>
+  <title>Asistente de ventas · Dashboard Operativo</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -124,27 +124,16 @@
   <header class="bg-white/95 dark:bg-zinc-950/95 backdrop-blur border-b border-zinc-200 dark:border-zinc-800 sticky top-0 z-30">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center space-x-3">
-        <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm p-1" title="Norma Perfumerías">
-          <svg viewBox="0 0 100 100" class="w-full h-full" aria-label="Logo Norma Perfumerías">
-            <!-- Top-left petals (naranja / ámbar) -->
-            <ellipse cx="38" cy="27" rx="11" ry="20" transform="rotate(-18 38 27)" fill="#EA7132" fill-opacity="0.92" />
-            <ellipse cx="27" cy="39" rx="20" ry="11" transform="rotate(-12 27 39)" fill="#F39A4A" fill-opacity="0.88" />
-            <!-- Bottom-left petals (amarillo / oro) -->
-            <ellipse cx="27" cy="61" rx="20" ry="11" transform="rotate(12 27 61)" fill="#FFD000" fill-opacity="0.92" />
-            <ellipse cx="38" cy="73" rx="11" ry="20" transform="rotate(18 38 73)" fill="#F5B800" fill-opacity="0.92" />
-            <!-- Top-right petals (magenta / rosa) -->
-            <ellipse cx="62" cy="27" rx="11" ry="20" transform="rotate(18 62 27)" fill="#E6007E" fill-opacity="0.92" />
-            <ellipse cx="73" cy="39" rx="20" ry="11" transform="rotate(12 73 39)" fill="#EE639A" fill-opacity="0.88" />
-            <!-- Bottom-right petals (coral / salmón) -->
-            <ellipse cx="73" cy="61" rx="20" ry="11" transform="rotate(-12 73 61)" fill="#F48A7E" fill-opacity="0.88" />
-            <ellipse cx="62" cy="73" rx="11" ry="20" transform="rotate(-18 62 73)" fill="#EB5A5A" fill-opacity="0.92" />
-            <!-- Subtle center vertical divider -->
-            <rect x="49" y="10" width="2" height="80" fill="currentColor" class="text-white dark:text-zinc-900" opacity="0.65" />
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm p-1" title="Asistente de ventas">
+          <svg viewBox="0 0 40 40" class="w-full h-full" role="img" aria-label="Asistente de ventas" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="5" y="11" width="30" height="23" rx="6" />
+            <path d="M20 11V6M2 20v7m36-7v7M14 28h12" />
+            <circle cx="20" cy="4" r="2" /><circle cx="13" cy="20" r="1" /><circle cx="27" cy="20" r="1" />
           </svg>
         </div>
         <div>
           <div class="flex items-center space-x-2">
-            <h1 class="font-semibold text-zinc-900 dark:text-white text-base tracking-tight">Norma</h1>
+            <h1 class="font-semibold text-zinc-900 dark:text-white text-base tracking-tight">Asistente de ventas</h1>
             <span class="text-[11px] font-medium px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">Operativo</span>
           </div>
           <p class="text-xs text-zinc-500 dark:text-zinc-400 hidden sm:block">Panel de pedidos, stock y analítica</p>
@@ -938,7 +927,7 @@
           <div class="flex items-center space-x-2">
             <input type="checkbox" id="convReactivateBot" checked class="rounded border-zinc-300 text-brand-5 focus:ring-brand-5" />
             <label for="convReactivateBot" class="text-xs text-zinc-700 dark:text-zinc-300">
-              Reactivar bot (levantar silencio para que Norma continúe atendiendo con esta condición autorizada)
+              Reactivar bot (levantar silencio para que el Asistente de ventas continúe atendiendo con esta condición autorizada)
             </label>
           </div>
           <div class="flex items-center space-x-2">
@@ -2284,12 +2273,12 @@
         no: () => `¡Hola! Consultamos con el equipo y lamentablemente ese producto no lo trabajamos ni figura en nuestro catálogo. Si querés, te puedo ofrecer alternativas similares de las marcas que sí trabajamos.`
       },
       reclamo: {
-        si: () => `¡Hola! Te escribe el equipo de atención de Norma. Revisamos tu reclamo y ya estamos gestionando el cambio o solución para resolverlo cuanto antes.`,
-        no: () => `¡Hola! Te escribe el equipo de atención de Norma. Revisamos tu consulta con el equipo y en este caso no corresponde cambio ni devolución según nuestras condiciones; quedamos a disposición por cualquier aclaración.`
+        si: () => `¡Hola! Te escribe el equipo de atención de ventas. Revisamos tu reclamo y ya estamos gestionando el cambio o solución para resolverlo cuanto antes.`,
+        no: () => `¡Hola! Te escribe el equipo de atención de ventas. Revisamos tu consulta con el equipo y en este caso no corresponde cambio ni devolución según nuestras condiciones; quedamos a disposición por cualquier aclaración.`
       },
       mensaje_directo: {
-        si: () => `¡Hola! Te escribe el equipo de atención de Norma para responder a tu consulta. `,
-        no: () => `¡Hola! Te escribe el equipo de atención de Norma para responder a tu consulta. `
+        si: () => `¡Hola! Te escribe el equipo de atención de ventas para responder a tu consulta. `,
+        no: () => `¡Hola! Te escribe el equipo de atención de ventas para responder a tu consulta. `
       }
     };
 
@@ -2471,7 +2460,7 @@
             const bubbleBg = isClient
               ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-700'
               : (isOp ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800' : 'bg-brand-5/10 dark:bg-brand-3/15 text-zinc-900 dark:text-zinc-100 border border-brand-5/30 dark:border-brand-3/30');
-            const label = isClient ? 'Cliente' : (isOp ? 'Operador Ventas' : 'Norma');
+            const label = isClient ? 'Cliente' : (isOp ? 'Operador Ventas' : 'Asistente de ventas');
 
             return `
               <div class="flex ${alignClass}">
