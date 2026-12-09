@@ -35,19 +35,35 @@ def resources() -> dict[str, str]:
       <script src="/demo/assets/dashboard-app.js" defer></script>
     </head>""",
     )
+    page = page.replace(
+        "family=Inter:wght@400;500;600;700&display=swap",
+        "family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500;600;700"
+        "&family=IBM+Plex+Mono:wght@400;500&display=swap",
+    )
     page = re.sub(r' style="[^\"]*"', "", page)
     page = page.replace("Dashboard Operativo", "Dashboard de tu prueba")
     page = page.replace(">Operativo</span>", ">Tu sesión privada</span>")
-    nav = """<nav class="personal-demo-nav" aria-label="Navegación de la prueba">
-      <a href="/demo">Asistente de ventas</a><a href="/demo/chat">Chat</a>
-      <a href="/demo/dashboard">Mi dashboard</a><a href="/demo/traces">Seguimiento MLFlow</a>
-      <span id="personal-session-info" role="status">Preparando tu prueba…</span>
-      <button type="button" id="personal-end">Terminar prueba</button>
-      </nav><p class="personal-demo-note">Datos ficticios · Solo tu sesión.
-      Incluye pedidos de ejemplo y los que confirmes en el chat.
-      Podés simular estados sin afectar otros visitantes.
-      Integrable con WhatsApp, Telegram y otros servicios de mensajería.</p>"""
-    page = re.sub(r"(<body[^>]*>)", r"\1" + nav, page, count=1)
+    # Reutiliza el HTML real del chat: misma marca, navegación y estado de sesión.
+    chat = (FRONTEND / "Demo/chat.html").read_text()
+    shared_header = re.search(
+        r'(<header class="top">.*?</header>.*?<div class="session-bar">.*?</div>)', chat, flags=re.S
+    ).group(1)
+    shared_header = shared_header.replace('id="end"', 'id="personal-end"')
+    shared_header = shared_header.replace('id="session-info"', 'id="personal-session-info"')
+    header = re.search(r"<header\b[^>]*>.*?</header>", page, flags=re.S).group(0)
+    controls = re.search(r"<!-- Controls -->\s*(.*?)\s*</div>\s*</header>", header, flags=re.S).group(1)
+    replacement = (
+        '<div class="personal-demo-shell">' + shared_header + "</div>"
+        '<section class="personal-dashboard-toolbar" aria-label="Controles del dashboard">'
+        "<span>Pedidos de ejemplo y los tuyos · Stock y métricas</span>" + controls + "</section>"
+    )
+    page = page.replace(header, replacement, 1)
+    page = page.replace(
+        "</main>",
+        '</main><p class="personal-demo-integration">'
+        "Integrable con WhatsApp, Telegram y otros servicios de mensajería.</p>",
+        1,
+    )
     page = page.replace('onclick="', 'data-demo-click="').replace('onchange="', 'data-demo-change="')
     return {
         "page": page,
@@ -56,14 +72,42 @@ def resources() -> dict[str, str]:
         "dashboard-style.css": style
         + """
 body {background: #fafaf8 url('/demo/assets/cosmetica-background.jpg') center top / cover fixed;}
-body > header {top: 0;}
-.personal-demo-nav {display:flex;flex-wrap:wrap;gap:16px;align-items:center;
-  padding:16px 24px;background:rgba(250,250,248,.96);font-size:14px;}
-.personal-demo-nav a {text-decoration:underline;text-underline-offset:4px;}
-.personal-demo-nav button {margin-left:auto;border:1px solid #6c5b80;border-radius:6px;padding:6px 12px;}
-.personal-demo-note {padding:10px 24px;background:rgba(250,250,248,.96);font-size:12px;}
+.personal-demo-shell {max-width:1280px;margin:0 auto;padding:28px 40px 0;width:100%;
+  background:rgba(250,250,248,.70);color:#121212;}
+.personal-demo-shell .top {display:flex;justify-content:space-between;align-items:center;gap:20px;
+  border-bottom:1px solid #121212;padding-bottom:20px;}
+.personal-demo-shell .brand {font:700 23px "Inter Tight",Inter,system-ui,sans-serif;
+  text-decoration:none;letter-spacing:-.8px;}
+.personal-demo-shell .brand span {display:block;font:11px "IBM Plex Mono",monospace;
+  letter-spacing:1px;margin-top:3px;}
+.personal-demo-shell nav {display:flex;align-items:center;gap:22px;font-size:14px;}
+.personal-demo-shell nav a {text-decoration:none;}
+.personal-demo-shell button {border:1px solid currentColor;border-radius:5px;padding:12px 18px;
+  font:600 15px Inter,system-ui,sans-serif;background:transparent;cursor:pointer;}
+.personal-demo-shell a:focus-visible, .personal-demo-shell button:focus-visible {
+  outline:3px solid #587344;outline-offset:4px;}
+.personal-demo-shell .session-bar {display:flex;justify-content:space-between;align-items:center;
+  gap:15px;margin:22px 0;}
+.personal-demo-shell .badge {display:inline-block;background:#dcebd4;color:#121212;
+  padding:7px 10px;font:12px "IBM Plex Mono",monospace;letter-spacing:.8px;}
+#personal-session-info {font-size:13px;color:#6e6e6a;}
+.personal-dashboard-toolbar {max-width:1440px;width:100%;margin:0 auto;padding:12px 32px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  background:rgba(250,250,248,.94);border-bottom:1px solid #e2e2dc;}
+.personal-dashboard-toolbar > span {font-size:13px;color:#6e6e6a;}
+.personal-demo-integration {padding:20px 40px;font-size:12px;color:#6e6e6a;}
 body > main {background:rgba(250,250,248,.88);}
-.dark body > main, .dark .personal-demo-nav, .dark .personal-demo-note {background:rgba(9,9,11,.94);}
+.dark body > main, .dark .personal-dashboard-toolbar, .dark .personal-demo-shell {
+  background:rgba(9,9,11,.94);color:#f4f4f5;}
+.dark .personal-demo-shell .top {border-color:#d4d4d8;}
+@media (max-width:740px) {
+  .personal-demo-shell {padding:20px 20px 0;}
+  .personal-demo-shell .top {align-items:flex-start;flex-direction:column;gap:15px;}
+  .personal-demo-shell nav {gap:14px;flex-wrap:wrap;}
+  .personal-demo-shell .brand {font-size:21px;}
+  .personal-demo-shell .session-bar {align-items:flex-start;flex-direction:column;gap:8px;}
+  .personal-dashboard-toolbar {padding:12px 20px;}
+}
 #btnAuthModal, #devToolsBar, .personal-unavailable {display:none !important;}
 """,
     }

@@ -8,6 +8,8 @@ Cómo mantenerlo: ver [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ## [Sin publicar]
 
+- Unifica el encabezado del dashboard personal con el chat y las trazas: marca, navegación y sesión compartidas, con controles operativos en una barra secundaria sin encabezado duplicado (RF-206).
+
 - Dashboard operativo completo en la demo personal: pedidos y detalle, KPIs/gráficos, stock completo, Excel y simulación de estados por cookie. Mantiene ejemplos y pedidos propios aislados, sin administración global ni credenciales del operador (RF-206 a RF-209).
 
 - Audio e imágenes en la demo web personal: adjuntos limitados, grabación de micrófono, lectores existentes y trazas de preprocesamiento separadas; bytes solo en memoria, cuotas e idempotencia compartidas con texto (RF-202 a RF-205).
