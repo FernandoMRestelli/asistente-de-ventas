@@ -14,6 +14,20 @@ ENV MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false \
 
 RUN pip install --no-cache-dir Flask-WTF && mkdir -p /mlflow/artifacts
 
+RUN cat <<'PY' > /mlflow/asgi_app.py
+import os
+import mlflow
+from mlflow.server.auth import bootstrap_admin_user, create_app
+from mlflow.server.fastapi_app import create_fastapi_app
+
+mlflow.set_tracking_uri("sqlite:////mlflow/mlflow.db")
+mlflow.set_experiment(os.environ.get("MLFLOW_EXPERIMENT", "norma-agente"))
+bootstrap_admin_user()
+
+_auth = create_app()
+app = _auth if hasattr(_auth, "add_middleware") else create_fastapi_app()
+PY
+
 EXPOSE 5000
 
-CMD ["sh", "-c", "cat <<EOF > /tmp/basic_auth.ini\n[mlflow]\ndefault_permission = READ\ndatabase_uri = sqlite:////mlflow/basic_auth.db\nadmin_username = ${MLFLOW_ADMIN_USER:-admin}\nadmin_password = ${MLFLOW_ADMIN_PASSWORD:?definir MLFLOW_ADMIN_PASSWORD}\nauthorization_function = mlflow.server.auth:authenticate_request_basic_auth\nEOF\npython -c \"import mlflow; from mlflow.server.auth import bootstrap_admin_user; mlflow.set_tracking_uri('sqlite:////mlflow/mlflow.db'); mlflow.set_experiment('${MLFLOW_EXPERIMENT:-norma-agente}'); bootstrap_admin_user()\"\nexec uvicorn mlflow.server.auth:app --host 0.0.0.0 --port ${PORT:-5000} --proxy-headers --forwarded-allow-ips='*'"]
+CMD ["sh", "-c", "cat <<EOF > /tmp/basic_auth.ini\n[mlflow]\ndefault_permission = READ\ndatabase_uri = sqlite:////mlflow/basic_auth.db\nadmin_username = ${MLFLOW_ADMIN_USER:-admin}\nadmin_password = ${MLFLOW_ADMIN_PASSWORD:?definir MLFLOW_ADMIN_PASSWORD}\nauthorization_function = mlflow.server.auth:authenticate_request_basic_auth\nEOF\nexec uvicorn --app-dir /mlflow asgi_app:app --host 0.0.0.0 --port ${PORT:-5000} --proxy-headers --forwarded-allow-ips='*'"]
