@@ -48,7 +48,7 @@ def test_catalogo_propio_no_consume_turnos_y_no_cruza_stock():
     assert a.get("/demo/api/catalog").status_code == 410
 
 
-def test_panel_y_mensaje_multimodal_con_fondo_solo_del_chat():
+def test_panel_y_mensaje_multimodal_con_fondo_compartido():
     """CA-335/CA-336: panel, explicación de alcance y fondo decorativo local, sin imágenes privadas."""
     web = start()
     response = web.get("/demo/chat")
@@ -62,8 +62,8 @@ def test_panel_y_mensaje_multimodal_con_fondo_solo_del_chat():
     js = web.get("/demo/assets/demo.js").text
     assert "innerHTML" not in js
     landing = " ".join(web.get("/demo").text.split())
-    assert "Integrá el poder de los modelos de IA más potentes" in landing
-    assert "Dejá que el Asistente de ventas tome pedidos por vos" in landing
+    assert "Convertí el poder de los últimos modelos de inteligencia artificial" in landing
+    assert "Conectalo con tu catálogo, precios y stock" in landing
 
 
 def test_excepcion_multimedia_es_solo_para_el_asset_aprobado():

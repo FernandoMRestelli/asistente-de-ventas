@@ -8,6 +8,8 @@ Cómo mantenerlo: ver [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ## [Sin publicar]
 
+- La portada destaca los últimos modelos de IA conectados con catálogo, precios, stock y canales conversacionales. El fondo de perfumería se extiende a todas las páginas de la demo con superficies claras para preservar la lectura (RF-201 / CA-336).
+
 ### Seguridad
 
 - MLflow de la demo exige autenticación también al recibir trazas por sus rutas ASGI; una prueba de regresión comprueba accesos anónimos, contraseñas incorrectas y acceso válido (RF-184 / CA-314).

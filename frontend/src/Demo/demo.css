@@ -751,8 +751,8 @@ footer p {
   }
 }
 
-/* Fondo sintético de cosmética, solo en el chat: paneles claros y alternativa si no carga. */
-body[data-page="chat"] {
+/* Fondo sintético compartido por toda la demo, con paneles claros. */
+body[data-page] {
   background-color: var(--bg);
   background-image:
     linear-gradient(rgba(250, 250, 248, 0.18), rgba(250, 250, 248, 0.18)),
@@ -776,7 +776,25 @@ body[data-page="chat"] .catalog-sidebar {
   color: var(--grey);
 }
 @media (max-width: 740px) {
-  body[data-page="chat"] {
+  body[data-page] {
     background-attachment: scroll;
   }
+}
+
+/* Superficies legibles sobre la ambientación compartida. */
+body[data-page] .hero-chat,
+body[data-page] .choice:not(.primary),
+body[data-page] .metric,
+body[data-page] .table-wrap,
+body[data-page] .trace-detail {
+  background: rgba(255, 255, 255, 0.96);
+}
+body[data-page] .shell {
+  background: rgba(250, 250, 248, 0.7);
+}
+.hero .hero-channels {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  max-width: 580px;
 }

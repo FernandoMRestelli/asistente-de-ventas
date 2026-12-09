@@ -3,7 +3,7 @@
 | ID | Requisito |
 |---|---|
 | RF-200 | El chat muestra un catálogo lateral con buscador local, presentación, precio y stock de su sandbox. Elegir Usar producto prepara una línea en el mensaje sin enviarla, llamar al LLM ni confirmar el pedido. Conserva el texto previo y permite cambiar cantidades. Nunca consulta el catálogo operativo o Google Sheets. |
-| RF-201 | Explicar que la versión completa interpreta audios y listas escritas a mano con modelos especializados de imagen y audio; esta demo sigue siendo de texto. La portada presenta la propuesta de valor: integrar modelos de IA potentes con herramientas y catálogo para tomar pedidos. Mantener los estilos y la adaptación móvil. |
+| RF-201 | Explicar que la versión completa interpreta audios y listas escritas a mano con modelos especializados de imagen y audio; esta demo sigue siendo de texto. La portada presenta los últimos modelos de IA como asistentes de ventas conectados con catálogo, precios, stock y herramientas, integrables con canales conversacionales. Distingue las integraciones posibles del chat web disponible en la demo. Mantener los estilos y la adaptación móvil. |
 
 `GET /demo/api/catalog` exige la sesión anónima y devuelve solo nombre, marca,
 presentación, precio y stock del catálogo ficticio de esa prueba. No incluye notas,
@@ -13,8 +13,8 @@ el catálogo visible. Se muestran hasta 12 opciones por búsqueda, con variedad 
 al abrir, disponibilidad y estados de carga/error/sin resultados. No modifica las reglas
 de búsqueda del agente ni incorpora adjuntos o imágenes de productos.
 
-El fondo aprobado se incorpora solo en el chat como imagen sintética local, optimizada a
-JPEG (menos de 100 KB), sin marcas ni personas. Paneles claros preservan legibilidad y el
+El fondo aprobado se incorpora en la portada, el chat, el dashboard y Seguimiento MLFlow como imagen sintética local, optimizada a
+JPEG (menos de 100 KB), sin marcas ni personas. Paneles claros preservan legibilidad de textos, tablas y métricas y el
 color de fondo sirve de alternativa si la imagen no carga. No se usa el render de UI como
 fondo: el asset contiene únicamente la escena de cosmética. El hook permite exclusivamente
 `frontend/src/Demo/cosmetica-background.jpg`; mantiene bloqueada cualquier otra imagen
