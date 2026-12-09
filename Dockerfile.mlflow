@@ -1,8 +1,13 @@
 FROM ghcr.io/mlflow/mlflow:v3.18.0
 
-# Contenedor liviano para hospedar MLflow UI remoto con Basic Auth en Render Free (512 MiB RAM, Issue #154).
-# Desactiva el job runner interno y limita arenas de glibc para mantenerse holgado bajo 512 MiB.
+# Contenedor liviano en UN solo proceso Uvicorn para MLflow UI remoto con Basic Auth en Render Free (512 MiB RAM).
+# Evita el proceso padre de `mlflow server` (~220 MiB extra) y desactiva el job runner interno.
 ENV MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false \
+    MLFLOW_BACKEND_STORE_URI=sqlite:////mlflow/mlflow.db \
+    MLFLOW_DEFAULT_ARTIFACT_ROOT=/mlflow/artifacts \
+    MLFLOW_SERVER_ALLOWED_HOSTS=* \
+    MLFLOW_SERVER_CORS_ALLOWED_ORIGINS=* \
+    MLFLOW_AUTH_CONFIG_PATH=/tmp/basic_auth.ini \
     MALLOC_ARENA_MAX=2 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
@@ -11,4 +16,4 @@ RUN pip install --no-cache-dir Flask-WTF && mkdir -p /mlflow/artifacts
 
 EXPOSE 5000
 
-CMD ["sh", "-c", "cat <<EOF > /tmp/basic_auth.ini\n[mlflow]\ndefault_permission = READ\ndatabase_uri = sqlite:////mlflow/basic_auth.db\nadmin_username = ${MLFLOW_ADMIN_USER:-admin}\nadmin_password = ${MLFLOW_ADMIN_PASSWORD:?definir MLFLOW_ADMIN_PASSWORD}\nauthorization_function = mlflow.server.auth:authenticate_request_basic_auth\nEOF\npython -c \"import mlflow; mlflow.set_tracking_uri('sqlite:////mlflow/mlflow.db'); mlflow.set_experiment('${MLFLOW_EXPERIMENT:-norma-agente}')\"\nexport MLFLOW_AUTH_CONFIG_PATH=/tmp/basic_auth.ini\nexec mlflow server --app-name basic-auth --host 0.0.0.0 --port ${PORT:-5000} --workers 1 --backend-store-uri sqlite:////mlflow/mlflow.db --artifacts-destination /mlflow/artifacts --allowed-hosts '*' --cors-allowed-origins '*'"]
+CMD ["sh", "-c", "cat <<EOF > /tmp/basic_auth.ini\n[mlflow]\ndefault_permission = READ\ndatabase_uri = sqlite:////mlflow/basic_auth.db\nadmin_username = ${MLFLOW_ADMIN_USER:-admin}\nadmin_password = ${MLFLOW_ADMIN_PASSWORD:?definir MLFLOW_ADMIN_PASSWORD}\nauthorization_function = mlflow.server.auth:authenticate_request_basic_auth\nEOF\npython -c \"import mlflow; from mlflow.server.auth import bootstrap_admin_user; mlflow.set_tracking_uri('sqlite:////mlflow/mlflow.db'); mlflow.set_experiment('${MLFLOW_EXPERIMENT:-norma-agente}'); bootstrap_admin_user()\"\nexec uvicorn mlflow.server.auth:app --host 0.0.0.0 --port ${PORT:-5000} --proxy-headers --forwarded-allow-ips='*'"]
