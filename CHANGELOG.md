@@ -8,6 +8,14 @@ Cómo mantenerlo: ver [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ## [Sin publicar]
 
+- Unifica el encabezado del dashboard personal con el chat y las trazas: marca, navegación y sesión compartidas, con controles operativos en una barra secundaria sin encabezado duplicado (RF-206).
+
+- Dashboard operativo completo en la demo personal: pedidos y detalle, KPIs/gráficos, stock completo, Excel y simulación de estados por cookie. Mantiene ejemplos y pedidos propios aislados, sin administración global ni credenciales del operador (RF-206 a RF-209).
+
+- Audio e imágenes en la demo web personal: adjuntos limitados, grabación de micrófono, lectores existentes y trazas de preprocesamiento separadas; bytes solo en memoria, cuotas e idempotencia compartidas con texto (RF-202 a RF-205).
+
+- La portada destaca los últimos modelos de IA conectados con catálogo, precios, stock y canales conversacionales. El fondo de perfumería se extiende a todas las páginas de la demo con superficies claras para preservar la lectura (RF-201 / CA-336).
+
 ### Seguridad
 
 - MLflow de la demo exige autenticación también al recibir trazas por sus rutas ASGI; una prueba de regresión comprueba accesos anónimos, contraseñas incorrectas y acceso válido (RF-184 / CA-314).
@@ -15,6 +23,8 @@ Cómo mantenerlo: ver [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 ### Agregado
 
 - Soporte para demo 100 % remota en Render Free con acceso por usuario y contraseña (`docs/spec/hosting-demo.md`, `RF-184` a `RF-186`, `CA-314` a `CA-317`, Issue #154): HTTP Basic Auth opcional (`DEMO_AUTH_USER`/`DEMO_AUTH_PASSWORD`) para el Dashboard y API operativa fuera de producción, redirección `GET /` → `/dashboard/ui`, auto-seed idempotente `DEMO_AUTO_SEED` para discos efímeros, bloqueo del botón/endpoint Reset con `DEMO_DISABLE_RESET=true`, banner opcional en el Dashboard con enlace al bot de Telegram (`DEMO_TELEGRAM_BOT_USERNAME`) y a MLflow remoto (`DEMO_MLFLOW_PUBLIC_URL`), soporte de `${PORT:-8000}` en `Dockerfile`, `Dockerfile.mlflow` con Basic Auth, `render.yaml` y guía en `docs/despliegue-demo.md`. No cambia nada en producción (todas las variables son opcionales y se ignoran en `APP_ENV=production`).
+- Catálogo lateral del chat de demo con buscador, precio/stock por sesión y selección que prepara el mensaje sin enviarlo ni gastar IA. Se explican audio y listas manuscritas de la versión completa, y se actualiza el texto de propuesta de valor en la portada (RF-200/RF-201). Incluye un fondo sintético de cosmética optimizado, solo en el chat, con una excepción de ruta exacta en el hook de multimedia. No habilita adjuntos.
+
 - Cuarto acceso «Seguimiento MLFlow» con llamadas, herramientas, tiempos y tokens de la sesión actual. Usa el resumen del agente que alimenta MLflow, con almacenamiento temporal local: no abre el panel global ni muestra otras conversaciones. Se elimina al terminar o vencer; el uso no informado se indica explícitamente (RF-197 a RF-199).
 
 - Portada pública en `/demo` con tres accesos: chat web, dashboard personal y explicación del flujo. Conserva el estilo de la presentación v6 y usa el nombre Asistente de ventas; abrir la portada no crea una prueba ni llama a IA (RF-194 a RF-196).

@@ -178,6 +178,12 @@ def download_audio_bytes(media_url: str) -> tuple[bytes, str]:
 
     Devuelve: (bytes_del_audio, mime_type)
     """
+    from internal.demo_context import uploaded_media
+
+    if upload := uploaded_media(media_url):
+        if upload[1].startswith("audio/"):
+            return upload
+        raise AudioProcessingError("El adjunto no es un audio")
     if media_url.startswith("telegram:"):
         from internal.services.telegram_service import TelegramArchivoMuyGrande, TelegramError, get_client
 

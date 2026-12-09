@@ -8,6 +8,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTEST_ADDOPTS="-p no:cacheprovider" \
     RUFF_NO_CACHE=true
 
+# Decodifica notas de voz de navegador en memoria y comprueba el límite de 60 s.
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 # Dependencias primero para aprovechar la caché de capas.

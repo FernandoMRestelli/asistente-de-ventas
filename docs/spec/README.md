@@ -20,6 +20,18 @@
 
 [Seguimiento personal](trazas-demo.md): RF-197 a RF-199, CA-331 a CA-333.
 
+## Catálogo lateral del chat
+
+[Catálogo del chat](catalogo-chat-demo.md): RF-200/RF-201 y CA-334 a CA-336.
+
+## Adjuntos en la demo
+
+[Audio e imágenes](adjuntos-demo.md): RF-202 a RF-205 y CA-337 a CA-340.
+
+## Dashboard completo de la demo
+
+[Dashboard personal completo](dashboard-personal-completo.md): RF-206 a RF-209, CA-341 a CA-344.
+
 ## 0. Estado del documento
 
 | | |

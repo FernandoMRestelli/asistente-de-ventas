@@ -33,6 +33,7 @@ def record(request_id: str, elapsed_ms: int) -> None:
     }
     data = {
         **data,
+        **({"media": scope.media_trace} if scope.media_trace is not None else {}),
         "request_id": request_id,
         "created_at": datetime.now(UTC).isoformat(),
         "provider": scope.settings.llm_provider if data["llm_calls"] else None,
