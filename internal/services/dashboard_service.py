@@ -1077,11 +1077,19 @@ def _require_development_mode() -> None:
         )
 
 
-def get_demo_status() -> dict[str, int | bool]:
-    """Devuelve si el Modo Demo está activo y si las herramientas dev están habilitadas (RF-182)."""
+def get_demo_status() -> dict[str, Any]:
+    """Devuelve si el Modo Demo está activo y la configuración de herramientas dev/demo (RF-182, RF-186)."""
     from internal import cargar_demo_dashboard
 
-    return cargar_demo_dashboard.estado_demo()
+    estado = dict(cargar_demo_dashboard.estado_demo())
+    settings = get_settings()
+    bot_username = (settings.demo_telegram_bot_username or "").strip().lstrip("@") or None
+    mlflow_url = (settings.demo_mlflow_public_url or "").strip() or None
+    estado["reset_enabled"] = bool(estado.get("dev_tools_enabled")) and not settings.demo_disable_reset
+    estado["demo_auth_active"] = settings.demo_basic_auth_enabled
+    estado["demo_telegram_bot"] = bot_username
+    estado["demo_mlflow_url"] = mlflow_url
+    return estado
 
 
 def enable_demo_mode(ordenes: int = 600, semilla: int = 42) -> dict[str, int | bool]:
@@ -1103,6 +1111,11 @@ def disable_demo_mode() -> dict[str, int | bool]:
 def reset_dev_data(confirm: str) -> dict[str, int]:
     """Limpia SQLite local, checkpoints, CSV locales y Google Sheet 2 en desarrollo (RF-183)."""
     _require_development_mode()
+    if get_settings().demo_disable_reset:
+        raise HTTPException(
+            status_code=403,
+            detail="Reset deshabilitado en esta instancia demo (DEMO_DISABLE_RESET=true).",
+        )
     if confirm.strip() != "BORRAR":
         raise HTTPException(
             status_code=422,

@@ -1,0 +1,80 @@
+# Render Blueprint para demo 100 % remota (Issue #154, RF-184 a RF-186).
+# Todos los secretos tienen `sync: false` y se cargan únicamente en el panel privado de Render.
+services:
+  - type: web
+    name: norma-demo
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: development
+      - key: CATALOG_FILE
+        value: data_example/catalogo_test.csv
+      - key: DEMO_AUTO_SEED
+        value: "true"
+      - key: DEMO_DISABLE_RESET
+        value: "true"
+      - key: DEMO_AUTH_USER
+        sync: false
+      - key: DEMO_AUTH_PASSWORD
+        sync: false
+      - key: OPERATOR_TOKEN
+        sync: false
+      - key: DEMO_TELEGRAM_BOT_USERNAME
+        sync: false
+      - key: DEMO_MLFLOW_PUBLIC_URL
+        sync: false
+      - key: DASHBOARD_PUBLIC_URL
+        sync: false
+      - key: LLM_PROVIDER
+        value: openai
+      - key: LLM_MODEL
+        value: gpt-6-luna
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_VISION_PROVIDER
+        value: openai
+      - key: LLM_VISION_MODEL
+        value: gpt-6.1-terra
+      - key: LLM_VISION_API_KEY
+        sync: false
+      - key: AUDIO_ENABLED
+        value: "true"
+      - key: AUDIO_PROVIDER
+        value: openai
+      - key: AUDIO_MODEL
+        value: gpt-4o-mini-transcribe
+      - key: AUDIO_API_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      - key: TELEGRAM_ALLOWED_USER_IDS
+        value: "*"
+      - key: MLFLOW_ENABLED
+        value: "true"
+      - key: MLFLOW_TRACKING_URI
+        sync: false
+      - key: MLFLOW_TRACKING_USERNAME
+        sync: false
+      - key: MLFLOW_TRACKING_PASSWORD
+        sync: false
+      - key: MLFLOW_TRACE_TEXT
+        value: "false"
+
+  - type: web
+    name: norma-mlflow
+    runtime: docker
+    dockerfilePath: ./Dockerfile.mlflow
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: MLFLOW_ADMIN_USER
+        sync: false
+      - key: MLFLOW_ADMIN_PASSWORD
+        sync: false
+      - key: MLFLOW_FLASK_SERVER_SECRET_KEY
+        generateValue: true

@@ -207,6 +207,22 @@
   <!-- Main Content -->
   <main class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
 
+    <!-- Remote Demo Banner (RF-186, solo visible cuando se configuran bot/MLflow de demo) -->
+    <div id="demoRemoteBanner" class="hidden rounded-xl border border-brand-5/30 dark:border-brand-4/40 bg-brand-5/5 dark:bg-brand-5/15 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+      <div class="flex items-start sm:items-center gap-2.5 text-zinc-700 dark:text-zinc-200">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse mt-1 sm:mt-0 shrink-0"></span>
+        <span id="demoRemoteBannerText">Demo remota en vivo.</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <a id="demoTelegramLink" href="#" target="_blank" rel="noopener" class="hidden px-3 py-1.5 rounded-lg bg-brand-5 hover:bg-brand-4 text-white font-medium transition">
+          Abrir bot en Telegram
+        </a>
+        <a id="demoMlflowLink" href="#" target="_blank" rel="noopener" class="hidden px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-medium transition">
+          Abrir MLflow (Trazas)
+        </a>
+      </div>
+    </div>
+
     <!-- Operational Summary Period Bar -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
       <div class="flex items-center space-x-2 text-xs text-zinc-500 dark:text-zinc-400">
@@ -2818,8 +2834,42 @@
             dot.className = 'w-1.5 h-1.5 rounded-full bg-zinc-400';
             lbl.textContent = 'Modo Demo';
           }
+          const btnReset = document.getElementById('btnOpenDevReset');
+          if (btnReset) {
+            btnReset.classList.toggle('hidden', demoStatusState.reset_enabled === false);
+          }
         } else {
           bar.classList.add('hidden');
+        }
+        if (demoStatusState.demo_auth_active) {
+          authLabel.textContent = 'Sesión activa';
+          authDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+          btnAuthModal.classList.add('hidden');
+        }
+        const banner = document.getElementById('demoRemoteBanner');
+        if (banner && (demoStatusState.demo_telegram_bot || demoStatusState.demo_mlflow_url)) {
+          const textEl = document.getElementById('demoRemoteBannerText');
+          const tgLink = document.getElementById('demoTelegramLink');
+          const mlLink = document.getElementById('demoMlflowLink');
+          if (demoStatusState.demo_telegram_bot) {
+            const bot = demoStatusState.demo_telegram_bot;
+            textEl.textContent = `Demo remota en vivo · Escribile a @${bot} en Telegram (texto, audio o foto) para ver pedidos y derivaciones acá en tiempo real.`;
+            tgLink.href = `https://t.me/${encodeURIComponent(bot)}`;
+            tgLink.textContent = `Escribir a @${bot}`;
+            tgLink.classList.remove('hidden');
+          } else {
+            textEl.textContent = 'Demo remota en vivo · Explorá los pedidos sintéticos, KPIs, derivaciones y trazas en MLflow.';
+            tgLink.classList.add('hidden');
+          }
+          if (demoStatusState.demo_mlflow_url) {
+            mlLink.href = demoStatusState.demo_mlflow_url;
+            mlLink.classList.remove('hidden');
+          } else {
+            mlLink.classList.add('hidden');
+          }
+          banner.classList.remove('hidden');
+        } else if (banner) {
+          banner.classList.add('hidden');
         }
       } catch (e) {
         // silencioso si aún no hay token
@@ -2992,7 +3042,17 @@
     const currentToken = getToken();
     setToken(currentToken);
     if (!currentToken) {
-      authModal.classList.remove('hidden');
+      fetch(API_BASE + '/dashboard/demo/status')
+        .then(res => {
+          if (res.ok) {
+            authLabel.textContent = 'Sesión activa';
+            authDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+            refreshAll();
+          } else {
+            authModal.classList.remove('hidden');
+          }
+        })
+        .catch(() => authModal.classList.remove('hidden'));
     } else {
       refreshAll();
     }

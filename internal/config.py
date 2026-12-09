@@ -73,6 +73,14 @@ class Settings(BaseSettings):
     operator_telegram_chat_id: str | None = None  # ID de usuario o grupo de Telegram para alertas; vacío = desactivado
     dashboard_public_url: str | None = None  # URL opcional del Dashboard para incluir enlace en alertas al operador
 
+    # Hosting remoto de demo (Issue #154, RF-184 a RF-186; inactivos por defecto e ignorados en APP_ENV=production)
+    demo_auth_user: str | None = None
+    demo_auth_password: str | None = None
+    demo_auto_seed: bool = False
+    demo_disable_reset: bool = False
+    demo_telegram_bot_username: str | None = None
+    demo_mlflow_public_url: str | None = None
+
     # Base interna
     database_url: str = "sqlite:///./data/norma.db"
     checkpoint_db: str = "data/checkpoints.db"  # estado del grafo del agente
@@ -115,6 +123,15 @@ class Settings(BaseSettings):
 
     def telegram_allows(self, user_id: int) -> bool:
         return self.telegram_open or user_id in self.telegram_allowed_ids
+
+    @property
+    def demo_basic_auth_enabled(self) -> bool:
+        """True solo fuera de producción cuando se configuraron usuario y contraseña de demo (RF-184)."""
+        return (
+            self.app_env != "production"
+            and bool((self.demo_auth_user or "").strip())
+            and bool((self.demo_auth_password or "").strip())
+        )
 
     def describe_telegram_access(self) -> str:
         """Para el arranque: abierto o cuántos ids, y si se ignora MLFLOW_TRACE_TEXT (CA-282)."""

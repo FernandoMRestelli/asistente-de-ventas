@@ -7,12 +7,13 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi import Depends, FastAPI, Header, HTTPException, status
+from fastapi.responses import HTMLResponse, RedirectResponse
 
 from internal.api import chat, dashboard, orders, telegram_webhook
+from internal.api.orders import DEMO_BASIC_REALM, is_valid_demo_basic_auth
 from internal.config import get_settings
-from internal.services import conversation_service, order_service, sheets_service
+from internal.services import conversation_service, dashboard_service, order_service, sheets_service
 
 logger = logging.getLogger(__name__)
 
@@ -40,11 +41,39 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 DASHBOARD_HTML_PATH = ROOT_DIR / "frontend" / "src" / "Dashboard" / "index.html"
 
 
+def maybe_auto_seed_demo(ordenes: int = 600, semilla: int = 42) -> bool:
+    """Activa el Modo Demo no destructivo al arrancar si DEMO_AUTO_SEED=true fuera de producción (RF-185)."""
+    settings = get_settings()
+    if not settings.demo_auto_seed or settings.app_env == "production":
+        return False
+    estado = dashboard_service.get_demo_status()
+    if estado.get("demo_active"):
+        return False
+    res = dashboard_service.enable_demo_mode(ordenes=ordenes, semilla=semilla)
+    logging.getLogger("uvicorn.error").info(
+        "DEMO_AUTO_SEED activo: %d órdenes DEMO cargadas", res.get("demo_orders_count", 0)
+    )
+    return True
+
+
+def _require_demo_ui_auth(authorization: str | None = Header(default=None)) -> None:
+    """Exige HTTP Basic Auth en la UI solo cuando DEMO_AUTH_USER/DEMO_AUTH_PASSWORD están activos (RF-184)."""
+    if not get_settings().demo_basic_auth_enabled:
+        return
+    if not is_valid_demo_basic_auth(authorization):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Usuario y contraseña requeridos para acceder a la demo",
+            headers={"WWW-Authenticate": DEMO_BASIC_REALM},
+        )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     conversation_service.startup()
     # Con el logger de uvicorn, porque el de `internal` no está configurado en la API y el INFO no saldría (RF-163)
     logging.getLogger("uvicorn.error").info(sheets_service.describe_catalog())
+    maybe_auto_seed_demo()
     app.state.reintento_pedidos = asyncio.create_task(reintentar_pedidos_pendientes(SYNC_INTERVAL_SECONDS))
     try:
         yield
@@ -67,8 +96,24 @@ def health() -> dict:
     return {"status": "ok"}
 
 
-@app.get("/dashboard/ui", response_class=HTMLResponse, include_in_schema=False)
-@app.get("/dashboard/app", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/", include_in_schema=False, dependencies=[Depends(_require_demo_ui_auth)])
+def root_redirect() -> RedirectResponse:
+    """Redirige la raíz directamente al Dashboard operativo (RF-185)."""
+    return RedirectResponse(url="/dashboard/ui")
+
+
+@app.get(
+    "/dashboard/ui",
+    response_class=HTMLResponse,
+    include_in_schema=False,
+    dependencies=[Depends(_require_demo_ui_auth)],
+)
+@app.get(
+    "/dashboard/app",
+    response_class=HTMLResponse,
+    include_in_schema=False,
+    dependencies=[Depends(_require_demo_ui_auth)],
+)
 def dashboard_ui() -> HTMLResponse:
     if DASHBOARD_HTML_PATH.is_file():
         return HTMLResponse(content=DASHBOARD_HTML_PATH.read_text(encoding="utf-8"))

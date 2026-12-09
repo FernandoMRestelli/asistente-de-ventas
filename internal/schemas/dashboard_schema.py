@@ -215,6 +215,10 @@ class DashboardDemoStatus(BaseModel):
     demo_active: bool
     demo_orders_count: int = Field(default=0, ge=0)
     demo_conversations_count: int = Field(default=0, ge=0)
+    reset_enabled: bool = True
+    demo_auth_active: bool = False
+    demo_telegram_bot: str | None = None
+    demo_mlflow_url: str | None = None
 
 
 class DashboardDemoEnableRequest(BaseModel):
