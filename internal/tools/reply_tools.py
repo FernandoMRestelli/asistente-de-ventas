@@ -10,7 +10,7 @@ from internal.services.interpretation_service import normalize_items
 from internal.tools.catalog_tools import get_product
 
 DEFAULT_DISCARD_MESSAGE = (
-    "Listo, cancelé la propuesta. Si más adelante querés pedir algo, avisame y arrancamos de nuevo."
+    "Listo, cancelé el pedido. Si más adelante querés pedir algo, avisame y arrancamos de nuevo."
 )
 DEFAULT_HANDOFF_MESSAGE = "Te va a responder una persona del equipo."
 

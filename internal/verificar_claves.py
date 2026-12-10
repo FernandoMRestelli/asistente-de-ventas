@@ -14,13 +14,18 @@ from internal.services import google_sheets_client, sheets_service, telegram_ser
 def check_telegram() -> bool:
     try:
         bot = telegram_service.get_client().get_me()
-        allowed = get_settings().telegram_allowed_ids  # falla si hay algo que no es un número
+        settings = get_settings()
+        allowed = settings.telegram_allowed_ids  # falla si hay algo que no es un número ni *
     except (ValueError, telegram_service.TelegramError) as exc:
         print(f"❌ Telegram: {exc}")
         return False
-    print(f"✅ Telegram: bot @{bot['username']}, {len(allowed)} usuarios en la lista blanca")
-    if not allowed:
+    print(f"✅ Telegram: bot @{bot['username']}, {settings.describe_telegram_access()}")
+    if not allowed and not settings.telegram_open:
         print("   Falta TELEGRAM_ALLOWED_USER_IDS: escribile al bot con el polling andando y te dice tu id")
+    if settings.operator_telegram_chat_id:
+        print("✅ Alertas operador: OPERATOR_TELEGRAM_CHAT_ID configurado")
+    else:
+        print("⏭️  Alertas operador: sin OPERATOR_TELEGRAM_CHAT_ID, las notificaciones proactivas están desactivadas")
     return True
 
 

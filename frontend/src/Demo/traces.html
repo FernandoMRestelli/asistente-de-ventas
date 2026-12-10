@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Asistente de ventas · Seguimiento MLFlow</title>
+    <link rel="stylesheet" href="/demo/assets/demo.css" />
+    <script src="/demo/assets/demo.js" defer></script>
+  </head>
+  <body data-page="traces">
+    <main class="shell">
+      <header class="top">
+        <a class="brand" href="/demo"
+          >ASISTENTE DE VENTAS<span>DEMO PERSONAL</span></a
+        >
+        <nav aria-label="Navegación de la prueba">
+          <a href="/demo/chat">Chat</a><a href="/demo/dashboard">Mi dashboard</a
+          ><a href="/demo/traces">Seguimiento MLFlow</a
+          ><button class="quiet" id="end" type="button">Terminar prueba</button>
+        </nav>
+      </header>
+      <div class="session-bar">
+        <span class="badge">DATOS FICTICIOS · SOLO TU SESIÓN</span
+        ><span id="session-info" role="status">Preparando tu prueba…</span>
+      </div>
+      <p id="notice" class="notice" role="alert" hidden></p>
+      <div id="ended" class="ended" hidden>
+        <h2>Tu prueba terminó.</h2>
+        <p>
+          Los pedidos y la conversación de esta sesión se eliminaron o
+          vencieron.
+        </p>
+        <button id="restart" type="button">Iniciar otra prueba</button>
+      </div>
+      <section class="intro compact">
+        <p class="eyebrow">04 / SEGUÍ</p>
+        <h1>Seguimiento <mark>MLFlow</mark></h1>
+        <p>
+          Llamadas, herramientas, tiempos y tokens de tu conversación. Esta
+          vista personal usa el mismo resumen que alimenta el monitoreo del
+          agente; no abre el MLflow compartido del equipo.
+        </p>
+      </section>
+      <section id="workspace">
+        <div class="metrics" id="metrics" aria-live="polite"></div>
+        <p id="usage-note" class="small"></p>
+        <div class="section-head">
+          <h2>Turnos de tu prueba</h2>
+          <button id="refresh" class="quiet" type="button">Actualizar</button>
+        </div>
+        <p class="small">
+          Uso reportado por el proveedor, sin estimaciones de costo. Las
+          acciones sin modelo muestran cero llamadas. Tus trazas se eliminan al
+          terminar o vencer la prueba.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Turno</th>
+                <th>Llamadas</th>
+                <th>Tokens entrada</th>
+                <th>Tokens salida</th>
+                <th>Tiempo</th>
+                <th>Detalle</th>
+              </tr>
+            </thead>
+            <tbody id="traces"></tbody>
+          </table>
+        </div>
+        <p id="empty-traces">
+          Todavía no hay turnos.
+          <a href="/demo/chat">Conversá con el Asistente de ventas</a> y volvé
+          para verlos acá.
+        </p>
+      </section>
+      <footer>
+        <strong
+          >Integrable con WhatsApp, Telegram y otros servicios de
+          mensajería.</strong
+        >
+        <p>
+          Esta demo usa chat web de texto. WhatsApp es una integración futura.
+          No incluye adjuntos ni atención humana en vivo.
+        </p>
+        <p>
+          Usá pedidos ficticios: tus mensajes se procesan con el proveedor de IA
+          del servidor. Se eliminan de esta demo al terminar o vencer.
+        </p>
+      </footer>
+    </main>
+  </body>
+</html>

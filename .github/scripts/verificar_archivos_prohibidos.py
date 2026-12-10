@@ -23,6 +23,8 @@ MULTIMEDIA_EXTENSIONS = AUDIO_EXTENSIONS | VIDEO_EXTENSIONS | IMAGE_EXTENSIONS
 # Un falso positivo se resuelve agregándolo a esta lista, NUNCA usando --no-verify por costumbre.
 ARCHIVOS_PERMITIDOS = {
     "docs/flujo completo de norma agentic ai.png",
+    # Fondo sintético de cosmética aprobado para la UI: sin personas, marcas ni datos privados.
+    "frontend/src/demo/cosmetica-background.jpg",
 }
 
 

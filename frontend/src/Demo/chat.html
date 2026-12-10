@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Asistente de ventas · Demo personal</title>
+    <link rel="stylesheet" href="/demo/assets/demo.css" />
+    <script src="/demo/assets/demo.js" defer></script>
+  </head>
+  <body data-page="chat">
+    <main class="shell">
+      <header class="top">
+        <a class="brand" href="/demo"
+          >ASISTENTE DE VENTAS<span>DEMO PERSONAL</span></a
+        >
+        <nav aria-label="Navegación de la prueba">
+          <a href="/demo/chat">Chat</a><a href="/demo/dashboard">Mi dashboard</a
+          ><a href="/demo/traces">Seguimiento MLFlow</a
+          ><button class="quiet" id="end" type="button">Terminar prueba</button>
+        </nav>
+      </header>
+      <div class="session-bar">
+        <span class="badge">DATOS FICTICIOS · SOLO TU SESIÓN</span
+        ><span id="session-info" role="status">Preparando tu prueba…</span>
+      </div>
+      <p id="notice" class="notice" role="alert" hidden></p>
+      <div id="ended" class="ended" hidden>
+        <h2>Tu prueba terminó.</h2>
+        <p>
+          Los pedidos y la conversación de esta sesión se eliminaron o
+          vencieron.
+        </p>
+        <button id="restart" type="button">Iniciar otra prueba</button>
+      </div>
+      <section class="intro compact">
+        <p class="eyebrow">01 / PROBÁ</p>
+        <h1>Conversá con el<br /><mark>Asistente de ventas.</mark></h1>
+        <p>
+          Pedí productos, corregí cantidades y confirmá cuando esté todo bien.
+          Después mirá tu pedido en <a href="/demo/dashboard">tu dashboard</a>.
+        </p>
+      </section>
+      <p class="integration">
+        <strong
+          >Integrable con WhatsApp, Telegram y otros servicios de
+          mensajería.</strong
+        ><br /><span>En esta demo conversás directamente por la web.</span>
+      </p>
+      <section id="workspace" class="chat-layout" aria-label="Chat de prueba">
+        <div class="chat-panel">
+          <div class="chat-title">
+            <span class="bot-icon" aria-hidden="true">▣</span
+            ><strong>Asistente de ventas</strong
+            ><span class="small">Tu prueba privada</span>
+          </div>
+          <div
+            id="messages"
+            class="messages"
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions"
+          >
+            <p class="welcome">
+              ¡Hola! ¿Qué te preparo hoy? Podés empezar con un producto del
+              catálogo de ejemplo.
+            </p>
+          </div>
+          <form id="chat-form">
+            <label for="message" class="small">Tu mensaje</label>
+            <div class="composer">
+              <textarea
+                id="message"
+                maxlength="4000"
+                rows="2"
+                placeholder="Quiero 2 shampoos de keratina…"
+              ></textarea
+              ><button id="send" type="submit" disabled>Enviar →</button>
+            </div>
+            <div class="attachment-tools" aria-label="Adjuntar un pedido">
+              <label class="button secondary" for="image-file"
+                >Adjuntar imagen</label
+              >
+              <input
+                id="image-file"
+                class="file-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled
+              />
+              <label class="button secondary" for="audio-file"
+                >Adjuntar audio</label
+              >
+              <input
+                id="audio-file"
+                class="file-input"
+                type="file"
+                accept="audio/ogg,audio/mpeg,audio/mp4,audio/wav,audio/webm,.m4a,.ogg,.mp3,.wav,.webm"
+                disabled
+              />
+              <button id="record" class="quiet" type="button" disabled>
+                Grabar audio
+              </button>
+            </div>
+            <p id="media-info" class="small" role="status">
+              Comprobando audio e imágenes…
+            </p>
+            <div id="attachment-preview" class="attachment-preview" hidden>
+              <span id="attachment-label"></span>
+              <img
+                id="image-preview"
+                alt="Vista previa del pedido adjunto"
+                hidden
+              />
+              <audio id="audio-preview" controls hidden></audio>
+              <button id="remove-attachment" class="quiet" type="button">
+                Quitar adjunto
+              </button>
+            </div>
+            <p class="small">
+              Enter para enviar · Shift + Enter para un salto de línea.
+            </p>
+          </form>
+        </div>
+        <aside class="catalog-sidebar" aria-labelledby="catalog-title">
+          <p class="eyebrow">PRODUCTOS PARA PROBAR</p>
+          <h2 id="catalog-title">Catálogo de ejemplo</h2>
+          <label for="catalog-search" class="small"
+            >Buscar producto o marca</label
+          >
+          <input
+            id="catalog-search"
+            type="search"
+            maxlength="80"
+            placeholder="Shampoo, máscara, Nordika…"
+            autocomplete="off"
+          />
+          <p class="small" id="catalog-status" role="status">
+            Cargando productos…
+          </p>
+          <ul
+            id="catalog-products"
+            class="catalog-products"
+            aria-label="Productos del catálogo de ejemplo"
+          ></ul>
+          <p class="small">
+            Elegí «Usar producto» para agregarlo al mensaje. Podés cambiar la
+            cantidad antes de enviar.
+          </p>
+          <section class="multimodal-note" aria-labelledby="multimodal-title">
+            <h3 id="multimodal-title">También entiende audio e imágenes</h3>
+            <p>
+              La versión completa interpreta audios y listas escritas a mano.
+              Utiliza modelos potentes y especializados para leer imágenes y
+              transcribir audio.
+            </p>
+            <p class="small">
+              Podés enviar texto, audio o una foto cuando el lector esté
+              habilitado. Revisá la propuesta y confirmá el pedido.
+            </p>
+          </section>
+          <details class="catalog-help">
+            <summary>Cómo probar el pedido</summary>
+            <ol>
+              <li>Elegí un producto y enviá tu pedido.</li>
+              <li>Probá cambiar una cantidad o quitar algo.</li>
+              <li>Confirmá explícitamente y mirá tu dashboard.</li>
+            </ol>
+          </details>
+          <a class="button secondary" href="/demo/dashboard"
+            >Ver mi dashboard →</a
+          >
+        </aside>
+      </section>
+      <footer>
+        <p>
+          Esta demo usa chat web con texto y adjuntos según la configuración.
+          WhatsApp es una integración futura. No incluye atención humana en
+          vivo.
+        </p>
+        <p>
+          Usá pedidos ficticios: tus mensajes y adjuntos se procesan con los
+          proveedores de IA del servidor. Los archivos no se guardan; la
+          interpretación queda en tu sesión privada. Se eliminan de esta demo al
+          terminar o vencer.
+        </p>
+      </footer>
+    </main>
+  </body>
+</html>

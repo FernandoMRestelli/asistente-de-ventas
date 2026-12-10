@@ -15,12 +15,16 @@ import time
 from functools import lru_cache
 
 from internal.schemas.vision_schema import ImagenLeida
+from internal.services.vision_service import MAX_TOKENS_ENTRADA, MAX_TOKENS_SALIDA
 
 # Qwen3-VL 2B: chico (≈4 GB en bf16), entiende español y sigue instrucciones de formato. Se cambia con
 # LLM_VISION_MODEL o --modelo, por ejemplo HuggingFaceTB/SmolVLM2-500M-Video-Instruct (más liviano, peor en español).
 MODELO_POR_DEFECTO = "Qwen/Qwen3-VL-2B-Instruct"
-MAX_TOKENS_NUEVOS = 1024
 REPETITION_PENALTY = 1.1
+
+
+class EntradaDemasiadoLarga(ValueError):
+    """La imagen y el prompt pasan `MAX_TOKENS_ENTRADA`: no se genera (RF-148)."""
 
 # El bot puede atender varios chats a la vez y el modelo es uno solo en memoria: de a una imagen por vez
 _lock = threading.Lock()
@@ -71,14 +75,22 @@ def generar(imagen: bytes, modelo: str, prompt: str) -> tuple[str, int, int]:
     with Image.open(io.BytesIO(imagen)) as abierta:
         img = abierta.convert("RGB")
     mensajes = [{"role": "user", "content": [{"type": "image", "image": img}, {"type": "text", "text": prompt}]}]
+    # Sin razonar antes del JSON (RF-159): Qwen3.5 piensa por defecto; a los modelos que no piensan no les cambia nada
     entradas = procesador.apply_chat_template(
-        mensajes, tokenize=True, add_generation_prompt=True, return_dict=True, return_tensors="pt"
+        mensajes,
+        tokenize=True,
+        add_generation_prompt=True,
+        return_dict=True,
+        return_tensors="pt",
+        enable_thinking=False,
     ).to(red.device)
     largo_entrada = entradas["input_ids"].shape[1]
+    if largo_entrada > MAX_TOKENS_ENTRADA:
+        raise EntradaDemasiadoLarga(f"La entrada tiene {largo_entrada} tokens, más que el tope de {MAX_TOKENS_ENTRADA}")
     with torch.inference_mode():
         # Sin la penalización, con una imagen sin texto el modelo se traba repitiendo un carácter hasta el tope
         salida = red.generate(
-            **entradas, max_new_tokens=MAX_TOKENS_NUEVOS, do_sample=False, repetition_penalty=REPETITION_PENALTY
+            **entradas, max_new_tokens=MAX_TOKENS_SALIDA, do_sample=False, repetition_penalty=REPETITION_PENALTY
         )
     nuevos = salida[:, largo_entrada:]
     texto = procesador.batch_decode(nuevos, skip_special_tokens=True)[0]
@@ -86,19 +98,27 @@ def generar(imagen: bytes, modelo: str, prompt: str) -> tuple[str, int, int]:
 
 
 def leer(imagen: bytes, modelo: str = MODELO_POR_DEFECTO):
+    return leer_con("huggingface", lambda *args: generar(*args), imagen, modelo)
+
+
+def leer_con(proveedor: str, generador, imagen: bytes, modelo: str):
+    """Corre un modelo local con el prompt del esquema y arma la `Lectura` del JSON que genera. Lo comparten
+    `huggingface` (este módulo) y `mlx` (`vision_mlx`): de a una imagen por vez, porque cada modelo vive en memoria."""
     from internal.services.vision_service import Lectura, parsear_json
 
     inicio = time.perf_counter()
     try:
         with _lock:
-            crudo, tokens_entrada, tokens_salida = generar(imagen, modelo, _prompt())
+            crudo, tokens_entrada, tokens_salida = generador(imagen, modelo, _prompt())
     except ImportError as exc:
         raise RuntimeError(
             f"Falta instalar el modelo local ({exc}): pip install -r requirements-vision-local.txt"
         ) from exc
+    except EntradaDemasiadoLarga as exc:
+        return Lectura(proveedor, modelo, None, "", time.perf_counter() - inicio, error=str(exc))
     segundos = time.perf_counter() - inicio
     try:
         resultado, error = parsear_json(crudo), None
     except ValueError as exc:
         resultado, error = None, str(exc)
-    return Lectura("huggingface", modelo, resultado, crudo, segundos, tokens_entrada, tokens_salida, error)
+    return Lectura(proveedor, modelo, resultado, crudo, segundos, tokens_entrada, tokens_salida, error)

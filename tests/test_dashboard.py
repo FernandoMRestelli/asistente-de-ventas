@@ -19,6 +19,7 @@ from internal.database.models import ConversationRecord, OrderItemRecord, OrderR
 from internal.main import app
 from internal.schemas.order_schema import Channel, OrderDraft, OrderItem, OrderStatus
 from internal.services import google_sheets_client, inventory_service, order_service, sheets_service
+from tests.conftest import CATALOGO_MINI
 from tests.test_planillas import ORDERS_ID, FakeSheets
 
 client = TestClient(app)
@@ -93,7 +94,7 @@ def test_dashboard_summary_datos_ejemplo(monkeypatch):
     - Productos con stock bajo = 3 (CE-SED-340, ALG-EST-140, TIN-KOL-71)
     - Pedidos por estado = 2 Recibido, 2 Preparado, 2 Retirado, 1 Cancelado (RF-22, RF-23).
     """
-    monkeypatch.setenv("CATALOG_FILE", str(DATA_EXAMPLE_DIR / "catalogo.csv"))
+    monkeypatch.setenv("CATALOG_FILE", str(CATALOGO_MINI))
     monkeypatch.setenv("ORDERS_FILE", str(DATA_EXAMPLE_DIR / "pedidos.csv"))
     get_settings.cache_clear()
 
@@ -120,7 +121,7 @@ def test_dashboard_summary_datos_ejemplo(monkeypatch):
 
 def test_dashboard_orders_listing_and_filtering(monkeypatch):
     """RF-23: Listado de últimos pedidos y filtros por estado."""
-    monkeypatch.setenv("CATALOG_FILE", str(DATA_EXAMPLE_DIR / "catalogo.csv"))
+    monkeypatch.setenv("CATALOG_FILE", str(CATALOGO_MINI))
     monkeypatch.setenv("ORDERS_FILE", str(DATA_EXAMPLE_DIR / "pedidos.csv"))
     get_settings.cache_clear()
 
@@ -140,7 +141,7 @@ def test_dashboard_orders_listing_and_filtering(monkeypatch):
 
 def test_dashboard_stock_listing_and_low_stock_filter(monkeypatch):
     """RF-23: Listado de stock neto y filtro de sólo stock bajo."""
-    monkeypatch.setenv("CATALOG_FILE", str(DATA_EXAMPLE_DIR / "catalogo.csv"))
+    monkeypatch.setenv("CATALOG_FILE", str(CATALOGO_MINI))
     get_settings.cache_clear()
 
     # Todo el catálogo
@@ -377,7 +378,7 @@ def test_update_order_status_workflow_and_stock_deduction(tmp_path, monkeypatch)
     # Catálogo temporal para probar descuento
     catalog_copy = tmp_path / "catalogo_test.csv"
     orders_copy = tmp_path / "pedidos_test.csv"
-    with open(DATA_EXAMPLE_DIR / "catalogo.csv", encoding="utf-8") as f_in:
+    with open(CATALOGO_MINI, encoding="utf-8") as f_in:
         content = f_in.read()
     with open(catalog_copy, "w", encoding="utf-8") as f_out:
         f_out.write(content)
@@ -457,7 +458,7 @@ def test_con_el_catalogo_en_sheet_1_no_se_descuenta(tmp_path, monkeypatch):
     """Issue #61 con Sheet 1: el catálogo es de solo lectura, así que la orden despachada sigue reservando su stock."""
     monkeypatch.setenv("ORDERS_FILE", str(tmp_path / "pedidos_test.csv"))
     get_settings.cache_clear()
-    catalogo = DATA_EXAMPLE_DIR / "catalogo.csv"
+    catalogo = CATALOGO_MINI
     catalog_copy = tmp_path / "catalogo_test.csv"
     catalog_copy.write_text(catalogo.read_text(encoding="utf-8"), encoding="utf-8")
     monkeypatch.setenv("CATALOG_FILE", str(catalog_copy))
@@ -474,8 +475,8 @@ def test_con_el_catalogo_en_sheet_1_no_se_descuenta(tmp_path, monkeypatch):
 
 
 def test_el_catalogo_de_ejemplo_no_se_descuenta(tmp_path, monkeypatch):
-    """Issue #61: `data_example/catalogo.csv` es versionado: retirar una orden no lo reescribe y sigue reservando."""
-    catalogo = DATA_EXAMPLE_DIR / "catalogo.csv"
+    """Issue #61, CA-136: el catálogo de los tests es versionado: retirarla no lo reescribe y sigue reservando."""
+    catalogo = CATALOGO_MINI
     monkeypatch.setenv("CATALOG_FILE", str(catalogo))
     monkeypatch.setenv("ORDERS_FILE", str(tmp_path / "pedidos_test.csv"))
     get_settings.cache_clear()
@@ -491,7 +492,7 @@ def test_el_catalogo_de_ejemplo_no_se_descuenta(tmp_path, monkeypatch):
 
 def _catalogo_temporal(tmp_path, monkeypatch) -> Path:
     catalog_copy = tmp_path / "catalogo_test.csv"
-    catalog_copy.write_text((DATA_EXAMPLE_DIR / "catalogo.csv").read_text(encoding="utf-8"), encoding="utf-8")
+    catalog_copy.write_text((CATALOGO_MINI).read_text(encoding="utf-8"), encoding="utf-8")
     monkeypatch.setenv("CATALOG_FILE", str(catalog_copy))
     monkeypatch.setenv("ORDERS_FILE", str(tmp_path / "pedidos_test.csv"))
     get_settings.cache_clear()
@@ -626,7 +627,7 @@ def test_linea_sin_precio_usa_el_del_catalogo_en_todas_las_vistas(tmp_path, monk
         "ORD-0001,2026-10-27T09:12:00-03:00,cli-001,web,2 x Shampoo Pantene 400 ml (SH-PAN-400),,Recibido,,\n",
         encoding="utf-8",
     )
-    monkeypatch.setenv("CATALOG_FILE", str(DATA_EXAMPLE_DIR / "catalogo.csv"))
+    monkeypatch.setenv("CATALOG_FILE", str(CATALOGO_MINI))
     monkeypatch.setenv("ORDERS_FILE", str(pedidos))
     get_settings.cache_clear()
 
@@ -720,11 +721,11 @@ def test_migracion_5_agrega_resolucion_operador(tmp_path):
 
 
 def test_dashboard_ui_served():
-    """Verifica que la SPA del dashboard se sirva como HTML en /dashboard/ui."""
+    """CA-318: la UI del dashboard se sirve con la identidad Asistente de ventas."""
     resp = client.get("/dashboard/ui")
     assert resp.status_code == 200
     assert "text/html" in resp.headers["content-type"]
-    assert "Norma · Dashboard Operativo" in resp.text
+    assert "Asistente de ventas · Dashboard Operativo" in resp.text
 
 
 # ============================================================================
@@ -734,7 +735,7 @@ def test_dashboard_ui_served():
 
 def test_dashboard_metrics_revenue_granularity_and_breakdown(monkeypatch):
     """Verifica el cálculo de métricas económicas, series temporales y desglose por categoría/marca."""
-    monkeypatch.setenv("CATALOG_FILE", str(DATA_EXAMPLE_DIR / "catalogo.csv"))
+    monkeypatch.setenv("CATALOG_FILE", str(CATALOGO_MINI))
     monkeypatch.setenv("ORDERS_FILE", str(DATA_EXAMPLE_DIR / "pedidos.csv"))
     get_settings.cache_clear()
 
@@ -780,8 +781,8 @@ def test_dashboard_metrics_revenue_granularity_and_breakdown(monkeypatch):
 
 
 def test_dashboard_summary_period_filtering_and_metrics_yesterday(monkeypatch, tmp_path):
-    """Verifica el filtrado por período en /dashboard/summary y units_count / yesterday en /dashboard/metrics."""
-    monkeypatch.setenv("CATALOG_FILE", str(DATA_EXAMPLE_DIR / "catalogo.csv"))
+    """CA-299: período all en /dashboard/summary y custom/yesterday en /dashboard/metrics (RF-176)."""
+    monkeypatch.setenv("CATALOG_FILE", str(CATALOGO_MINI))
     monkeypatch.setenv("ORDERS_FILE", str(tmp_path / "empty_orders.csv"))
     get_settings.cache_clear()
 
@@ -831,6 +832,13 @@ def test_dashboard_summary_period_filtering_and_metrics_yesterday(monkeypatch, t
     assert d_7d["orders_today"] == 3
     assert sum(d_7d["orders_by_status"].values()) == 3
 
+    resp_all = client.get("/dashboard/summary?period=all", headers=AUTH_HEADERS)
+    assert resp_all.status_code == 200
+    d_all = resp_all.json()
+    assert d_all["period"] == "all"
+    assert d_all["orders_today"] == 3
+    assert sum(d_all["orders_by_status"].values()) == 3
+
     resp_m_yest = client.get("/dashboard/metrics?granularity=day&period=yesterday", headers=AUTH_HEADERS)
     assert resp_m_yest.status_code == 200
     m_yest = resp_m_yest.json()
@@ -839,6 +847,28 @@ def test_dashboard_summary_period_filtering_and_metrics_yesterday(monkeypatch, t
     assert len(m_yest["time_series"]) == 1
     assert m_yest["time_series"][0]["orders_count"] == 1
     assert m_yest["time_series"][0]["units_count"] == 3
+
+    # Rango personalizado entre fechas (5 días atrás hasta ayer -> 2 pedidos: five_days y yesterday)
+    d_from = dates_by_tag["five_days"].date().isoformat()
+    d_to = dates_by_tag["yesterday"].date().isoformat()
+    resp_custom = client.get(
+        f"/dashboard/metrics?granularity=day&period=custom&date_from={d_from}&date_to={d_to}",
+        headers=AUTH_HEADERS,
+    )
+    assert resp_custom.status_code == 200
+    m_custom = resp_custom.json()
+    assert m_custom["period"] == "custom"
+    assert m_custom["date_from"] == d_from
+    assert m_custom["date_to"] == d_to
+    assert m_custom["active_orders_count"] == 2
+    assert sum(pt["units_count"] for pt in m_custom["time_series"]) == 7
+
+    # Rango invertido -> 400
+    resp_invalid = client.get(
+        f"/dashboard/metrics?period=custom&date_from={d_to}&date_to={d_from}",
+        headers=AUTH_HEADERS,
+    )
+    assert resp_invalid.status_code == 400
 
 
 def test_dashboard_orders_with_discount():

@@ -34,6 +34,52 @@ PROMPT_TRANSCRIPCION = (
     "Devolvé únicamente el texto transcripto de lo que dice la persona, sin comentarios adicionales ni explicaciones."
 )
 
+
+def _marcas_catalogo() -> list[str]:
+    """Lista ordenada de marcas del catálogo para ayudar a la transcripción (RF-178). Sin productos ni precios."""
+    if not get_settings().audio_marcas:
+        return []
+    try:
+        from internal.services import inventory_service
+
+        return sorted({product.brand.strip() for product in inventory_service.get_catalog() if product.brand})
+    except OSError:
+        logger.warning("Audio: no se pudo leer el catálogo para sumar las marcas al prompt")
+        return []
+
+
+def prompt_transcripcion() -> str:
+    """Instrucciones de transcripción para Gemini; con `AUDIO_MARCAS`, suma los nombres de marcas del catálogo."""
+    marcas = _marcas_catalogo()
+    if not marcas:
+        return PROMPT_TRANSCRIPCION
+    return f"{PROMPT_TRANSCRIPCION} Marcas que trabaja la distribuidora: {', '.join(marcas)}."
+
+
+def prompt_whisper() -> str | None:
+    """Prompt corto para OpenAI/Groq STT con las marcas del catálogo (RF-178); None si `AUDIO_MARCAS=false`."""
+    marcas = _marcas_catalogo()
+    if not marcas:
+        return None
+    return f"Pedido de peluquería en español rioplatense. Marcas del catálogo: {', '.join(marcas)}."
+
+
+def _es_eco_de_prompt(texto: str, prompt: str) -> bool:
+    """Detecta si Whisper/OpenAI devolvió el propio prompt como alucinación en un audio silencioso (RF-178).
+
+    Exige coincidencia completa (o al menos 80 % de la longitud / encabezado exacto del prompt) para no
+    rechazar respuestas cortas válidas que nombran solo una marca del catálogo (p. ej. «Lumine» o «Trevia.»).
+    """
+    t = " ".join(texto.lower().split()).rstrip(".,;:")
+    p = " ".join(prompt.lower().split()).rstrip(".,;:")
+    if not t or not p:
+        return False
+    if t == p or p in t:
+        return True
+    if t in p and len(t) >= int(len(p) * 0.8):
+        return True
+    return t.startswith("pedido de peluquería en español rioplatense")
+
 _EXTENSION_BY_MIME: dict[str, str] = {
     "audio/ogg": "audio.ogg",
     "audio/opus": "audio.opus",
@@ -132,6 +178,12 @@ def download_audio_bytes(media_url: str) -> tuple[bytes, str]:
 
     Devuelve: (bytes_del_audio, mime_type)
     """
+    from internal.demo_context import uploaded_media
+
+    if upload := uploaded_media(media_url):
+        if upload[1].startswith("audio/"):
+            return upload
+        raise AudioProcessingError("El adjunto no es un audio")
     if media_url.startswith("telegram:"):
         from internal.services.telegram_service import TelegramArchivoMuyGrande, TelegramError, get_client
 
@@ -213,7 +265,7 @@ def _transcribe_gemini(
             {
                 "parts": [
                     {"inlineData": {"mimeType": mime_type, "data": b64_data}},
-                    {"text": PROMPT_TRANSCRIPCION},
+                    {"text": prompt_transcripcion()},
                 ]
             }
         ],
@@ -265,6 +317,9 @@ def _transcribe_whisper(
     headers = {"Authorization": f"Bearer {api_key}"}
     files = {"file": (filename, audio_bytes, mime_type)}
     data = {"model": model_name, "language": "es"}
+    prompt = prompt_whisper()
+    if prompt:
+        data["prompt"] = prompt
 
     try:
         response = client.post(url, headers=headers, files=files, data=data, timeout=TIMEOUT_SECONDS)
@@ -274,6 +329,8 @@ def _transcribe_whisper(
         text = raw.strip() if isinstance(raw, str) else ""
         if not text:
             raise AudioEmptyError(f"{provider_name} devolvió transcripción vacía")
+        if prompt and _es_eco_de_prompt(text, prompt):
+            raise AudioEmptyError(f"{provider_name} devolvió eco del prompt en audio sin voz")
         return text
     except (httpx.HTTPError, ValueError) as exc:
         logger.warning("Error en transcripción con %s: %s", provider_name, type(exc).__name__)

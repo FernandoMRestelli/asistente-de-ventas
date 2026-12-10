@@ -19,7 +19,7 @@ VALIDACIONES = ROOT / "docs" / "validaciones_pendientes.md"
 TEMAS_DEL_NEGOCIO = {"horarios", "zona_de_entrega", "medios_de_pago", "minimo_de_compra"}
 # Un ejemplo puede seguir en los renglones de abajo, con sangría: las dudas de un pedido largo van una por viñeta
 EJEMPLO = re.compile(r"^- \*\*(?P<situacion>.+?):\*\*\s*«(?P<respuesta>[^»]+)»$", re.MULTILINE)
-MINIMO_DE_EJEMPLOS = {"tomar_pedido": 10, "confirmar_pedido": 4, "informar": 5}
+MINIMO_DE_EJEMPLOS = {"tomar_pedido": 10, "confirmar_pedido": 4, "derivar_o_cancelar": 5, "informar": 5}
 
 
 def _instrucciones() -> dict[str, str]:
@@ -139,6 +139,12 @@ def test_datos_invalidos_impiden_arrancar(tmp_path, encabezado):
         ("Según la BR-03 te tengo que preguntar. ¿Cuál?", "aclaracion", "sin_nombres_internos"),
         ("Te sumé los items. ¿Lo confirmo?", "propuesta", "sin_ingles"),
         ("¿Qué sizes buscás?", "aclaracion", "sin_ingles"),
+        ("Si quieres te armo el pedido. ¿Qué necesitas?", "informacion", "sin_tuteo"),
+        ("Dime cuál prefieres, tú eliges.", "aclaracion", "sin_tuteo"),
+        ("Avísame si puedes pasar mañana.", "informacion", "sin_tuteo"),
+        ("Si deseas sumar algo, escríbeme o mándame la lista.", "informacion", "sin_tuteo"),
+        ("Ya tengo el pedido listo para ti.", "propuesta", "sin_tuteo"),
+        ("Si eliges el de 500 te lo sumo.", "aclaracion", "sin_tuteo"),
     ],
 )
 def test_chequeos_de_estilo_detectan_cada_falla(respuesta, kind, falla):
@@ -155,6 +161,8 @@ def test_chequeos_de_estilo_detectan_cada_falla(respuesta, kind, falla):
         ("Me quedan dos dudas: 1) ¿shampoo o crema? 2) ¿de 250 o de 1 kilo?", "propuesta", True),
         ("¡Buen día! ¿Qué te preparo hoy?", "informacion", False),
         ("Te puedo informar que ese dato no lo tengo. ¿Te armo un pedido?", "informacion", False),
+        ("Tu pedido ya quedó armado. Avisame si querés sumar algo más.", "propuesta", False),
+        ("Ya tengo todo listo para vos. Mandame o escribime si sumás algo.", "propuesta", False),
     ],
 )
 def test_chequeos_de_estilo_aceptan_respuestas_buenas(respuesta, kind, pedido_largo):
@@ -189,7 +197,7 @@ def test_evaluacion_de_varios_turnos_con_modelo_falso(tmp_path):
         propuesta=[{"sku": "SH-PAN-400", "quantity": 2}],
     )
     modelo = ModeloGuionado(
-        _ai(_call("leer_skill", nombre="tomar_pedido")),
+        _ai(_call("leer_skill", nombre="tomar_pedido"), _call("search_products", query="pantene shampoo")),
         _ai(aclarar),
         _ai(_call("leer_skill", nombre="tomar_pedido")),
         _ai(proponer),
@@ -216,49 +224,3 @@ def test_evaluacion_de_varios_turnos_con_modelo_falso(tmp_path):
     assert "cierre_variado" in texto
 
 
-ENCABEZADO = "---\nnombre: mi_skill\nfuncion: x\ncuando: x\n{extra}---\nTexto"
-
-
-@pytest.mark.parametrize(
-    ("extra", "archivos"),
-    [
-        ("tools: [leer_br]\nmodo: otro\n", ()),
-        ("tools: [leer_br]\nmodo: sub_loop\nmax_iteraciones: 0\n", ("sub_loop.md", "respuesta.md")),
-        ("tools: [leer_br]\nmodo: sub_loop\nmax_iteraciones: 16\n", ("sub_loop.md", "respuesta.md")),
-        ("tools: [leer_br]\nmodo: sub_loop\n", ("respuesta.md",)),  # sin las instrucciones de su sub-loop
-        ("tools: [search_products, respond_to_customer]\nmodo: sub_loop\n", ("sub_loop.md", "respuesta.md")),
-        ("tools: [search_products, armar_pedido]\nmodo: sub_loop\n", ("sub_loop.md", "respuesta.md")),
-        ("tools: [search_products, entregar_nota]\n", ()),  # la suma el backend
-    ],
-)
-def test_encabezado_de_sub_loop_invalido(tmp_path, monkeypatch, extra, archivos):
-    """CA-151: un `modo` o un `max_iteraciones` inválidos, o una skill sub_loop que le habla al cliente, no dejan
-    arrancar, y el error nombra la skill."""
-    from internal.agent import tool_registry
-
-    folder = tmp_path / "mi_skill"
-    folder.mkdir()
-    (folder / "skill.md").write_text(ENCABEZADO.format(extra=extra), encoding="utf-8")
-    for archivo in archivos:
-        (folder / archivo).write_text("Instrucciones", encoding="utf-8")
-    with pytest.raises(SkillError, match="mi_skill"):
-        skills = load_skills(tmp_path)
-        monkeypatch.setattr(tool_registry, "get_skills", lambda: skills)
-        tool_registry.validate_skills()
-
-
-def test_tomar_pedido_se_delega_y_no_le_habla_al_cliente():
-    """§4.1: `tomar_pedido` corre en un sub-loop sin tools hacia el cliente, y quien la tiene activa puede responder."""
-    from internal.agent import tool_registry
-
-    skill = skill_service.get_skills()["tomar_pedido"]
-    assert (skill.modo, skill.max_iteraciones) == ("sub_loop", 8)
-    assert skill.sub_loop and skill.respuesta
-    sub_loop = tool_registry.available_sub_loop(skill)
-    assert "entregar_nota" in sub_loop and not set(tool_registry.TERMINALES_CLIENTE) & set(sub_loop)
-    assert "respond_to_customer" in tool_registry.available(["tomar_pedido"])
-    assert "delegar_skill" in tool_registry.available([], orquestador=True)
-    assert "delegar_skill" not in tool_registry.available([])
-    for tool in tool_registry.TOOLS:  # sus textos solo nombran tools que puede usar quien los lee
-        assert f"`{tool}`" not in skill.sub_loop or tool in sub_loop, tool
-        assert f"`{tool}`" not in skill.respuesta or tool in skill.tools_inline, tool

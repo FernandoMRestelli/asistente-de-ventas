@@ -2,8 +2,8 @@
 
 import pytest
 
-from internal.agent import guardrails, nota
-from internal.schemas.agent_schema import EntregarNotaInput, RespondToCustomerInput, ToolFailure
+from internal.agent import guardrails
+from internal.schemas.agent_schema import RespondToCustomerInput, ToolFailure
 from internal.schemas.vision_schema import ImagenLeida, RenglonLeido, Variante, renglones_desde_lectura
 from internal.tools import reply_tools
 
@@ -138,16 +138,6 @@ def test_duda_de_lectura_se_confirma():
     )
     capa = reply_tools.cubrir_renglones(preguntar, RENGLONES)[1]
     assert capa["estado"] == "pendiente" and "duda" not in capa  # ya se le preguntó
-
-
-def test_la_nota_del_sub_loop_no_resuelve_un_renglon_dudoso():
-    data = EntregarNotaInput.model_validate(
-        {"resueltos": [{"renglon": 2, "sku": "CAPA", "cantidad": 7}], "pendientes": [], "afuera": [],
-         "observaciones": ""}
-    )  # fmt: skip
-    error = nota.validar(data, [2], {"CAPA"}, con_duda={2})
-    assert error["code"] == "duda_de_lectura"
-    assert nota.validar(data, [2], {"CAPA"}) is None
 
 
 @pytest.mark.parametrize(

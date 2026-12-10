@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Asistente de ventas · Demo personal</title>
+    <link rel="stylesheet" href="/demo/assets/demo.css" />
+    <script src="/demo/assets/demo.js" defer></script>
+  </head>
+  <body data-page="dashboard">
+    <main class="shell">
+      <header class="top">
+        <a class="brand" href="/demo"
+          >ASISTENTE DE VENTAS<span>DEMO PERSONAL</span></a
+        >
+        <nav aria-label="Navegación de la prueba">
+          <a href="/demo/chat">Chat</a><a href="/demo/dashboard">Mi dashboard</a
+          ><a href="/demo/traces">Seguimiento MLFlow</a
+          ><button class="quiet" id="end" type="button">Terminar prueba</button>
+        </nav>
+      </header>
+      <div class="session-bar">
+        <span class="badge">DATOS FICTICIOS · SOLO TU SESIÓN</span
+        ><span id="session-info" role="status">Preparando tu prueba…</span>
+      </div>
+      <p id="notice" class="notice" role="alert" hidden></p>
+      <div id="ended" class="ended" hidden>
+        <h2>Tu prueba terminó.</h2>
+        <p>
+          Los pedidos y la conversación de esta sesión se eliminaron o
+          vencieron.
+        </p>
+        <button id="restart" type="button">Iniciar otra prueba</button>
+      </div>
+      <section class="intro compact">
+        <p class="eyebrow">02 / EXPLORÁ</p>
+        <h1>Tu prueba,<br /><mark>tus pedidos.</mark></h1>
+        <p>
+          Los ejemplos y lo que confirmaste en el chat. Otras personas no pueden
+          ver esta sesión.
+        </p>
+      </section>
+      <section id="workspace">
+        <div class="metrics" id="metrics" aria-live="polite"></div>
+        <div class="section-head">
+          <h2>Pedidos de esta prueba</h2>
+          <button id="refresh" class="quiet" type="button">Actualizar</button>
+        </div>
+        <p class="small">
+          Solo lectura. Los pedidos de ejemplo no reservan stock y vuelven a
+          estar disponibles en cada prueba nueva.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pedido</th>
+                <th>Origen</th>
+                <th>Productos</th>
+                <th>Estado</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody id="orders"></tbody>
+          </table>
+        </div>
+        <h2 class="section-head">Stock de ejemplo</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Disponible</th>
+                <th>Precio</th>
+              </tr>
+            </thead>
+            <tbody id="stock"></tbody>
+          </table>
+        </div>
+      </section>
+      <footer>
+        <strong
+          >Integrable con WhatsApp, Telegram y otros servicios de
+          mensajería.</strong
+        >
+        <p>
+          Esta demo usa chat web de texto. WhatsApp es una integración futura.
+          No incluye adjuntos ni atención humana en vivo.
+        </p>
+        <p>
+          Usá pedidos ficticios: tus mensajes se procesan con el proveedor de IA
+          del servidor. Se eliminan de esta demo al terminar o vencer.
+        </p>
+      </footer>
+    </main>
+  </body>
+</html>

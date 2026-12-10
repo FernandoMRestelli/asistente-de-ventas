@@ -6,27 +6,28 @@ Requisitos y criterios de cierre de cada etapa: [spec del MVP](spec/README.md#8-
 
 ## 🎯 La visión en 30 segundos
 
-Un cliente envía su pedido por **texto, audio o imagen** (chat web o WhatsApp). Un asistente lo interpreta, busca los productos en el catálogo y muestra **qué entendió**. El cliente responde en el chat si lo acepta o qué quiere cambiar. Solo si lo acepta se registra la orden en la planilla operativa y aparece en el dashboard.
+Un cliente envía su pedido por **texto, audio o imagen** por Telegram. Un asistente lo interpreta, busca los productos en el catálogo y muestra **qué entendió**. El cliente responde en el chat si lo acepta o qué quiere cambiar. Solo si lo acepta se registra la orden en la planilla operativa y aparece en el dashboard.
 
-```
-flowchart LR  
-    A\[💬 Cliente: texto / audio / imagen\] --\> B\[🤖 Interpretar y buscar productos\]  
-    B --\> C\{✅ ¿Pedido correcto?\}  
-    C --\>|Corregir| B  
-    C --\>|Confirmar| D\[📋 Google Sheet: pedidos\]  
-    D --\> E\[📊 Dashboard\]
+```mermaid
+flowchart LR
+    A["💬 Cliente: texto / audio / imagen"] --> B["🤖 Interpretar y buscar productos"]
+    B --> C{"✅ ¿Pedido correcto?"}
+    C -->|Corregir| B
+    C -->|Confirmar| D["📋 Google Sheet: pedidos"]
+    D --> E["📊 Dashboard"]
 ```
 
 ## 🧭 Alcance de esta versión
 
 | ✅ MVP v1 | ⏭️ Después, en v2 |
 | - | - |
-| Pedidos por texto, audio e imagen | Derivación a Cristian / atención humana |
-| Catálogo, precios y stock desde Google Sheets | API del sistema de gestión real |
-| Interpretación de productos y cantidades | Órdenes registradas en el sistema real |
-| Propuesta del pedido en el chat, que el cliente acepta o corrige escribiendo | Reposición sugerida a proveedores |
-| Registro de pedidos en una segunda Google Sheet | Analítica avanzada y automatizaciones |
-| Dashboard operativo básico y conexión a WhatsApp | Funcionalidades adicionales según uso real |
+| Pedidos por texto, audio e imagen, por Telegram | API del sistema de gestión real |
+| Catálogo, precios y stock desde Google Sheets o CSV | Órdenes registradas en el sistema real |
+| Interpretación de productos, cantidades y notas del cliente | Reposición sugerida a proveedores |
+| Propuesta del pedido en el chat, que el cliente acepta o corrige escribiendo | Analítica avanzada y automatizaciones |
+| Derivación a atención humana con alertas al operador y resolución en el dashboard | Conexión a WhatsApp y chat web |
+| Registro de pedidos en SQLite, CSV, Excel y segunda Google Sheet | Funcionalidades adicionales según uso real |
+| Dashboard operativo con métricas, stock, derivaciones y exportación | |
 
 
 ## 🛣️ Las 7 etapas del MVP
@@ -67,7 +68,11 @@ flowchart LR
 **Construimos:** panel de pedidos por estado, pedidos recientes y vista del stock disponible.  
 **Listo cuando:** el panel refleja los datos de las fuentes compartidas sin cargar información manualmente.
 
-### 07 · 📱 WhatsApp de punta a punta
+### 07 · 📱 WhatsApp de punta a punta (pasa a v2)
+
+> WhatsApp quedó fuera del MVP (D-53 de la [spec](spec/README.md)): el canal del MVP es Telegram y el webhook de
+> Meta se sacó del código. Lo de abajo queda como punto de partida para la v2.
+
 
 **Meta:** operar desde el canal cotidiano del cliente.  
 **Construimos:** webhook, mensajes entrantes, multimedia y confirmación por texto, igual que en los demás canales.  
@@ -101,6 +106,6 @@ Cada integrante también documenta y prueba sus cambios. Trabajamos con **ramas 
 
 - [ ] El dashboard muestra pedidos y stock de forma consistente.
 
-- [ ] El flujo se puede ejecutar desde WhatsApp.
+- [ ] El flujo se puede ejecutar desde Telegram.
 
 

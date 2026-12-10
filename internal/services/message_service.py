@@ -5,6 +5,7 @@ import time
 import uuid
 from dataclasses import dataclass
 
+from internal.demo_context import current_demo, uploaded_media
 from internal.schemas.order_schema import IncomingMessage, MessageType
 from internal.schemas.vision_schema import ImagenLeida
 from internal.services import audio_service, vision_service
@@ -48,7 +49,10 @@ def preparar(message: IncomingMessage) -> Entrada:
         case MessageType.TEXT:
             return Entrada(normalize_text(message.text))
         case MessageType.AUDIO:
-            return transcribir_audio_del_mensaje(message.media_url, message.external_id)
+            entrada = transcribir_audio_del_mensaje(message.media_url, message.external_id)
+            if message.text:
+                return Entrada(f"{normalize_text(message.text)}\n{entrada.texto}", mensaje_id=entrada.mensaje_id)
+            return entrada
         case MessageType.IMAGE:
             return leer_imagen_del_mensaje(message.media_url, message.text, message.external_id)
         case _:
@@ -100,6 +104,9 @@ def transcribir_audio_del_mensaje(media_url: str, external_id: str | None = None
     mensaje_id = external_id or uuid.uuid4().hex
     texto, error = "", None
     inicio = time.perf_counter()
+    scope = current_demo.get()
+    if scope is not None and scope.media_trace is not None:
+        scope.media_trace["status"] = "processing"
     with observabilidad.transcripcion(mensaje_id) as paso:
         try:
             texto = transcribe_audio(media_url)
@@ -116,7 +123,11 @@ def transcribir_audio_del_mensaje(media_url: str, external_id: str | None = None
         )
         paso.texto(salida={"transcripcion": texto} if texto else None)
     if error is not None:
+        if scope is not None and scope.media_trace is not None:
+            scope.media_trace["status"] = "error"
         raise error
+    if scope is not None and scope.media_trace is not None:
+        scope.media_trace["status"] = "completed"
     return Entrada(texto, mensaje_id=mensaje_id)
 
 
@@ -130,18 +141,16 @@ def transcribe_audio(media_url: str) -> str:
 
 
 def download_media(media_url: str) -> bytes:
-    """Baja el archivo de un mensaje. Hoy solo Telegram (`telegram:<file_id>`); WhatsApp y la web, más adelante."""
+    """Baja el archivo de un mensaje. Solo Telegram (`telegram:<file_id>`), el canal del MVP (D-53)."""
+    if upload := uploaded_media(media_url):
+        if upload[1].startswith("image/"):
+            return upload[0]
+        raise ImagenIlegible("El adjunto no es una imagen")
     if media_url.startswith("telegram:"):
         from internal.services import telegram_service  # import local: telegram_service importa este módulo
 
         return telegram_service.get_client().download_file(media_url.removeprefix("telegram:"))
     raise ImagenIlegible("Todavía no se pueden bajar imágenes de este canal")
-
-
-def extract_text_from_image(media_url: str, caption: str | None = None) -> str:
-    """Lee la imagen con el modelo de LLM_VISION_PROVIDER y devuelve el texto para el agente, con el epígrafe
-    (si lo hay) adelante. Lanza ImagenIlegible si no hay nada que leer."""
-    return leer_imagen_del_mensaje(media_url, caption).texto
 
 
 def leer_imagen_del_mensaje(media_url: str, caption: str | None = None, external_id: str | None = None) -> Entrada:
@@ -150,6 +159,9 @@ def leer_imagen_del_mensaje(media_url: str, caption: str | None = None, external
     from internal.agent import observabilidad  # import local: el agente importa los servicios
 
     mensaje_id = external_id or uuid.uuid4().hex
+    scope = current_demo.get()
+    if scope is not None and scope.media_trace is not None:
+        scope.media_trace["status"] = "processing"
     with observabilidad.lectura(mensaje_id) as paso:
         try:
             imagen = download_media(media_url)
@@ -160,8 +172,18 @@ def leer_imagen_del_mensaje(media_url: str, caption: str | None = None, external
         except Exception as exc:  # bajar o leer puede fallar de muchas formas; para el cliente es lo mismo
             logger.warning("Imagen: no se pudo leer (%s)", type(exc).__name__)
             paso.fallo(type(exc).__name__)
+            if scope is not None and scope.media_trace is not None:
+                scope.media_trace["status"] = "error"
             raise ImagenIlegible(str(exc)) from exc
 
+        if scope is not None and scope.media_trace is not None:
+            scope.media_trace.update(
+                status="completed"
+                if lectura.resultado and lectura.resultado.legible and lectura.resultado.texto
+                else "error",
+                input_tokens=lectura.tokens_entrada,
+                output_tokens=lectura.tokens_salida,
+            )
         leida = lectura.resultado
         # Solo números: sin el texto de la imagen (RNF-03)
         logger.info(

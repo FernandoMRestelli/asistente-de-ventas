@@ -255,8 +255,8 @@ Solo el `.env` (los secretos y las variables de entorno, como el modelo de LLM o
   uno antes de levantar el otro.
 - **El mismo Google Sheet de pedidos** (`ORDERS_SHEET_ID`): desarrollo registraría órdenes de prueba en la planilla
   que usa el equipo. Desarrollo usa una copia propia.
-- **El mismo número y webhook de WhatsApp** (`WHATSAPP_PHONE_NUMBER_ID`, URL registrada en Meta): Meta manda cada
-  mensaje a un solo webhook y desarrollo podría responderle a clientes reales. Desarrollo usa un número de prueba.
+- **El mismo bot de Telegram** (`TELEGRAM_BOT_TOKEN`): Telegram entrega cada mensaje a un solo proceso (con otro
+  haciendo polling responde 409) y desarrollo podría responderle a clientes reales. Desarrollo usa un bot propio.
 - **La misma carpeta `data/`**: SQLite no está pensado para dos procesos escribiendo a la vez.
 
 ## Protección de ramas
@@ -275,7 +275,7 @@ Se configura en GitHub (*Settings → Rules → Rulesets*), igual para `main` y 
 Somos un equipo trabajando sobre un repositorio público; la seguridad y la privacidad de los datos personales (ej. exports de chats, contactos de clientes) se garantizan antes del commit.
 
 ### Manejo de secretos
-- **Desarrollo:** cada uno usa **sus propias credenciales** (API key del LLM, copia propia de la planilla de Google Sheets, número de prueba de WhatsApp). Ningún secreto se comparte entre personas ni se sube al repositorio.
+- **Desarrollo:** cada uno usa **sus propias credenciales** (API key del LLM, copia propia de la planilla de Google Sheets, bot de Telegram propio). Ningún secreto se comparte entre personas ni se sube al repositorio.
 - **Producción:** el `.env` vive únicamente en el servidor de producción. Si hace falta compartir alguna clave entre el equipo, se utiliza una bóveda compartida (1Password o Bitwarden), **nunca** por WhatsApp, correo electrónico ni chats de asistentes de IA.
 - **Si se filtra algo:** rotar la credencial **inmediatamente** en el proveedor correspondiente (borrar el commit no alcanza, el historial de Git es público e indexado) y avisar al resto del equipo en el canal de comunicación.
 

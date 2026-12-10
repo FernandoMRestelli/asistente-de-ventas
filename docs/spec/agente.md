@@ -129,7 +129,7 @@ Reglas del loop:
    `AGENT_MAX_SECONDS_PER_TURN`. Un turno es la respuesta a un mensaje del cliente: la conversación no tiene tope. Si se
    alcanza sin tool terminal, el turno **cierra con lo encontrado**: el modelo recibe solo `respond_to_customer` y un
    aviso en el estado actual, y tiene 2 iteraciones más para responder con lo que ya buscó (lo resuelto en
-   `propuesta`, lo que falta en `pendientes`, lo que no se trabaja en `afuera`). Solo si tampoco responde, el turno
+   `propuesta`, lo que falta en `pendientes`, lo que no está en el catálogo en `afuera`). Solo si tampoco responde, el turno
    termina con un mensaje fijo de disculpa y suma una falla a la conversación (§6).
 3. Si el LLM responde **solo texto** sin llamar a una tool terminal, se trata como
    `respond_to_customer(kind="informacion")`, descarta la propuesta y queda registrado como advertencia.
@@ -207,10 +207,6 @@ flowchart TD
 | `pausa` | Devuelve el mensaje con `interrupt()` y espera. Al retomar, agrega el mensaje del cliente y reinicia iteraciones y skills |
 | `confirmar` | Registra la propuesta sin llamar al LLM, si el cliente respondió con una aceptación exacta (§2.1). Si no se puede, por ejemplo porque ya no alcanza el stock, sigue el agente |
 
-- **Orquestador (`AGENT_ORQUESTADOR=true`):** el mismo grafo, pero `llm` es el orquestador: suma `delegar_skill`,
-  que corre el sub-loop de una skill `sub_loop` dentro del nodo `tools` y devuelve su nota como resultado. Las
-  vueltas del sub-loop cuentan para el tope del turno
-  ([orquestador §3.3 y §3.4](orquestador-y-sub-loops.md#33-el-loop-vuelta-por-vuelta)).
 - **Persistencia:** el estado del grafo se guarda con `SqliteSaver` en `CHECKPOINT_DB`, un archivo propio dentro de
   `data/`, con `LANGGRAPH_STRICT_MSGPACK=true`. El `thread_id` es el ID de la conversación, y una conversación
   sigue aunque el proceso se reinicie entre dos mensajes.
@@ -365,8 +361,12 @@ No recibe nada del LLM. Inyectados: `customer_id`, `channel` y la propuesta vige
 Validaciones del backend, en este orden:
 
 1. Hay una propuesta vigente → si no, `sin_propuesta`.
-2. Si ya existe una orden con ese `draft_id`, la devuelve sin crear otra.
-3. Alcanza el stock de cada línea, con una lectura fresca → si no, `stock_insuficiente` y no se crea nada.
+2. El último mensaje del cliente es una aceptación pura y no contesta una pregunta del asistente (RF-111) → si no,
+   `aceptacion_no_clara`. Si el LLM insiste en el turno, o si el cliente aceptó una propuesta que salió con dudas, el
+   sistema vuelve a mostrar la propuesta y pide la confirmación (`kind` `propuesta`). El atajo sin LLM lo
+   cumple siempre: ya exige una aceptación exacta y sin una pregunta abierta.
+3. Si ya existe una orden con ese `draft_id`, la devuelve sin crear otra.
+4. Alcanza el stock de cada línea, con una lectura fresca → si no, `stock_insuficiente` y no se crea nada.
 
 Si todo pasa, crea la orden (§5) y cierra la conversación. Resultado del turno: `pedido`.
 
@@ -381,8 +381,8 @@ Solo se usa cuando el cliente lo pide de forma explícita. Resultado del turno: 
 |---|---|---|
 | `kind` | `propuesta \| aclaracion \| sin_stock \| fuera_de_catalogo \| informacion` | Ver tabla de abajo |
 | `message` | `str` | El texto para el cliente. No vacío, máx. 600 caracteres. Con `propuesta`, no repite las líneas: el backend agrega el detalle debajo |
-| `options` | `list[str]` | SKU que se le ofrecen al cliente. Cada uno tiene que existir (`sku_inexistente` si no) |
-| `propuesta` | `list[{sku: str, quantity: int}] \| None` | Solo con `kind` `propuesta` o `sin_stock`. El backend valida cada SKU y el stock (`sku_inexistente`, `stock_insuficiente`) |
+| `options` | `list[str]` | SKU que se le ofrecen al cliente. Cada uno tiene que existir (`sku_inexistente` si no) y haber salido de lo que vio el LLM (`sku_no_buscado`) |
+| `propuesta` | `list[{sku: str, quantity: int}] \| None` | Solo con `kind` `propuesta` o `sin_stock`. El backend valida cada SKU y el stock (`sku_inexistente`, `stock_insuficiente`), y que haya salido de lo que vio el LLM, sin elegir por el cliente ni cambiar la cantidad del renglón (`sku_no_buscado`, `opcion_sin_elegir`, `cantidad_distinta`; RF-112 a RF-114) |
 | `descartar_propuesta` | `bool` | Por defecto `false`. `true` solo cuando el cliente rechaza la propuesta vigente o saca todo (BR-05, BR-06). Va sin `propuesta` |
 
 Con `propuesta`, el backend completa los datos desde el catálogo y guarda un `OrderDraft`. Si ya había una, conserva
@@ -396,7 +396,7 @@ aceptación exacta se registra sin el LLM solo si la respuesta anterior cerró c
 | `propuesta` | El pedido está claro y alcanza el stock: se le pregunta si lo arma | `borrador_pendiente` |
 | `aclaracion` | Producto, presentación, tono o cantidad no claros; varias opciones posibles | `aclarando` |
 | `sin_stock` | No alcanza el stock; se ofrece lo disponible o una alternativa | `aclarando` |
-| `fuera_de_catalogo` | El producto no está en el catálogo (sin inventar un SKU parecido) | `aclarando` |
+| `fuera_de_catalogo` | El producto no está en el catálogo, sea del rubro o no (sin inventar un SKU parecido, BR-04) | `aclarando` |
 | `informacion` | Saludo o consulta general | Sin cambio |
 
 Los `kind` coinciden con los resultados esperados de [`data_example/mensajes.json`](../../data_example/mensajes.json),
@@ -438,11 +438,6 @@ internal/skills/tomar_pedido/
     ├── BR-09.md
     └── BR-10.md
 ```
-
-Una skill con `modo: sub_loop` en el encabezado (hoy `tomar_pedido`) suma `sub_loop.md`, lo que hace su sub-loop, y
-`respuesta.md`, cómo responde el orquestador con su nota. Su `skill.md` no lista `respond_to_customer`: la suma quien
-la tiene activa, y su sub-loop termina con `entregar_nota`
-([orquestador §4.1](orquestador-y-sub-loops.md#41-encabezado-de-la-skill)).
 
 `informar/` suma `datos_negocio.md`: los datos del negocio que la skill le puede dar al cliente, en un encabezado YAML
 con un texto o `null` por tema. `leer_skill` los devuelve en `datos_negocio`
@@ -486,7 +481,8 @@ Reglas:
 - **BR permitidas:** son las que están en la carpeta `BR/` de la skill. No se listan en el encabezado.
 - **Elegir la skill:** no hay una skill selectora, porque habría que leerla en todos los turnos. El agente elige del
   índice del system prompt (§8). El índice no muestra las skills con `requiere_propuesta: true` si no hay una propuesta
-  vigente (CA-54). Es solo una ayuda para elegir: lo que protege la orden sigue siendo `sin_propuesta` (CA-42).
+  vigente (CA-54). Es solo una ayuda para elegir: lo que protege la orden es `sin_propuesta` (CA-42) y
+  `aceptacion_no_clara` (RF-111).
 - **Validación al arrancar:** `skill_service` carga los archivos y `tool_registry` verifica que toda tool
   nombrada exista. Si algo no coincide, la aplicación no arranca.
 
@@ -512,9 +508,9 @@ hace cumplir el backend, aunque el agente no la haya leído.
 | BR-01 | Si no alcanza el stock, proponer lo disponible; si no queda nada, ofrecer una alternativa sin proponerla | LLM ofrece, backend bloquea con `stock_insuficiente` | RF-10 |
 | BR-02 | Nunca inventar SKU, precio ni presentación | Backend y system prompt. No la permite ninguna skill | RF-08 |
 | BR-03 | Ante una ambigüedad, hacer una sola pregunta con opciones del catálogo | LLM | RF-09 |
-| BR-04 | Si el producto no está en el catálogo, decirlo sin ofrecer un SKU inventado; lo demás del pedido se propone igual | LLM y backend | RF-08, RF-10 |
+| BR-04 | Si el producto no está en el catálogo, decirlo sin ofrecer un SKU inventado: lo del rubro «no lo tengo cargado, lo consulto» y lo de otro rubro, que eso no se vende; lo demás del pedido se propone igual | LLM y backend | RF-08, RF-10, RF-154 |
 | BR-05 | Una corrección vuelve a enviar la propuesta completa, en el mismo borrador y con otra versión | LLM arma las líneas, backend versiona | RF-12 |
-| BR-06 | Armar el pedido solo si el cliente acepta la propuesta vigente sin cambios ni condiciones; si cambia algo, proponer de nuevo; si pone una condición, duda o pregunta, responder y volver a ofrecerla | LLM interpreta, backend registra solo la propuesta | RF-13 |
+| BR-06 | Armar el pedido solo si el cliente acepta la propuesta vigente sin cambios ni condiciones; si cambia algo, proponer de nuevo; si pone una condición, duda o pregunta, responder y volver a ofrecerla | LLM interpreta, backend bloquea con `aceptacion_no_clara` y registra solo la propuesta | RF-13, RF-111 |
 | BR-07 | Revalidar el stock al crear la orden | Backend. No la permite ninguna skill | RF-14 |
 | BR-08 | Derivar si el cliente lo pide, tras 2 fallas o tras 3 aclaraciones seguidas | LLM y backend | RF-27 |
 | BR-09 | Ante una coincidencia aproximada (`sugerencias` o `aproximado`), preguntar si se refería a ese producto antes de proponerlo; decir que no está en el catálogo solo sin `matches` ni `sugerencias` | LLM | RF-56 |
@@ -532,7 +528,9 @@ El cliente confirma conversando (RF-13). El LLM interpreta si aceptó, pero **no
 2. El cliente responde. Si el mensaje completo es una aceptación exacta (§2.1), el backend sigue en el paso 3 sin
    llamar al LLM. Con otra respuesta decide el agente: si acepta sin cambios («sí, dale», «perfecto»), usa la skill
    `confirmar_pedido` y llama a la tool. Si cambia algo, pone una condición o duda, propone de nuevo o pregunta (BR-06).
-3. `armar_pedido` solo puede crear lo que está en la propuesta vigente.
+3. `armar_pedido` solo puede crear lo que está en la propuesta vigente, y si la llamó el LLM comprueba que el mensaje
+   del cliente sea una aceptación pura (RF-111). Si no, devuelve `aceptacion_no_clara` y, si el LLM insiste en el
+   turno, el sistema vuelve a mostrar la propuesta y pide la confirmación.
 4. Si ya hay una orden con ese `draft_id`, devuelve la existente (idempotencia, CA-15).
 5. **Revalida el stock disponible** de cada línea con una lectura fresca descontando las órdenes activas previas
    (`stock_disponible = max(0, stock_base - unidades_comprometidas)`). Si alguna no alcanza, no crea nada, y el agente
@@ -561,7 +559,7 @@ El cliente confirma conversando (RF-13). El LLM interpreta si aceptó, pero **no
 | Catálogo no disponible al buscar | Se usa la última copia en caché si tiene menos de 1 h; si no, `catalogo_no_disponible` | Sin cambio |
 | Catálogo no disponible al confirmar | No se confirma; «No pude verificar el stock, probá en unos minutos» | `borrador_pendiente` |
 | Falla al escribir en Google Sheet 2 | La orden ya existe en la base; reintento en segundo plano | `confirmada` |
-| Mensaje de WhatsApp repetido (mismo id de Meta) | Se ignora y se responde 200 | Sin cambio |
+| Mensaje de Telegram repetido (mismo id de mensaje, RF-31) | Se ignora y se responde 200 | Sin cambio |
 | **2 fallas** en la misma conversación, o **3 aclaraciones seguidas** sin llegar a un borrador | Derivación automática (§7) | `derivada` |
 
 Todas las situaciones quedan registradas con `conversation_id` para poder reconstruir el turno (RNF-07). Con MLflow
@@ -615,7 +613,6 @@ texto de clientes: aplica la misma retención que al resto de la conversación (
 internal/
 ├── api/
 │   ├── chat.py                  # chat web: mensajes
-│   ├── whatsapp_webhook.py      # webhook de Meta: firma, deduplicación, respuesta 200 rápida
 │   ├── telegram_webhook.py      # NUEVO: webhook del bot de Telegram (canal de prueba de la beta)
 │   └── dashboard.py             # NUEVO: endpoints del dashboard, con autenticación
 ├── agent/
@@ -645,7 +642,6 @@ internal/
 │   ├── order_service.py         # el único lugar donde nace una Order
 │   ├── sheets_service.py        # única capa que conoce Google Sheets (con caché del catálogo)
 │   ├── skill_service.py         # NUEVO: carga skills y BR al arrancar y las sirve desde un índice
-│   ├── whatsapp_service.py      # NUEVO: enviar mensajes, descargar multimedia
 │   ├── telegram_service.py      # NUEVO: Bot API de Telegram, lista blanca y traducción de updates
 │   └── dashboard_service.py     # NUEVO: indicadores, pedidos, stock y conversaciones derivadas
 ├── schemas/
@@ -681,7 +677,7 @@ flowchart LR
 - Solo `skill_service` lee los archivos de skills y BR. Los lee al arrancar: `PyYAML` pasa a ser dependencia de
   producción para leer el encabezado.
 - Solo `order_service` crea una `Order`; solo `sheets_service` conoce gspread; solo `agent/llm.py` crea el modelo
-  del proveedor; solo `whatsapp_service` conoce la API de Meta.
+  del proveedor.
 - Solo `telegram_service` conoce la Bot API de Telegram (`internal/telegram_polling.py` es el proceso que la
   consulta en desarrollo).
 - Cambiar Google Sheets por el sistema de gestión real (v2) es reemplazar `sheets_service` sin tocar agente ni tools.
@@ -704,7 +700,7 @@ Reemplaza al `AgentReply` actual. Es lo que devuelve `NormaAgent.handle` al orqu
 
 - **Sin red y sin LLM real** (regla de `CONTRIBUTING.md`): un modelo falso con respuestas guionadas (tool calls)
   prueba el loop, los límites, los errores y las transiciones.
-- **Tools y orquestador**: con `tests/datos_sinteticos.py` y `data_example/catalogo.csv`, sin LLM.
+- **Tools y orquestador**: con `tests/datos_sinteticos.py` y `tests/fixtures/catalogo_mini.csv`, sin LLM.
 - **Skills y BR**: un test carga los archivos reales y falla si una skill nombra una tool que no existe
   (CA-40). Los permisos se prueban con el modelo falso (CA-37 a CA-39).
 - **Casos de `data_example/mensajes.json`**: cada caso es un criterio de aceptación de interpretación
@@ -737,6 +733,11 @@ Con `MLFLOW_ENABLED=true` (D-10), `observabilidad.py` manda además cada turno a
   `customer_id`, que puede ser un teléfono. `MLFLOW_TRACE_TEXT=true` suma el texto y los spans de LangChain con el
   prompt completo, para depurar con datos simulados; con `APP_ENV` distinto de `development`, la app no arranca
   (CA-57).
+- **Sensor (RF-123)**: cada turno deja `rescates`, cuando salió pero no como debía: `mensaje_fijo` (agotó los
+  rechazos), `cierre` (agotó el presupuesto), `confirmacion_pedida` y `tolerado:<código>`.
+  `python -m internal.sensor_calidad --dias 7` junta las trazas y la base (errores, rescates, derivaciones, latencia,
+  costo, correcciones por pedido y cancelados), avisa lo que pasa un umbral y sale con 1: se puede correr en un cron.
+  Solo lee, y solo números y códigos. Los umbrales son un punto de partida (D-52).
 - **Evaluación**: `evaluar_agente --mlflow` abre un run con `proveedor`, `modelo` y `prompt_version` como parámetros,
   las métricas `aciertos_pct`, `evaluados`, `sin_evaluar`, `iteraciones_promedio`, tokens y latencia p50/p95, y la
   tabla `casos.json` con un caso por fila. Las trazas de los casos quedan vinculadas al run.
@@ -760,3 +761,34 @@ Pruebas: `tests/test_resolucion_derivaciones.py` cubre falla de Telegram/reinten
 falla de restauración, límite exacto de notas, rechazo sin efectos y error corregible de la tool.
 Esto no constituye una transacción distribuida con Telegram: si el mensaje ya se envió y luego
 falla el commit, no puede retirarse ni garantizarse que un reintento no duplique ese envío.
+
+### Mejoras de derivaciones y atención en Dashboard (RF-170 a RF-176, CA-290 a CA-299)
+
+Extiende la operación de derivaciones humanas (RF-24, RF-27) y el Dashboard operativo sin romper `BR-04` ni RNF-03:
+
+- **RF-170 (Alerta proactiva de derivación al operador, sin PII):** con `OPERATOR_TELEGRAM_CHAT_ID` configurado, al pasar una conversación a `derivada` el sistema envía una alerta *best-effort* a ese chat/grupo de Telegram indicando únicamente `conversation_id`, `channel`, `derivation_reason` y, si está configurado `DASHBOARD_PUBLIC_URL`, el enlace directo al Dashboard (nunca texto libre del cliente, teléfono ni nombre real, RNF-03/RNF-14). Una falla de Telegram en la alerta no interrumpe ni modifica la respuesta al cliente. `verificar_claves` informa si la alerta está configurada o desactivada.
+- **RF-171 (Alerta informativa no bloqueante y deduplicada para `a_consultar`):** cuando un turno registra ítems del rubro no cargados en el catálogo exclusivamente a partir del motivo estructurado `a_consultar` en renglones o *leftovers* (RF-154, sin heurísticas de texto libre sobre la respuesta del LLM), se marca `derivation_reason = "a_consultar"` y se envía una sola alerta informativa *best-effort* (sin PII) al mismo `OPERATOR_TELEGRAM_CHAT_ID` **sin cambiar el estado de la conversación ni silenciar al bot**. Turnos subsiguientes de la misma conversación ya marcada no repiten la alerta. Nunca se dispara por ítems `fuera_del_rubro`.
+- **RF-172 (Lectura/transcripción de medios durante el silencio):** mientras una conversación está en `derivada`, `_record_silenced_message` pasa audios y fotos por `message_service.preparar` en modo *best-effort* (solo si el lector correspondiente está habilitado) para registrar el texto legible (`[audio transcripto] ...` / `[imagen leída] ...`) en el checkpointer sin guardar archivos binarios en disco (RNF-03). Si el lector está apagado o falla, cae al marcador `[audio]` / `[imagen]`.
+- **RF-173 (Cola limpia, SLA, historial y KPIs en Dashboard):**
+  - `GET /dashboard/summary` incluye `pending_derivations_count` (derivaciones activas < 24 h) y `expired_derivations_count` (derivaciones > 24 h).
+  - `DashboardConversationItem` incluye `waiting_minutes`, `is_expired` (contra `conversation_timeout_hours`) y `silenced_messages_count` (mensajes del cliente recibidos desde la derivación).
+  - `GET /dashboard/conversations?state=...` admite `derivada`, `resuelta`, `abierta` o `todas` (historial de conversaciones con `derivation_reason` o `resolution_type`), manteniendo retrocompatibilidad con `?state=derivada`.
+  - `POST /dashboard/conversations/{id}/resolve` permite archivar/cerrar sin enviar mensaje (`close_conversation=True`, `reactivate_bot=False`, `message=None`) para limpiar derivaciones vencidas sin escribir tarde al cliente.
+- **RF-174 (Propuesta vigente y edición de carrito desde el Dashboard):**
+  - `GET /dashboard/conversations/{id}` devuelve `pending_draft` opcional (ítems con SKU, nombre, presentación, cantidad, precio unitario, subtotal, stock disponible neto, subtotal general, descuento, total y notas).
+  - `POST /dashboard/conversations/{id}/resolve` acepta `items` opcionales (`sku`, `quantity >= 1`, `note`). El backend valida cada SKU y stock disponible neto contra el catálogo real (`422` si un SKU no existe o la cantidad supera el stock), calcula precios exclusivamente desde el catálogo, actualiza o crea el `DraftRecord` (`PENDING_CONFIRMATION`) —o lo descarta si `items=[]`—, sincroniza LangGraph y reenvía la propuesta actualizada al cliente para reconfirmación obligatoria.
+- **RF-175 (Escenarios y UX de atención en Dashboard):** el modal incluye las plantillas `producto_no_encontrado` y `reclamo`, preselecciona escenario según `derivation_reason`, advierte si `is_expired` antes de reactivar, y ofrece editor interactivo del carrito con buscador desplegable por palabras clave sobre el catálogo.
+- **RF-176 (Consistencia de período `all` y rango personalizado entre fechas en KPIs):** `GET /dashboard/summary?period=all` contabiliza el histórico completo tanto en `orders_today` y `distinct_products_today` como en `orders_by_status`; `GET /dashboard/metrics` acepta `period=custom` junto con `date_from` y `date_to` (fechas inclusivas en horario Argentina, devolviendo HTTP `400` si `date_from > date_to`).
+
+| CA | Dado | Cuando | Entonces |
+|---|---|---|---|
+| CA-290 | `OPERATOR_TELEGRAM_CHAT_ID` configurado | Una conversación pasa a `derivada` | Se envía alerta a ese chat con `conversation_id`, `channel`, `derivation_reason` (y link si hay `DASHBOARD_PUBLIC_URL`), sin texto del cliente ni PII; si Telegram falla, el turno del cliente responde igual |
+| CA-291 | `OPERATOR_TELEGRAM_CHAT_ID` configurado | Un turno tiene ítems `a_consultar` vs. solo `fuera_del_rubro` | Solo `a_consultar` envía alerta informativa sin cambiar estado ni silenciar; `fuera_del_rubro` no envía alerta |
+| CA-292 | Conversación en `derivada` (< 24 h) y lector habilitado/fallando | El cliente manda audio o foto durante el silencio | Con lector habilitado guarda el texto transcripto/leído en el checkpointer sin binarios en disco; si falla o está apagado, guarda `[audio]` / `[imagen]` |
+| CA-293 | Derivaciones activas y vencidas (> 24 h) en BD | Se consulta `GET /dashboard/summary` y `GET /dashboard/conversations` | El summary devuelve `pending_derivations_count` y `expired_derivations_count`; cada ítem trae `waiting_minutes`, `is_expired` y `silenced_messages_count`; `state=todas`/`resuelta` devuelve el historial |
+| CA-294 | Derivación vencida (> 24 h) | El operador llama `/resolve` con `close_conversation=True`, `reactivate_bot=False`, `message=None` | La conversación pasa a `resuelta` sin enviar mensaje por Telegram ni afectar conversaciones más nuevas del cliente |
+| CA-295 | Conversación derivada con borrador pendiente | Se consulta `GET /dashboard/conversations/{id}` | Devuelve `pending_draft` con ítems, stock disponible neto, subtotal, descuento y total |
+| CA-296 | Conversación derivada | El operador envía `items` en `/resolve` (editar cantidad, quitar, agregar SKU o vaciar `[]`) | Recalcula precios desde el catálogo, actualiza/descarta `DraftRecord` + estado de LangGraph y reenvía propuesta actualizada; con SKU inexistente o exceso de stock devuelve `422` sin efectos |
+| CA-297 | `OPERATOR_TELEGRAM_CHAT_ID` configurado o vacío | Se corre `verificar_claves.check_telegram()` | Informa si las alertas al operador están activas o desactivadas sin exponer el token |
+| CA-298 | Conversación abierta ya marcada con `derivation_reason="a_consultar"` | El cliente envía un segundo turno donde `tiene_a_consultar` sigue activo | No se reenvía la alerta por Telegram (deduplicación por transición de estado, RF-171) |
+| CA-299 | Órdenes en distintas fechas (hoy, ayer, 5 días atrás) | Se consulta `GET /dashboard/summary?period=all` y `GET /dashboard/metrics?period=custom&date_from=...&date_to=...` | `summary?period=all` suma todo el histórico en todas sus tarjetas; `metrics?period=custom` filtra el rango inclusivo y devuelve `400` si `date_from > date_to` (RF-176) |

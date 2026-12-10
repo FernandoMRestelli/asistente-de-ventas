@@ -9,6 +9,7 @@
 | Estado | Propuesto |
 | Responsable | Federico |
 | Requisitos de la spec del MVP | RF-29 a RF-32, RNF-14, CA-30 a CA-36, C-04, C-14, D-01 |
+| Requisitos propios | RF-165 y RF-166; CA-280 a CA-282 (modo abierto, §3.6) |
 
 ## 1. Objetivo
 
@@ -25,7 +26,7 @@ de teléfono ni aprobación de Meta.
 |---|---|
 | Bot de Telegram como canal `telegram`: recibir texto, audio y foto; responder | Usar Telegram con clientes reales (es un canal de prueba) |
 | Recepción por long polling (local) y por webhook con secret token (servidor) | Grupos y canales de Telegram: solo chats privados |
-| Lista blanca de usuarios | Descargar audios y fotos (llega con el modelo de visión) |
+| Lista blanca de usuarios, o el bot abierto a cualquiera para pruebas con personas de afuera del equipo (§3.6) | Descargar audios y fotos (llega con el modelo de visión) |
 | Modelo free tier con LangChain para texto (Gemini, Groq u OpenRouter) | El loop del agente, las tools y la confirmación (etapas 03 a 05) |
 | Configuración separada para un modelo de visión pago, sin implementarlo | Elegir el LLM de producción (D-01 sigue abierta para eso) |
 
@@ -61,6 +62,7 @@ flowchart LR
 2. **Solo chats privados**: lo que llegue de grupos o canales se ignora.
 3. **Lista blanca** (`TELEGRAM_ALLOWED_USER_IDS`): si el `from.id` no está, se responde un texto fijo con su id
    (para que un integrante pueda sumarse) y el mensaje no llega al orquestador. Lista vacía = nadie autorizado.
+   Con `*` el bot está abierto y atiende a cualquiera (§3.6).
 4. **Traducción** a los contratos del sistema:
 
 | Telegram | Sistema |
@@ -112,6 +114,21 @@ integrante corre su propia producción en el Docker de su máquina (`docker-comp
 bot), con su propio bot y su propia base, y responde solo mientras su máquina esté prendida. El código es el mismo
 para todos: cambian el token y la lista blanca de cada `.env`.
 
+### 3.6 Bot abierto
+
+Para que lo prueben personas de afuera del equipo (la demo del TP, profesores, conocidos) sin juntar sus ids,
+`TELEGRAM_ALLOWED_USER_IDS=*` abre el bot: cualquier chat privado llega al orquestador. Un `*` junto a ids
+(`*, 123`) también lo abre. Sigue siendo un canal de prueba, contra el catálogo de prueba
+([planillas §3.5](planillas.md#35-qué-catálogo-usa-cada-entorno)), y no reemplaza a WhatsApp con clientes reales.
+
+- **El texto no va a MLflow.** Un desconocido puede escribir datos reales (su nombre, su teléfono, su dirección), y
+  RNF-03 solo permite el texto en la traza con datos simulados. Con el bot abierto, `MLFLOW_TRACE_TEXT` se ignora: la
+  traza lleva los ids y las métricas, como en producción. El arranque lo avisa si estaba prendido.
+- **Sin tope nuevo de uso.** Cada mensaje cuesta lo que cueste el modelo configurado, con la clave de quien corre el
+  bot. Sigue valiendo el tope de 10 mensajes por minuto por cliente de los guardrails (RF-43, D-18); un tope diario
+  o por usuario queda para cuando haga falta (D-54).
+- **El arranque lo dice**: «abierto a cualquier usuario» en lugar de la cantidad de ids de la lista.
+
 ## 4. Contratos
 
 ### 4.1 `Channel`
@@ -126,10 +143,10 @@ Se suma `telegram` (`web | whatsapp | telegram`) en `IncomingMessage`, `OrderDra
 | `TELEGRAM_BOT_TOKEN` | Sí, para el bot | Token que da @BotFather. Nunca en el repo ni en logs |
 | `TELEGRAM_ALLOWED_USER_IDS` | Sí, para que responda | Ids numéricos separados por coma |
 | `TELEGRAM_WEBHOOK_SECRET` | Solo con webhook | Valor de `X-Telegram-Bot-Api-Secret-Token` (1 a 256 caracteres: letras, números, `_` y `-`) |
-| `LLM_PROVIDER` | Sí, para el agente | `gemini`, `groq` u `openrouter` (free tier; `.env.example` trae `openrouter`), u `openai` (pago, ej. `gpt-6-luna`) |
+| `LLM_PROVIDER` | Sí, para el agente | `gemini`, `groq` u `openrouter` (free tier), u `openai` (pago, ej. `gpt-6-luna`; `.env.example` trae `openai`) |
 | `LLM_MODEL` | Sí, para el agente | P. ej. `nvidia/nemotron-3.5-lightning:free` en OpenRouter, `gemini-3.8-flash` o `gpt-6-luna` |
 | `LLM_API_KEY` | Sí, para el agente | API key del proveedor (OpenRouter, Groq, Google AI Studio u OpenAI) |
-| `LLM_VISION_PROVIDER`, `LLM_VISION_MODEL`, `LLM_VISION_API_KEY` | No, para leer fotos | `huggingface` (local, sin key), `openai`, `openrouter` o `gemini`. Vacío: la foto recibe el pedido de escribirla |
+| `LLM_VISION_PROVIDER`, `LLM_VISION_MODEL`, `LLM_VISION_API_KEY` | No, para leer fotos | `huggingface` (local, sin key), `mlx` (local cuantizado, solo Mac con Apple Silicon, RF-160), `openai`, `openrouter` o `gemini`. Vacío: la foto recibe el pedido de escribirla |
 | `AUDIO_ENABLED`, `AUDIO_PROVIDER`, `AUDIO_MODEL`, `AUDIO_API_KEY` | No, para audios | `gemini`, `groq`, `openai`. Vacío o false: el audio recibe el pedido de escribirlo (RF-32) |
 
 ### 4.3 Modelo con LangChain
@@ -151,11 +168,15 @@ los tres:
 
 | ID | Requisito |
 |---|---|
-| RF-29 | El sistema recibe mensajes de texto, audio y foto por un bot de Telegram, por polling o por webhook con secret token, y solo atiende a los usuarios de la lista blanca |
+| RF-29 | El sistema recibe mensajes de texto, audio y foto por un bot de Telegram, por polling o por webhook con secret token, y solo atiende a los usuarios de la lista blanca, salvo con el bot abierto (RF-165) |
 | ~~RF-30~~ | ~~En Telegram, una respuesta con borrador lleva los botones Confirmar / Corregir~~ Eliminado: el cliente confirma escribiendo, en todos los canales |
 | RF-31 | Un update de Telegram repetido (mismo `update_id`) se procesa una sola vez |
 | RF-32 | Un audio sin `AUDIO_ENABLED=true`, o una imagen sin modelo de visión configurado (`LLM_VISION_PROVIDER`), reciben el pedido de escribirlo, sin llamar al LLM |
 | RNF-14 | El token del bot y las API keys no aparecen en logs, URLs guardadas ni datos persistidos |
+| RF-165 | Con `*` en `TELEGRAM_ALLOWED_USER_IDS`, el bot atiende a cualquier usuario en chats privados, por polling y por webhook, y al arrancar dice que está abierto |
+| RF-166 | Con el bot abierto, las trazas de MLflow no llevan el texto de los mensajes aunque `MLFLOW_TRACE_TEXT` esté prendido, y el arranque avisa que se ignora |
+| RF-178 | `AUDIO_MARCAS` está activo por defecto (`true`): la transcripción de audio incluye la lista de nombres de marcas del catálogo en el prompt (sin productos ni precios) para OpenAI, Groq y Gemini, reduciendo errores fonéticos de marca; si el proveedor devuelve el propio prompt completo (o su encabezado/≥ 80 %) como eco en un audio silencioso, se trata como `AudioEmptyError` sin rechazar respuestas cortas que solo nombran una o dos marcas. Se apaga con `AUDIO_MARCAS=false` |
+| RF-180 | En `internal/agent/system_prompt.md`, para mensajes marcados `[audio transcripto]`, cuando `search_products` devuelve un único producto exacto (`aproximado: false`) y la cantidad está clara, Norma lo propone directo (apoyándose en la confirmación final obligatoria); solo pregunta antes de proponer si `aproximado: true`, hay varias opciones o la cantidad no queda clara |
 
 ## 6. Criterios de aceptación
 
@@ -166,6 +187,12 @@ los tres:
 | CA-32 | Un update ya procesado | Llega otra vez con el mismo `update_id` | No se procesa ni se responde de nuevo | RF-31 | `test_telegram.py::test_update_repetido_se_procesa_una_vez` |
 | CA-33 | Un integrante de la lista blanca | Manda texto, un audio o una foto | Llega como `IncomingMessage` `text`, `audio` o `image` con `media_url = telegram:<file_id>`; el audio (sin `AUDIO_ENABLED=true`) y la foto sin `LLM_VISION_PROVIDER` reciben el pedido de escribirlo; con ellos activos, el audio se transcribe (CA-06) y la foto se baja y se lee (CA-07) | RF-29, RF-32, RNF-14 | `test_telegram.py::test_traduce_*`, `test_conversation.py`, `test_audio_service.py`, `test_orders.py::test_incoming_message_*telegram*` |
 | ~~CA-34~~ | ~~Botones Confirmar / Corregir en Telegram~~ Eliminado: el cliente confirma escribiendo, en todos los canales | — | — | ~~RF-30~~ | — |
+| CA-280 | `TELEGRAM_ALLOWED_USER_IDS=*` (o `*` junto a ids) | Escribe un usuario que no está en ninguna lista | Su mensaje llega al orquestador y recibe la respuesta; un grupo se sigue ignorando | RF-165 | `test_telegram.py::test_bot_abierto_atiende_a_cualquiera` |
+| CA-281 | El bot abierto y `MLFLOW_TRACE_TEXT=true` | Se lee la configuración | `mlflow_trace_text` queda apagado y el texto no va a la traza; con la lista de ids, sigue prendido | RF-166 | `test_telegram.py::test_bot_abierto_no_guarda_texto_en_mlflow` |
+| CA-282 | El bot abierto / con ids | Arranca el polling o corre `verificar_claves` | Dice «abierto a cualquier usuario» / la cantidad de ids, y con `MLFLOW_TRACE_TEXT` en el `.env` avisa que se ignora | RF-165, RF-166 | `test_telegram.py::test_arranque_dice_si_el_bot_esta_abierto` |
+| CA-304 | `AUDIO_MARCAS` activo por defecto (o apagado con `AUDIO_MARCAS=false`) | Se transcribe un audio con OpenAI, Groq o Gemini | Con `AUDIO_MARCAS=true`, el request incluye los nombres de las marcas del catálogo en el prompt (sin productos ni precios); con `AUDIO_MARCAS=false`, no se incluyen marcas | RF-178 | `test_audio_service.py::test_audio_marcas_*` |
+| CA-306 | `AUDIO_MARCAS=true` con marcas del catálogo en el prompt | El cliente responde un audio corto solo con una marca («Lumine», «Trevia.» o «Duomo, Fiorela») | `_es_eco_de_prompt` devuelve `False` y la transcripción se entrega normalmente sin `AudioEmptyError` | RF-178 | `test_audio_service.py::test_audio_marcas_no_rechaza_respuesta_de_una_sola_marca` |
+| CA-307 | `internal/agent/system_prompt.md` cargado | Se inspecciona la regla de `[audio transcripto]` | Indica proponer directo ante coincidencia única exacta (`aproximado: false`) y preguntar solo si `aproximado: true`, hay varias opciones o cantidad dudosa | RF-180 | `test_audio_service.py::test_system_prompt_audio_transcripto_propone_directo_si_exacto` |
 | CA-35 | Un `AIMessage` de Gemini con tool calls | Vuelve al modelo dentro del mismo turno | Se reenvía completo, sin reconstruirlo, para conservar las firmas | RNF-09 | `test_agent_graph.py` |
 | CA-36 | `LLM_PROVIDER` = `gemini`, `groq`, `openrouter` u `openai` / vacío / otro | Se pide el modelo | `ChatGoogleGenerativeAI`, `ChatGroq`, `ChatOpenAI` apuntado a OpenRouter o `ChatOpenAI` de OpenAI / error que dice qué variable falta / error de proveedor no soportado | RNF-09 | `test_llm.py` |
 
@@ -173,8 +200,9 @@ los tres:
 
 | Tema | Decisión |
 |---|---|
-| D-01 (parcial) | Para la beta, **un modelo free tier para texto** (Gemini, Groq u OpenRouter; `.env.example` trae OpenRouter), u OpenAI (`gpt-6-luna`, pago) cuando el free tier no alcanza. Imagen en prueba con un modelo local de Hugging Face (Qwen3-VL 2B). Audio y el LLM de producción siguen abiertos |
+| D-01 (parcial) | Para la beta, **un modelo free tier para texto** (Gemini, Groq u OpenRouter), u OpenAI (`gpt-6-luna`, pago) cuando el free tier no alcanza; `.env.example` trae OpenAI. Imagen en prueba con un modelo local de Hugging Face (Qwen3-VL 2B). Audio y el LLM de producción siguen abiertos |
 | Un bot por integrante para desarrollar y uno compartido para la beta | Evita el `409 Conflict` del polling al desarrollar en paralelo, y en la beta concentra los pedidos en una sola base, como en la operación real |
 | Deduplicación en memoria | Alcanza con una instancia y polling (el `offset` ya evita repetidos); se mueve a la base con `processed_messages` |
 | Riesgo: límites del free tier | Un turno sin errores hace unas 4 llamadas y puede llegar a 15 (RNF-12), así que hay que medir el consumo con tres personas probando. Si no alcanza, se pasa a un modelo `flash-lite` o a pago |
 | Riesgo: datos usados por Google | Solo datos simulados en la beta |
+| D-54: bot abierto sin tope de uso | Se abre con `*` y sin tope diario ni por usuario, más allá del de 10 mensajes por minuto de los guardrails: el gasto queda en la clave de quien corre el bot y se mira en MLflow. Si alguien abusa, se vuelve a la lista de ids. Tomada, a revisar con el uso |

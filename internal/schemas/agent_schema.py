@@ -30,7 +30,15 @@ MAX_RENGLONES_POR_BUSQUEDA = 60
 MAX_LARGO_MENSAJE = 600  # un mensaje normal
 MAX_LARGO_MENSAJE_CON_DUDAS = 1200  # una lista larga puede traer varias dudas juntas (RF-70)
 
-MotivoAfuera = Literal["fuera_de_catalogo", "sin_stock", "lo_saco_el_cliente", "no_es_producto"]
+# `fuera_de_catalogo` es el motivo anterior a BR-04 con tres casos: se sigue aceptando por las conversaciones abiertas
+MotivoAfuera = Literal[
+    "a_consultar", "fuera_del_rubro", "sin_stock", "lo_saco_el_cliente", "no_es_producto", "fuera_de_catalogo"
+]
+_MOTIVOS_PARA_EL_LLM = (
+    "a_consultar: es de perfumería o peluquería y no está en el catálogo; ante la duda, este. "
+    "fuera_del_rubro: no es de perfumería ni peluquería (comida, bebida, ferretería). "
+    "sin_stock: está agotado. lo_saco_el_cliente: pidió sacarlo. fuera_de_catalogo: el motivo anterior, no lo uses. "
+)
 
 
 class ProposedItem(BaseModel):
@@ -97,10 +105,7 @@ class RenglonPendiente(BaseModel):
 class RenglonAfuera(BaseModel):
     renglon: int = Field(ge=1, description="Número del renglón que no entra al pedido")
     motivo: MotivoAfuera = Field(
-        description=(
-            "fuera_de_catalogo: no lo trabajan. sin_stock: está agotado. lo_saco_el_cliente: pidió sacarlo. "
-            "no_es_producto: la línea no pide nada, por ejemplo un título o un comentario."
-        )
+        description=_MOTIVOS_PARA_EL_LLM + "no_es_producto: la línea no pide nada: un título o un comentario."
     )
 
 
@@ -161,7 +166,7 @@ class RespondToCustomerInput(BaseModel):
             "propuesta: el pedido está claro y alcanza el stock. "
             "aclaracion: falta producto, presentación, tono o cantidad. "
             "sin_stock: no alcanza el stock. "
-            "fuera_de_catalogo: el producto no está en el catálogo. "
+            "fuera_de_catalogo: lo que pide no está en el catálogo, sea del rubro o no. "
             "informacion: saludo, consulta o cualquier otra respuesta."
         )
     )
@@ -171,7 +176,11 @@ class RespondToCustomerInput(BaseModel):
         description=f"Texto para el cliente, sin SKU. Hasta {MAX_LARGO_MENSAJE} caracteres; el doble con `pendientes`",
     )
     options: list[str] = Field(
-        default_factory=list, description="SKU de las opciones o alternativas que le ofrecés en el mensaje"
+        default_factory=list,
+        description=(
+            "SKU de las opciones o alternativas que le ofrecés. Con kind aclaracion y más de una, el sistema las "
+            "lista debajo de `message` con nombre, medida y precio"
+        ),
     )
     propuesta: list[ProposedItem] | None = Field(
         default=None,
@@ -200,16 +209,15 @@ class RespondToCustomerInput(BaseModel):
     pendientes: list[RenglonPendiente] = Field(
         default_factory=list,
         description=(
-            "Con un pedido numerado: los renglones que le preguntás al cliente en este mensaje. El cliente no ve este "
-            "campo: la pregunta de cada renglón, con sus opciones, va escrita en `message`, una por renglón con una "
-            "viñeta (•)"
+            "Con un pedido numerado: los renglones que le preguntás al cliente en este mensaje. El sistema escribe "
+            "debajo de `message` cada renglón con sus opciones: en `message` no las enumeres"
         ),
     )
     afuera: list[RenglonAfuera] = Field(
         default_factory=list,
         description=(
-            "Con un pedido numerado: los renglones que no entran al pedido, con el motivo. El cliente no ve este "
-            "campo: lo que no trabajan se lo decís en `message`"
+            "Con un pedido numerado: los renglones que no entran al pedido, con el motivo. El sistema escribe "
+            "debajo de `message` cada uno con su motivo: en `message` no los enumeres"
         ),
     )
 
@@ -242,74 +250,6 @@ class ArmarPedidoInput(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
 
-MAX_LARGO_ENCARGO = 300
-MAX_LARGO_OBSERVACIONES = 300
-
-
-class DelegarSkillInput(BaseModel):
-    """Lo que el orquestador le encarga a una skill que corre en su propio sub-loop (spec del orquestador §4.2)."""
-
-    skill: str = Field(min_length=1, description="Una skill del índice que se delega (modo sub_loop)")
-    encargo: str = Field(
-        min_length=1,
-        max_length=MAX_LARGO_ENCARGO,
-        description="Qué tiene que resolver, en una o dos frases. Por ejemplo: resolvé tamaño y cantidad de estos",
-    )
-    renglones: list[int] = Field(
-        default_factory=list,
-        description="Números de los renglones del estado actual que tiene que resolver. Vacía si no hay renglones",
-    )
-
-
-_RENGLON_DE_LA_NOTA = "Número del renglón del encargo. Sin renglones en el encargo, omitilo"
-
-
-class NotaResuelto(BaseModel):
-    renglon: int | None = Field(default=None, ge=1, description=_RENGLON_DE_LA_NOTA)
-    sku: str = Field(min_length=1, description="SKU exacto, tal como salió de una búsqueda")
-    cantidad: int = Field(gt=0, le=MAX_QUANTITY, description="Unidades")
-    tono: str | None = Field(default=None, max_length=20, description="Solo en coloración: el tono con punto")
-
-
-class NotaPendiente(BaseModel):
-    renglon: int | None = Field(default=None, ge=1, description=_RENGLON_DE_LA_NOTA)
-    pregunta: str = Field(min_length=1, max_length=200, description="Qué hay que preguntarle, en pocas palabras")
-    opciones: list[str] = Field(
-        default_factory=list, description="SKU de las opciones, tal como salieron de una búsqueda"
-    )
-
-
-class NotaAfuera(BaseModel):
-    renglon: int | None = Field(default=None, ge=1, description=_RENGLON_DE_LA_NOTA)
-    motivo: MotivoAfuera = Field(
-        description=(
-            "fuera_de_catalogo: no lo trabajan. sin_stock: está agotado. lo_saco_el_cliente: pidió sacarlo. "
-            "no_es_producto: la línea no pide nada."
-        )
-    )
-
-
-class EntregarNotaInput(BaseModel):
-    """Cierra un sub-loop: lo que resolvió y lo que falta, para el orquestador (spec del orquestador §4.3)."""
-
-    resueltos: list[NotaResuelto] = Field(
-        default_factory=list,
-        description=(
-            "Los renglones identificados y con stock, cada uno con su SKU y cantidad. Si no alcanza el stock, con la "
-            "cantidad que queda"
-        ),
-    )
-    pendientes: list[NotaPendiente] = Field(
-        default_factory=list, description="Los renglones que hay que preguntarle al cliente, con sus opciones"
-    )
-    afuera: list[NotaAfuera] = Field(default_factory=list, description="Los renglones que no entran al pedido")
-    observaciones: str = Field(
-        default="",
-        max_length=MAX_LARGO_OBSERVACIONES,
-        description="Lo que el orquestador tiene que saber para responder, en una o dos frases. El cliente no lo ve",
-    )
-
-
 class DiscardOrderDraftInput(BaseModel):
     """Descarta el borrador de pedido pendiente cuando el cliente lo pide de forma explícita (RF-26)."""
 
@@ -319,15 +259,6 @@ class DiscardOrderDraftInput(BaseModel):
 
 # Motivos que puede emitir el LLM en escalate_to_human
 LlmDerivationReason = Literal["solicitud_humano", "condicion_comercial", "reclamo", "otro"]
-# Conjunto completo de motivos de derivación para agrupación en dashboard (incluye los del backend)
-DerivationReason = Literal[
-    "solicitud_humano",
-    "condicion_comercial",
-    "reclamo",
-    "otro",
-    "fallas_repetidas",
-    "aclaraciones_repetidas",
-]
 
 
 class EscalateToHumanInput(BaseModel):
@@ -350,7 +281,10 @@ class AgentOutcome(BaseModel):
     draft: OrderDraft | None = None
     order_id: str | None = None
     options: list[str] = Field(default_factory=list)
-    iterations: int = 0  # llamadas al LLM del loop principal (el de hoy o el orquestador)
-    llamadas_sub_loop: int = 0  # llamadas al LLM de los sub-loops del turno (RF-94)
+    iterations: int = 0  # llamadas al LLM del turno
     cerrada: bool = False
     derivation_reason: str | None = None
+    tiene_a_consultar: bool = False  # True si el turno dejó algún ítem con motivo `a_consultar` (RF-169)
+    # Lo que escribió el LLM, sin el detalle, las dudas ni lo que queda afuera que suma el sistema (M8-2). None si el
+    # mensaje no lo escribió el LLM
+    mensaje_modelo: str | None = None

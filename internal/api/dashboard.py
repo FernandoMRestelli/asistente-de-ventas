@@ -1,5 +1,6 @@
 """Endpoints HTTP para el dashboard operativo (RF-22 a RF-25, etapa 06)."""
 
+from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -9,6 +10,10 @@ from internal.schemas.dashboard_schema import (
     ConversationDetailResponse,
     ConversationResolveRequest,
     DashboardConversationItem,
+    DashboardDemoEnableRequest,
+    DashboardDemoStatus,
+    DashboardDevResetRequest,
+    DashboardDevResetResponse,
     DashboardMetrics,
     DashboardOrderItem,
     DashboardStockItem,
@@ -77,7 +82,9 @@ def resolve_conversation(
 def get_metrics(
     granularity: Literal["day", "week", "month", "year"] = Query(default="day"),
     breakdown: Literal["category", "brand"] = Query(default="category"),
-    period: Literal["all", "today", "yesterday", "7d", "30d"] = Query(default="all"),
+    period: Literal["all", "today", "yesterday", "7d", "30d", "custom"] = Query(default="all"),
+    date_from: date | None = None,
+    date_to: date | None = None,
     channel: str | None = Query(default=None),
 ) -> DashboardMetrics:
     """Métricas económicas, evolución de ventas y desglose por categoría o marca."""
@@ -85,5 +92,32 @@ def get_metrics(
         granularity=granularity,
         breakdown_by=breakdown,
         period=period,
+        date_from=date_from,
+        date_to=date_to,
         channel=channel,
     )
+
+
+@router.get("/demo/status", response_model=DashboardDemoStatus)
+def get_demo_status() -> DashboardDemoStatus:
+    """Informa si el Modo Demo está activo y si las herramientas dev están habilitadas (RF-182)."""
+    return DashboardDemoStatus(**dashboard_service.get_demo_status())
+
+
+@router.post("/demo/enable", response_model=DashboardDemoStatus)
+def enable_demo(request: DashboardDemoEnableRequest | None = None) -> DashboardDemoStatus:
+    """Activa el Modo Demo no destructivo (solo APP_ENV=development) (RF-182)."""
+    body = request or DashboardDemoEnableRequest()
+    return DashboardDemoStatus(**dashboard_service.enable_demo_mode(ordenes=body.ordenes, semilla=body.semilla))
+
+
+@router.post("/demo/disable", response_model=DashboardDemoStatus)
+def disable_demo() -> DashboardDemoStatus:
+    """Desactiva el Modo Demo borrando solo registros DEMO-* (solo APP_ENV=development) (RF-182)."""
+    return DashboardDemoStatus(**dashboard_service.disable_demo_mode())
+
+
+@router.post("/dev/reset", response_model=DashboardDevResetResponse)
+def reset_dev_data(request: DashboardDevResetRequest) -> DashboardDevResetResponse:
+    """Vacía base SQLite local, checkpoints, CSV locales y Google Sheet 2 en desarrollo (RF-183)."""
+    return DashboardDevResetResponse(**dashboard_service.reset_dev_data(confirm=request.confirm))

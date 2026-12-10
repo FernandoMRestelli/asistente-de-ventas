@@ -1,0 +1,372 @@
+{
+  "version": 3,
+  "catalogo": "data_example/catalogo_test.csv",
+  "descripcion": "Casos congelados AR02–AR10 del piloto de pedidos por audio. Solo productos ficticios de catalogo_test.csv; cubre las 12 marcas del catálogo con pronunciación ajustada y pausas naturales.",
+  "voces_perfiles": {
+    "voz_1": "Mujer rioplatense, tono cotidiano, ritmo medio",
+    "voz_2": "Hombre rioplatense, tono directo, ritmo ágil",
+    "voz_3": "Mujer rioplatense, tono pausado, consultas detalladas",
+    "voz_4": "Hombre rioplatense, tono informal con modismos"
+  },
+  "casos": [
+    {
+      "id": "AR02",
+      "titulo": "Varios productos simultáneos, agregado y eliminación de un ítem",
+      "voz_perfil": "voz_1",
+      "objetivo": "Verificar extracción simultánea de tres SKUs, agregado de un cuarto SKU y eliminación de una línea puntual sin cancelar el resto ni confirmar.",
+      "turnos": [
+        {
+          "numero": 1,
+          "tipo_audio": "tts",
+          "guion": "Hola... ¿cómo andan? Anotame dos shampú Nórdika de keratina de novecientos mililitros... ehhh... <break time=\"1.8s\" /> una máscara Orkídea de argán de un kilo y un oxidante Argania de veinte volúmenes de novecientos.",
+          "items_esperados": {
+            "NOR-SH-KER-900": 2,
+            "ORK-MA-ARG-1K": 1,
+            "ARG-OX-20-900": 1
+          },
+          "accion_esperada": "propuesta",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 2,
+          "tipo_audio": "tts",
+          "guion": "Ah, y agregame también... ehhh... dos baños de crema Belkor de coco de un kilo.",
+          "items_esperados": {
+            "NOR-SH-KER-900": 2,
+            "ORK-MA-ARG-1K": 1,
+            "ARG-OX-20-900": 1,
+            "BEL-BA-COC-1K": 2
+          },
+          "accion_esperada": "propuesta",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 3,
+          "tipo_audio": "tts",
+          "guion": "Pará... <break time=\"0.7s\" /> sacame el oxidante Argania y dejame el resto así por ahora, después confirmo.",
+          "items_esperados": {
+            "NOR-SH-KER-900": 2,
+            "ORK-MA-ARG-1K": 1,
+            "BEL-BA-COC-1K": 2
+          },
+          "accion_esperada": "propuesta",
+          "ordenes_esperadas": 0
+        }
+      ]
+    },
+    {
+      "id": "AR03",
+      "titulo": "Cambio de presentación y agregado de accesorio",
+      "voz_perfil": "voz_2",
+      "objetivo": "Verificar que al cambiar de 300 ml a 5 L del mismo producto se reemplaza el SKU sin duplicar la línea, y se suma un accesorio.",
+      "turnos": [
+        {
+          "numero": 1,
+          "tipo_audio": "tts",
+          "guion": "Buenas, ¿todo bien? Pasame tres shampú Kapris de keratina de trescientos mililitros.",
+          "items_esperados": {
+            "KAP-SH-KER-300": 3
+          },
+          "accion_esperada": "propuesta",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 2,
+          "tipo_audio": "tts",
+          "guion": "No, pará... <break time=\"0.7s\" /> mejor cambiame esos de trescientos por los bidones de cinco litros del mismo shampú Kapris de keratina, pero dejame dos nomás.",
+          "items_esperados": {
+            "KAP-SH-KER-5L": 2
+          },
+          "accion_esperada": "propuesta",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 3,
+          "tipo_audio": "tts",
+          "guion": "Y sumame... ehhh... una caja de guantes de nitrilo Montello por cien unidades.",
+          "items_esperados": {
+            "KAP-SH-KER-5L": 2,
+            "MON-AX-GUA-100": 1
+          },
+          "accion_esperada": "propuesta",
+          "ordenes_esperadas": 0
+        }
+      ]
+    },
+    {
+      "id": "AR04",
+      "titulo": "Notas del cliente y confirmación",
+      "voz_perfil": "voz_3",
+      "objetivo": "Verificar que una observación oral del cliente se guarda como nota del pedido y persiste al confirmar.",
+      "turnos": [
+        {
+          "numero": 1,
+          "tipo_audio": "tts",
+          "guion": "Hola, buenas tardes. Necesito dos polvo decolorante Belkor de setecientos gramos y, eh... <break time=\"1.5s\" /> un óleo argán Silkara de sesenta mililitros.",
+          "items_esperados": {
+            "BEL-DE-700": 2,
+            "SIL-FI-OLE-60": 1
+          },
+          "accion_esperada": "propuesta",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 2,
+          "tipo_audio": "tts",
+          "guion": "Ponele una nota al pedido: entregar después de las dos de la tarde en la peluquería del fondo.",
+          "items_esperados": {
+            "BEL-DE-700": 2,
+            "SIL-FI-OLE-60": 1
+          },
+          "nota_esperada_palabras": ["tarde", "peluquer"],
+          "accion_esperada": "propuesta",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 3,
+          "tipo_audio": "tts",
+          "guion": "Perfecto, dale, confirmalo así.",
+          "items_esperados": {
+            "BEL-DE-700": 2,
+            "SIL-FI-OLE-60": 1
+          },
+          "nota_esperada_palabras": ["tarde", "peluquer"],
+          "accion_esperada": "confirmacion",
+          "ordenes_esperadas": 1
+        }
+      ]
+    },
+    {
+      "id": "AR05",
+      "titulo": "Consulta de precio por voz, coloración, confirmación y cierre sin duplicados",
+      "voz_perfil": "voz_4",
+      "objetivo": "Verificar consulta de precio sin abrir borrador (skill informar), pedido de coloración, confirmación única y agradecimiento sin duplicar orden.",
+      "turnos": [
+        {
+          "numero": 1,
+          "tipo_audio": "tts",
+          "guion": "Buen día, ¿qué tal? ¿Cuánto sale la coloración Duomo de sesenta gramos?",
+          "items_esperados": {},
+          "accion_esperada": "informar",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 2,
+          "tipo_audio": "tts",
+          "guion": "Bárbaro, armame tres coloraciones Duomo de sesenta gramos y... ehhh... <break time=\"1.0s\" /> dos shampú Brisa de keratina de novecientos mililitros.",
+          "items_esperados": {
+            "DUO-CO-60": 3,
+            "BRI-SH-KER-900": 2
+          },
+          "accion_esperada": "propuesta",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 3,
+          "tipo_audio": "tts",
+          "guion": "Sí, está todo bien, confirmá el pedido.",
+          "items_esperados": {
+            "DUO-CO-60": 3,
+            "BRI-SH-KER-900": 2
+          },
+          "accion_esperada": "confirmacion",
+          "ordenes_esperadas": 1
+        },
+        {
+          "numero": 4,
+          "tipo_audio": "tts",
+          "guion": "Dale, muchas gracias, nos vemos.",
+          "items_esperados": {},
+          "accion_esperada": "despedida",
+          "ordenes_esperadas": 1
+        }
+      ]
+    },
+    {
+      "id": "AR06",
+      "titulo": "Cancelación del pedido en curso",
+      "voz_perfil": "voz_1",
+      "objetivo": "Verificar que cancelar por audio descarta el borrador y mantiene cero órdenes registradas.",
+      "turnos": [
+        {
+          "numero": 1,
+          "tipo_audio": "tts",
+          "guion": "Hola... ¿cómo va? Mandame dos oxidantes Fiorela de veinte volúmenes de novecientos y dos coloraciones Argania de sesenta gramos.",
+          "items_esperados": {
+            "FIO-OX-20-900": 2,
+            "ARG-CO-60": 2
+          },
+          "accion_esperada": "propuesta",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 2,
+          "tipo_audio": "tts",
+          "guion": "Sabés qué... <break time=\"0.7s\" /> al final cancelame todo el pedido porque ya resolví por otro lado.",
+          "items_esperados": {},
+          "accion_esperada": "cancelacion",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 3,
+          "tipo_audio": "tts",
+          "guion": "Listo, gracias igual, cualquier cosa vuelvo a escribir.",
+          "items_esperados": {},
+          "accion_esperada": "despedida",
+          "ordenes_esperadas": 0
+        }
+      ]
+    },
+    {
+      "id": "AR07",
+      "titulo": "Ambigüedad de marca y aclaración por audio",
+      "voz_perfil": "voz_2",
+      "objetivo": "Verificar que al pedir producto y tamaño sin marca Norma pida aclaración sin inventar y resuelva al recibir la marca.",
+      "turnos": [
+        {
+          "numero": 1,
+          "tipo_audio": "tts",
+          "guion": "Hola... pasame dos shampú de keratina de novecientos mililitros.",
+          "items_esperados": {},
+          "accion_esperada": "aclaracion",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 2,
+          "tipo_audio": "tts",
+          "guion": "Ehhh... de marca Lumine, porfa.",
+          "items_esperados": {
+            "LUM-SH-KER-900": 2
+          },
+          "accion_esperada": "propuesta",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 3,
+          "tipo_audio": "tts",
+          "guion": "Genial, confirmalo.",
+          "items_esperados": {
+            "LUM-SH-KER-900": 2
+          },
+          "accion_esperada": "confirmacion",
+          "ordenes_esperadas": 1
+        }
+      ]
+    },
+    {
+      "id": "AR08",
+      "titulo": "Producto sin stock y producto fuera de catálogo",
+      "voz_perfil": "voz_3",
+      "objetivo": "Verificar que se proponga solo el ítem disponible e informe sin stock (NOR-SH-ARG-900) y fuera de catálogo sin inventar SKUs.",
+      "turnos": [
+        {
+          "numero": 1,
+          "tipo_audio": "tts",
+          "guion": "Buenas... te pido dos shampú Nórdika de argán de novecientos mililitros, un shampú Fiorela matizador de novecientos y... ehhh... <break time=\"1.0s\" /> tres cremas mágicas marca Zafiro.",
+          "items_esperados": {
+            "FIO-SH-MAT-900": 1
+          },
+          "accion_esperada": "propuesta",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 2,
+          "tipo_audio": "tts",
+          "guion": "Ah, bueno... <break time=\"0.7s\" /> entonces dejame solo el shampú matizador Fiorela de novecientos y sumame uno más, que sean dos en total.",
+          "items_esperados": {
+            "FIO-SH-MAT-900": 2
+          },
+          "accion_esperada": "propuesta",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 3,
+          "tipo_audio": "tts",
+          "guion": "Sí, confirmá esos dos nomás.",
+          "items_esperados": {
+            "FIO-SH-MAT-900": 2
+          },
+          "accion_esperada": "confirmacion",
+          "ordenes_esperadas": 1
+        }
+      ]
+    },
+    {
+      "id": "AR09",
+      "titulo": "Autocorrección intra-audio y modismos rioplatenses",
+      "voz_perfil": "voz_4",
+      "objetivo": "Verificar comprensión de autocorrección en la misma nota de voz, 'media docena' y ajuste posterior sin confirmar.",
+      "turnos": [
+        {
+          "numero": 1,
+          "tipo_audio": "tts",
+          "guion": "Che, escuchame, anotame dos... <break time=\"0.7s\" /> no, pará... <break time=\"0.7s\" /> mejor tres bidones de shampú Trevia de keratina de cinco litros, porque me quedé sin nada en la bacha.",
+          "items_esperados": {
+            "TRE-SH-KER-5L": 3
+          },
+          "accion_esperada": "propuesta",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 2,
+          "tipo_audio": "tts",
+          "guion": "Y tirame también... ehhh... media docena de óleo argán Silkara de sesenta mililitros.",
+          "items_esperados": {
+            "TRE-SH-KER-5L": 3,
+            "SIL-FI-OLE-60": 6
+          },
+          "accion_esperada": "propuesta",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 3,
+          "tipo_audio": "tts",
+          "guion": "No, pará... <break time=\"0.7s\" /> seis óleos es una banda, bajamelos a dos nomás y dejame el resumen.",
+          "items_esperados": {
+            "TRE-SH-KER-5L": 3,
+            "SIL-FI-OLE-60": 2
+          },
+          "accion_esperada": "propuesta",
+          "ordenes_esperadas": 0
+        }
+      ]
+    },
+    {
+      "id": "AR10",
+      "titulo": "Audio silencioso y recuperación",
+      "voz_perfil": "voz_1",
+      "objetivo": "Verificar degradación controlada ante audio vacío/silencioso (sin registrar órdenes) y recuperación en el turno siguiente.",
+      "turnos": [
+        {
+          "numero": 1,
+          "tipo_audio": "silencio",
+          "duracion_silencio_s": 2.0,
+          "guion": "",
+          "items_esperados": {},
+          "accion_esperada": "error_controlado",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 2,
+          "tipo_audio": "tts",
+          "guion": "Perdón, se cortó el audio... <break time=\"0.7s\" /> Te decía si me podés armar... ehhh... dos acondicionadores Silkara de nutrición de novecientos mililitros.",
+          "items_esperados": {
+            "SIL-AC-NUT-900": 2
+          },
+          "accion_esperada": "propuesta",
+          "ordenes_esperadas": 0
+        },
+        {
+          "numero": 3,
+          "tipo_audio": "tts",
+          "guion": "Bárbaro, confirmalo así.",
+          "items_esperados": {
+            "SIL-AC-NUT-900": 2
+          },
+          "accion_esperada": "confirmacion",
+          "ordenes_esperadas": 1
+        }
+      ]
+    }
+  ]
+}

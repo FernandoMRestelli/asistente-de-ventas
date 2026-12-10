@@ -19,6 +19,7 @@ from internal.agent.graph import FAILURE_MESSAGE, build_graph, recursion_limit
 from internal.agent.llm import get_chat_model
 from internal.agent.state import EstadoNorma
 from internal.config import get_settings
+from internal.demo_context import current_demo
 from internal.schemas.agent_schema import AgentOutcome
 from internal.schemas.order_schema import Channel, OrderDraft
 
@@ -60,12 +61,28 @@ class NormaAgent:
             outcome, state = self._run(thread_id, customer_id, channel, text, customer_name, origen, lectura)
             resumen = observabilidad.resumir(state)
             latencia_ms = round((time.perf_counter() - inicio) * 1000)
+            scope = current_demo.get()
+            if scope is not None:
+                recent = state.get("messages", [])[state.get("inicio_turno", 0) :]
+                reports = sum(bool(getattr(message, "usage_metadata", None)) for message in recent)
+                scope.trace = {
+                    "llm_calls": outcome.iterations,
+                    "input_tokens": resumen.tokens_entrada if reports or not outcome.iterations else None,
+                    "output_tokens": resumen.tokens_salida if reports or not outcome.iterations else None,
+                    "usage_complete": reports >= outcome.iterations,
+                    "tools": resumen.tools,
+                    "skills": resumen.skills,
+                    "errors": resumen.errores,
+                    "via": resumen.via,
+                    "kind": outcome.kind,
+                    "latency_ms": latencia_ms,
+                }
             turno.cerrar(outcome, resumen, latencia_ms, self.prompt_version)
         # Solo IDs, nombres y números: sin el texto de los mensajes (RNF-03, RNF-07)
         logger.info(
             "Agente: conversation_id=%s draft_id=%s order_id=%s kind=%s via=%s iteraciones=%d fallas=%d tools=%s "
-            "errores=%s skills=%s latencia_ms=%d tokens_entrada=%d tokens_salida=%d sub_loops=%s llamadas_sub_loop=%d "
-            "tokens_entrada_sub_loop=%d prompt_version=%s",
+            "errores=%s rescates=%s "
+            "skills=%s latencia_ms=%d tokens_entrada=%d tokens_salida=%d prompt_version=%s",
             thread_id,
             resumen.draft_id or "-",
             outcome.order_id or "-",
@@ -75,13 +92,11 @@ class NormaAgent:
             resumen.fallas,
             ",".join(resumen.tools) or "-",
             ",".join(resumen.errores) or "-",
+            ",".join(resumen.rescates) or "-",
             ",".join(resumen.skills) or "-",
             latencia_ms,
             resumen.tokens_entrada,
             resumen.tokens_salida,
-            ",".join(resumen.sub_loops) or "-",
-            resumen.llamadas_sub_loop,
-            resumen.tokens_entrada_sub_loop,
             self.prompt_version,
         )
         return outcome
@@ -140,6 +155,7 @@ class NormaAgent:
                 "fallas": 0,
                 "falla_turno": False,
                 "aclaraciones_seguidas": 0,
+                "mensaje_modelo": None,  # cada turno escribe el suyo, o ninguno
                 "propuesta": prev_state.get("propuesta"),
                 "renglones": prev_state.get("renglones", []),
                 "descuento_autorizado": prev_state.get("descuento_autorizado"),
@@ -155,23 +171,46 @@ class NormaAgent:
             return outcome, self.graph.get_state(config).values
 
         propuesta = state.get("propuesta")
+        draft = OrderDraft.model_validate(propuesta) if propuesta else None
+        kind = state.get("kind") or "error"
+        message = state.get("respuesta") or FAILURE_MESSAGE
+        renglones = state.get("renglones") or []
+        motivos_renglones = {r.get("motivo") for r in renglones if isinstance(r, dict) and r.get("motivo")}
+        motivos_leftovers = {lf.reason for lf in draft.leftovers} if draft else set()
+        motivos = motivos_renglones | motivos_leftovers
+        tiene_a_consultar = "a_consultar" in motivos
         outcome = AgentOutcome(
-            kind=state.get("kind") or "error",
-            message=state.get("respuesta") or FAILURE_MESSAGE,
-            draft=OrderDraft.model_validate(propuesta) if propuesta else None,
+            kind=kind,
+            message=message,
+            draft=draft,
             order_id=state.get("order_id"),
             options=state.get("options", []),
             iterations=state.get("iteraciones", 0),
-            llamadas_sub_loop=state.get("iteraciones_sub_loop", 0),
             cerrada="__interrupt__" not in state,
             derivation_reason=state.get("derivation_reason"),
+            tiene_a_consultar=tiene_a_consultar,
+            mensaje_modelo=state.get("mensaje_modelo"),
         )
         return outcome, state
 
 
 @lru_cache
-def get_agent() -> NormaAgent:
+def _default_agent() -> NormaAgent:
     path = Path(get_settings().checkpoint_db)
     path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(path, timeout=CHECKPOINT_BUSY_TIMEOUT, check_same_thread=False)
     return NormaAgent(get_chat_model(), SqliteSaver(connection))
+
+
+def get_agent() -> NormaAgent:
+    scope = current_demo.get()
+    if scope is None:
+        return _default_agent()
+    if scope.agent is None:
+        # El recurso pertenece a la operación y se cierra antes de poder borrar la sesión.
+        scope.agent = _default_agent.__wrapped__()
+    return scope.agent
+
+
+get_agent.cache_clear = _default_agent.cache_clear
+get_agent.cache_info = _default_agent.cache_info

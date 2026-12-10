@@ -13,7 +13,7 @@ from internal.schemas.order_schema import Channel, OrderDraft, OrderItem, OrderS
 from internal.services import inventory_service, order_service, sheets_service
 from internal.tools import catalog_tools, inventory_tools
 
-SKU_PANTENE = "SH-PAN-400"  # En catalogo.csv tiene stock base = 24
+SKU_PANTENE = "SH-PAN-400"  # En tests/fixtures/catalogo_mini.csv tiene stock base = 24
 
 
 @pytest.fixture(autouse=True)

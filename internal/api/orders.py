@@ -1,5 +1,7 @@
 """Endpoints HTTP para consultar, exportar y cambiar el estado de las órdenes (RF-20, RF-47, RF-54, etapa 05)."""
 
+import base64
+import binascii
 import secrets
 from datetime import datetime
 
@@ -10,22 +12,52 @@ from internal.config import get_settings
 from internal.schemas.order_schema import Order
 from internal.services import excel_service, order_service, sheets_service
 
+DEMO_BASIC_REALM = 'Basic realm="Norma Demo"'
+
+
+def is_valid_demo_basic_auth(authorization: str | None) -> bool:
+    """Valida HTTP Basic Auth contra DEMO_AUTH_USER/DEMO_AUTH_PASSWORD solo fuera de producción (RF-184)."""
+    settings = get_settings()
+    if not settings.demo_basic_auth_enabled or not authorization:
+        return False
+    if not authorization.lower().startswith("basic "):
+        return False
+    raw_b64 = authorization[6:].strip()
+    try:
+        decoded = base64.b64decode(raw_b64, validate=True).decode("utf-8")
+    except (binascii.Error, UnicodeDecodeError, ValueError):
+        return False
+    if ":" not in decoded:
+        return False
+    user, password = decoded.split(":", 1)
+    expected_user = (settings.demo_auth_user or "").strip()
+    expected_pass = (settings.demo_auth_password or "").strip()
+    return secrets.compare_digest(user.encode("utf-8"), expected_user.encode("utf-8")) and secrets.compare_digest(
+        password.encode("utf-8"), expected_pass.encode("utf-8")
+    )
+
 
 def require_operator(
     x_operator_token: str | None = Header(default=None, alias="X-Operator-Token"),
     authorization: str | None = Header(default=None),
 ) -> None:
     """Valida la credencial de operador para acceder a los endpoints protegidos de gestión."""
-    expected = get_settings().operator_token
+    if is_valid_demo_basic_auth(authorization):
+        return
+
+    settings = get_settings()
+    expected = settings.operator_token
     token = x_operator_token
     if not token and authorization and authorization.lower().startswith("bearer "):
         token = authorization[7:].strip()
 
     # Se compara en bytes: `compare_digest` con `str` lanza TypeError ante caracteres no ASCII
     if not expected or not token or not secrets.compare_digest(token.encode(), expected.encode()):
+        headers = {"WWW-Authenticate": DEMO_BASIC_REALM} if settings.demo_basic_auth_enabled else None
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Credencial de operador requerida o inválida",
+            headers=headers,
         )
 
 

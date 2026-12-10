@@ -10,7 +10,7 @@ cada búsqueda, que `inventory_service` calcula en el momento.
 import re
 import threading
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from internal.schemas.catalog_schema import Cercano, Pistas, Product, ProductMatch, SearchResult
@@ -26,6 +26,18 @@ PREFIJO = 0.85
 OTRA_DIMENSION = 0.9  # 1 kg y 1000 ml: «la de kilo» puede ser cualquiera de las dos, pero no es la misma medida
 
 STOPWORDS = frozenset("de del el la los las un una unos unas y e o u a al en con para por favor que mas".split())
+
+# Cómo pide el cliente, no qué pide: «tenés algo para rulos?». Se sacan de la búsqueda solo si ningún producto del
+# catálogo las tiene, así «PELO» en un nombre sigue contando (RF-118)
+CONVERSACION = frozenset(
+    "algo alguna alguno algun tenes tienen tene tiene hay busco buscando necesito necesitamo quiero queremo quisiera "
+    "mandame manda mande dame pasame porfa hola buena buen dia tarde cuanto sale salen cuesta cuestan precio "
+    "vende vendes venden trabaja trabajan que cual sirva sirve me te pelo cabello".split()
+)
+# En qué viene, no qué es: «sh argán bidón 5l» es el shampoo de 5 L, se llame «… BIDON … X 5L» o «… X 5 L». Se
+# descartan como las de relleno, en la búsqueda y en el catálogo (RF-158). La unidad de «2 cajas» la separa la
+# interpretación del pedido, no la búsqueda
+ENVASES = frozenset("bidon caja frasco pote botella".split())
 
 # Abreviaturas y variantes: valen lo mismo que la palabra canónica (claves y valores ya normalizados)
 ABREVIATURAS = {
@@ -43,12 +55,14 @@ ABREVIATURAS = {
     "mascarilla": "mascara",
     "mask": "mascara",
     "masque": "mascara",
+    "ox": "oxidante",
     "oxi": "oxidante",
     "oxid": "oxidante",
     "deco": "decolorante",
     "decol": "decolorante",
     "trat": "tratamiento",
     "keratin": "keratina",
+    "queratina": "keratina",
     "amp": "ampolla",
 }
 
@@ -59,11 +73,16 @@ _GRUPOS = {
     "oxidante": ("oxidante", "oxigenada", "revelador"),
     "aceite": ("aceite", "oleo", "oil"),
     "serum": ("serum", "suero"),
+    "termico": ("termico", "calor"),  # «protector de calor» es el protector térmico
 }
 SINONIMOS = {palabra: grupo for grupo, palabras in _GRUPOS.items() for palabra in palabras}
 
 # Frases que el catálogo escribe con una palabra (sobre el texto ya en minúsculas y sin tildes)
-FRASES = ((re.compile(r"\bbanos? (?:de )?cremas?\b"), "bano"),)  # «baño de crema» es el «BAÑO» del catálogo
+FRASES = (
+    (re.compile(r"\bbanos? (?:de )?cremas?\b"), "bano"),  # «baño de crema» es el «BAÑO» del catálogo
+    (re.compile(r"\btermo ?protector(?:es)?\b"), "protector termico"),  # «termoprotector» es el protector térmico
+    (re.compile(r"\bde colorantes?\b"), "decolorante"),  # «polvo de colorante» (STT) es «decolorante» (RF-179)
+)
 
 # Unidad → (dimensión, factor a la unidad base)
 UNIDADES: dict[str, tuple[str, float]] = {
@@ -77,6 +96,8 @@ UNIDADES: dict[str, tuple[str, float]] = {
     "cm": ("mm", 10),
 }
 _PESO_Y_VOLUMEN = {"ml", "g"}
+# Escritas sin número son una: «masc de kilo» es la de 1 kg, «el de litro», el de 1 l (RF-158)
+UNIDADES_SIN_NUMERO = frozenset(("kilo", "kilos", "litro", "litros"))
 
 Tipo = Literal["exacta", "canonica", "sinonimo", "aproximada", "tono"]
 
@@ -95,6 +116,7 @@ class Numero:
     dimension: str | None  # None si no tiene unidad
     base: float  # el valor en la unidad base (ml, g…); sin unidad, igual a valor
     es_decimal: bool
+    es_tono: bool = False  # en una búsqueda de coloración, «5.0» es un tono y no una medida (RF-167)
 
 
 @dataclass(frozen=True)
@@ -157,12 +179,15 @@ def normalizar(texto: str) -> Texto:
                 i += 2
                 continue
             numeros.append(Numero(token, valor, None, valor, "." in token and len(token.partition(".")[2]) < 3))
+        elif token in UNIDADES_SIN_NUMERO:
+            dimension, factor = UNIDADES[token]
+            numeros.append(Numero(token, 1, dimension, factor, False))
         elif token == "x" or token in UNIDADES or len(token) == 1:
             pass  # la «x» de «por», una unidad sin número o una letra suelta no dicen nada
         else:
             palabras.append(_palabra(token))
         i += 1
-    sin_relleno = [p for p in palabras if p.canon not in STOPWORDS]
+    sin_relleno = [p for p in palabras if p.canon not in STOPWORDS and p.canon not in ENVASES]
     return Texto(tuple(sin_relleno or palabras), tuple(numeros))
 
 
@@ -216,6 +241,10 @@ def parecido(a: str, b: str) -> float:
     if min(len(a), len(b)) <= 3 or max(len(a), len(b)) <= 4:
         # En una palabra corta, una letra de diferencia ya es otra palabra: «bano» no es «mano». Pero una de 4
         # puede ser una de 5 con una letra faltante: «wela» es «wella», «igra» es «igora»
+        return 0.0
+    if len(a) == len(b) <= 6 and sonido_a[0] != sonido_b[0]:
+        # Con la primera letra cambiada, una palabra de hasta 6 letras ya es otra: «tijera» no es «ligera». Los
+        # errores de tipeo caen en el medio, y los de sonido al principio («coleston») ya coincidieron arriba
         return 0.0
     largo = max(len(a), len(b))
     tope = int(largo * (1 - MIN_PALABRA_SUGERENCIA))
@@ -322,6 +351,8 @@ class _Termino:
 
 
 def _numero_coincide(q: Numero, p: Numero) -> tuple[float, Tipo | None]:
+    if q.es_tono and p.dimension:
+        return 0.0, None  # el tono 5.0 no es el shampoo «X 5 L» (RF-167)
     if q.dimension:
         if p.dimension is None:
             return (1.0, "exacta") if p.valor in (q.valor, q.base) else (0.0, None)
@@ -481,18 +512,65 @@ def _pistas(
         for p in parciales[:MAX_CERCANOS]
     ]
     medidas: list[str] = []
-    if busqueda.palabras and busqueda.numeros:
+    # Un tono que falta no se elige entre medidas: «tintura 5.0» no se responde con «hay 60 g» (RF-167)
+    if busqueda.palabras and any(not numero.es_tono for numero in busqueda.numeros):
         # Lo buscado existe con todas sus palabras, pero en otra medida: lo útil es saber cuáles hay
         con_las_palabras = [
             p for p in puntuados if all(t.valor_sugerencia for q, t in p.terminos if isinstance(q, Palabra))
         ]
         if len(con_las_palabras) <= MAX_PRODUCTOS_PARA_MEDIDAS:
             medidas = _medidas([indice.productos[p.product.sku] for p in con_las_palabras])
-    return Pistas(no_estan=no_estan, cercanos=cercanos, medidas=medidas)
+    return Pistas(
+        no_estan=no_estan,
+        cercanos=cercanos,
+        medidas=medidas,
+        sin_lo_que_no_esta=_sin_lo_que_no_esta(no_estan, puntuados),
+    )
+
+
+def _sin_lo_que_no_esta(no_estan: list[str], puntuados: list[_Puntuado]) -> list[str]:
+    """Los productos que tienen todo lo demás que pidió el cliente, si una palabra no existe en el catálogo (RF-118)."""
+    if not no_estan:
+        return []
+    cumplen = []
+    for puntuado in puntuados:
+        resto = [t for q, t in puntuado.terminos if not (isinstance(q, Palabra) and q.original in no_estan)]
+        if resto and all(t.valor_sugerencia for t in resto):
+            cumplen.append(puntuado)
+    cumplen.sort(key=lambda p: (-p.score_sugerencia, p.sobrantes))
+    return [p.product.name for p in cumplen[:MAX_CERCANOS]]
 
 
 def _es_coloracion(producto: ProductoIndexado) -> bool:
     return any(SINONIMOS.get(canon) == "coloracion" for canon in producto.canones)
+
+
+_FORMA_DE_TONO = re.compile(r"(\d{1,2})\.\d{1,2}")
+
+
+def _con_tonos(busqueda: Texto) -> Texto:
+    """Si la búsqueda nombra una coloración, sus números con forma de tono («5.0», «8.21») son tonos (RF-167)."""
+    if not any(palabra.grupo == "coloracion" for palabra in busqueda.palabras):
+        return busqueda
+
+    def es_tono(numero: Numero) -> bool:
+        forma = _FORMA_DE_TONO.fullmatch(numero.original)
+        return numero.dimension is None and forma is not None and int(forma.group(1)) <= 12
+
+    numeros = tuple(replace(numero, es_tono=True) if es_tono(numero) else numero for numero in busqueda.numeros)
+    return Texto(busqueda.palabras, numeros)
+
+
+def _sin_conversacion(busqueda: Texto, indice: Indice) -> Texto:
+    """La búsqueda sin las palabras con las que el cliente pide; entera si no queda ninguna otra (RF-118)."""
+
+    def sobra(palabra: Palabra) -> bool:
+        return (palabra.canon in CONVERSACION or palabra.original in CONVERSACION) and (
+            palabra.canon not in indice.vocabulario
+        )
+
+    palabras = tuple(palabra for palabra in busqueda.palabras if not sobra(palabra))
+    return Texto(palabras, busqueda.numeros) if palabras else busqueda
 
 
 def _cantidad_al_principio(query: str, busqueda: Texto) -> bool:
@@ -517,7 +595,7 @@ def buscar(
     if sku:
         exacto = ProductMatch(**por_sku[sku].model_dump(exclude={"is_low_stock"}), score=1)
         return SearchResult(matches=[exacto], total=1)
-    busqueda = normalizar(query)
+    busqueda = _con_tonos(_sin_conversacion(normalizar(query), indice))
     if not busqueda.palabras and not busqueda.numeros:
         return SearchResult()
     parecidos = [indice.parecidos(palabra) for palabra in busqueda.palabras]
@@ -534,10 +612,12 @@ def buscar(
         return puntuados, _cortar([p for p in puntuados if p.score >= MIN_SCORE], lambda p: p.score, preferidos)
 
     puntuados, matches = puntuar_todos()
+    usada = busqueda  # sin la cantidad, si se descartó: las pistas hablan de los números que se buscaron
     if _cantidad_al_principio(query, busqueda):
         # El término del número va después de las palabras. Si el mejor match no lo tiene, es la cantidad del pedido
         if not matches or matches[0].terminos[len(busqueda.palabras)][1].valor < 1:
-            puntuados, matches = puntuar_todos(Texto(busqueda.palabras, busqueda.numeros[1:]))
+            usada = Texto(busqueda.palabras, busqueda.numeros[1:])
+            puntuados, matches = puntuar_todos(usada)
     if matches:
         return SearchResult(
             matches=[_match(p, p.score, p.aproximado, preferidos) for p in matches[:limit]],
@@ -545,9 +625,9 @@ def buscar(
             total=len(matches),
             difieren_en=_difieren_en(matches, indice),
             # Un match aproximado puede ser una palabra mal escrita o una medida que no existe: las pistas lo dicen
-            pistas=_pistas(busqueda, parecidos, puntuados, indice) if matches[0].aproximado else None,
+            pistas=_pistas(usada, parecidos, puntuados, indice) if matches[0].aproximado else None,
         )
-    pistas = _pistas(busqueda, parecidos, puntuados, indice)
+    pistas = _pistas(usada, parecidos, puntuados, indice)
     sugeribles = [p for p in puntuados if p.sugerible and p.score_sugerencia >= MIN_SUGERENCIA]
     sugerencias = _cortar(sugeribles, lambda p: p.score_sugerencia, preferidos)
     if not sugerencias:

@@ -1,4 +1,4 @@
-"""Tests de los endpoints de consulta y cancelación de órdenes y tool cancelar_pedido (RF-20, etapa 05)."""
+"""Tests de los endpoints de consulta y cancelación de órdenes (RF-20, etapa 05)."""
 
 from uuid import uuid4
 
@@ -10,14 +10,12 @@ from internal.config import get_settings
 from internal.database.connection import SessionLocal, init_db
 from internal.database.models import OrderRecord
 from internal.main import app
-from internal.schemas.agent_schema import ToolFailure
 from internal.schemas.order_schema import Channel, OrderDraft, OrderItem, OrderStatus
 from internal.services import inventory_service, order_service
-from internal.tools import order_tools
 
 client = TestClient(app)
 
-SKU_PANTENE = "SH-PAN-400"  # En catalogo.csv tiene stock base = 24
+SKU_PANTENE = "SH-PAN-400"  # En tests/fixtures/catalogo_mini.csv tiene stock base = 24
 OPERATOR_TOKEN = "token-operador-prueba"
 AUTH_HEADERS = {"X-Operator-Token": OPERATOR_TOKEN}
 
@@ -146,14 +144,3 @@ def test_cancel_order_api_already_picked_up():
     assert resp.status_code == 400
     assert "No se puede cancelar una orden en estado 'Retirado'" in resp.json()["detail"]
 
-
-def test_order_tools_cancelar_pedido():
-    """CA-52: Tool cancelar_pedido devuelve la orden cancelada o lanza ToolFailure."""
-    order = _create_order()
-    cancelled = order_tools.cancelar_pedido(order.order_id)
-    assert cancelled.status == OrderStatus.CANCELLED
-
-    # Si se intenta cancelar de nuevo, arroja ToolFailure
-    with pytest.raises(ToolFailure) as exc_info:
-        order_tools.cancelar_pedido(order.order_id)
-    assert exc_info.value.code == "orden_invalida"

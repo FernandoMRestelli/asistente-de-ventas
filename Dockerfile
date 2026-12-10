@@ -8,6 +8,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTEST_ADDOPTS="-p no:cacheprovider" \
     RUFF_NO_CACHE=true
 
+# Decodifica notas de voz de navegador en memoria y comprueba el límite de 60 s.
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 # Dependencias primero para aprovechar la caché de capas.
@@ -23,6 +27,8 @@ COPY data_example/ data_example/
 # La página del dashboard (/dashboard/ui)
 COPY frontend/ frontend/
 COPY pytest.ini .
+# La prueba de autenticación verifica el arranque exacto de la imagen MLflow.
+COPY Dockerfile.mlflow .
 
 # UID fijo para que en el servidor se pueda dar permiso de escritura sobre ./data (montado en /app/data)
 RUN useradd --create-home --uid 1000 norma && mkdir -p data && chown norma data
@@ -34,4 +40,4 @@ ENV APP_VERSION=$VERSION
 
 EXPOSE 8000
 
-CMD ["uvicorn", "internal.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "uvicorn internal.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

@@ -4,6 +4,34 @@
 > Esta spec es la fuente de verdad del comportamiento del MVP. El código y los tests la siguen; si no coinciden,
 > uno de los dos tiene un error y se corrige en una PR.
 
+## Demo personal por visitante
+
+[Demo personal](demo-personal.md): RF-188 a RF-190, CA-320 a CA-324.
+
+## Chat web de la demo
+
+[Chat web de demo](chat-web-demo.md): RF-191 a RF-193, CA-325 a CA-327.
+
+## Portada de la demo
+
+[Portada](portada-demo.md): RF-194 a RF-196, CA-328 a CA-330.
+
+## Seguimiento MLFlow personal
+
+[Seguimiento personal](trazas-demo.md): RF-197 a RF-199, CA-331 a CA-333.
+
+## Catálogo lateral del chat
+
+[Catálogo del chat](catalogo-chat-demo.md): RF-200/RF-201 y CA-334 a CA-336.
+
+## Adjuntos en la demo
+
+[Audio e imágenes](adjuntos-demo.md): RF-202 a RF-205 y CA-337 a CA-340.
+
+## Dashboard completo de la demo
+
+[Dashboard personal completo](dashboard-personal-completo.md): RF-206 a RF-209, CA-341 a CA-344.
+
 ## 0. Estado del documento
 
 | | |
@@ -108,17 +136,17 @@ orden clara para que el equipo la prepare.
 
 | Actor | Qué hace |
 |---|---|
-| **Cliente** | Pide por WhatsApp o chat web (en la beta, por Telegram); confirma o corrige el borrador |
+| **Cliente** | Pide por Telegram (WhatsApp y chat web quedan para la v2, D-53); confirma o corrige el borrador |
 | **Equipo de Norma** | Prepara los pedidos, actualiza su estado y mira el dashboard; atiende las conversaciones derivadas |
 | **Sistema** (backend) | Orquesta la conversación, valida, confirma y registra |
 | **Agente** (LLM + tools) | Interpreta el pedido y arma el borrador o pregunta |
-| **Servicios externos** | WhatsApp Cloud API, Google Sheets, proveedor de LLM (D-01) |
+| **Servicios externos** | Telegram Bot API, Google Sheets, proveedor de LLM (D-01) |
 
 ### 2.3 Alcance
 
 | ✅ Dentro del MVP | ⏭️ Fuera del MVP (v2) |
 |---|---|
-| Pedidos por texto, audio e imagen, por chat web y WhatsApp | Atención humana completa y avisos al equipo |
+| Pedidos por texto, audio e imagen, por Telegram (D-53) | Atención humana completa y avisos al equipo |
 | Catálogo, precios y stock desde Google Sheet 1 | API del sistema de gestión real |
 | Interpretación con aclaraciones; nunca inventa productos | Órdenes en el sistema real |
 | Propuesta del pedido, que el cliente acepta o corrige escribiendo | Reposición sugerida a proveedores |
@@ -162,7 +190,7 @@ La base es el plan de Fernando, con sus 8 pasos. Lo que cambia respecto de la im
 | Paso | Qué pasa | Componente |
 |---|---|---|
 | 1 · Cliente | Envía texto, audio o imagen | WhatsApp / chat web |
-| 2 · Recepción | Recibe y autentica el mensaje | `api/whatsapp_webhook.py`, `api/chat.py`; en la beta, `api/telegram_webhook.py` y `telegram_polling.py` |
+| 2 · Recepción | Recibe y autentica el mensaje | `api/telegram_webhook.py` y `telegram_polling.py`; `api/chat.py` responde `501` |
 | 2½ · Orquestación | Carga la conversación y decide qué hacer con el evento (**nuevo**, C-05) | `services/conversation_service.py` |
 | 3 · Procesamiento de entrada | Audio → texto, imagen → texto, normalización | `services/message_service.py` |
 | 4 · Agente Norma | Interpreta y arma el borrador o pregunta, con tools | `agent/`, `tools/`, `services/interpretation_service.py` |
@@ -173,7 +201,7 @@ La base es el plan de Fernando, con sus 8 pasos. Lo que cambia respecto de la im
 
 ```mermaid
 flowchart TD
-    A[💬 Cliente<br/>texto · audio · imagen] --> B[api/<br/>chat.py · whatsapp_webhook.py]
+    A[💬 Cliente<br/>texto · audio · imagen] --> B[api/<br/>telegram_webhook.py · chat.py]
     B --> O[services/conversation_service.py<br/>orquestador y estados]
     O --> C[services/message_service.py<br/>audio y imagen → texto]
     C --> O
@@ -200,7 +228,7 @@ El diseño detallado del agente, el orquestador y la organización del código e
 
 | Componente | Archivos | Responsabilidad | No hace |
 |---|---|---|---|
-| Entradas | `api/chat.py`, `api/whatsapp_webhook.py`, `api/telegram_webhook.py` | HTTP, firma de Meta, secret de Telegram, deduplicación, respuesta rápida | Lógica de negocio |
+| Entradas | `api/chat.py`, `api/telegram_webhook.py` | HTTP, secret de Telegram, deduplicación, respuesta rápida | Lógica de negocio |
 | Gestión de órdenes | `api/orders.py` | Consultar y cancelar órdenes con token de operador (RF-20) | Crear órdenes |
 | Orquestador | `services/conversation_service.py`, `services/palabras_clave.py` | Estados de la conversación, lock, persistencia del turno; reconoce `OK` y `CONFIRMAR` exactos | Interpretar lenguaje |
 | Preprocesamiento | `services/message_service.py` | Normalizar texto, transcribir audio, leer imágenes | Decidir productos |
@@ -280,7 +308,10 @@ El cliente acepta la propuesta conversando («dale»). El agente llama a `armar_
 stock, crea la orden en una transacción, responde con el número de orden y agrega la fila en Sheet 2 (hoy, en el
 CSV local de `ORDERS_FILE`, [§5.4](#54-orden-order--google-sheet-2)) ([agente §5](agente.md#5-confirmación), RF-13 a RF-19).
 
-### F7 · WhatsApp de punta a punta
+### F7 · WhatsApp de punta a punta (v2)
+
+Fuera del MVP (D-53): queda como diseño para la v2. El webhook de Meta se sacó del código.
+
 
 1. Meta envía el POST; el webhook valida la firma, guarda el id del mensaje y responde **200 enseguida**.
 2. En segundo plano: si el id ya se procesó, se descarta; si es multimedia, `whatsapp_service` descarga el archivo.
@@ -332,7 +363,7 @@ con la etapa que los usa ([§8](#8-roadmap-por-fases)).
 `StockCheck`: `sku`, `requested` (Entero > 0), `available` (Entero ≥ 0) y el calculado `is_enough = available ≥ requested`.
 
 #### Fuente de datos del catálogo local
-La ruta del catálogo local se configura mediante la variable de entorno `CATALOG_FILE` (por defecto `data_example/catalogo.csv`). `sheets_service.get_catalog_path()` resuelve la ruta absoluta; si el archivo configurado no existe en disco, recurre automáticamente como fallback a `data_example/catalogo.csv` (CA-53). Si ninguna de las dos rutas existe en disco, eleva `FileNotFoundError`.
+La ruta del catálogo local se configura mediante la variable de entorno `CATALOG_FILE` (por defecto `data_example/catalogo_test.csv`, el catálogo de prueba que comparten el bot y las evaluaciones: ver [planillas §3.5](planillas.md#35-qué-catálogo-usa-cada-entorno)). `sheets_service.get_catalog_path()` resuelve la ruta absoluta; si el archivo configurado no existe en disco, recurre automáticamente como fallback a `data_example/catalogo_test.csv` y lo deja en el log (CA-53, RF-163). Si ninguna de las dos rutas existe en disco, eleva `FileNotFoundError`.
 
 ### 5.3 Borrador: `OrderDraft`, `OrderItem`
 
@@ -407,8 +438,6 @@ Definido en la [spec del agente](agente.md#92-agentoutcome). Sus valores de `kin
 | Método y ruta | Entrada | Salida | Estado hoy |
 |---|---|---|---|
 | `GET /health` | — | `{"status": "ok"}` | Hecho |
-| `GET /webhook/whatsapp` | `hub.mode`, `hub.verify_token`, `hub.challenge` | `challenge` o `403` | Hecho |
-| `POST /webhook/whatsapp` | Payload de Meta + `X-Hub-Signature-256` | `200` o `403` | Firma hecha; procesamiento pendiente |
 | `POST /webhook/telegram` | Update de Telegram + `X-Telegram-Bot-Api-Secret-Token` | `200` o `403` | Hecho (beta, [spec del canal](canal-telegram.md)) |
 | `POST /chat/messages` | `IncomingMessage` | `{state, outcome: AgentOutcome}` | `501` |
 | `GET /orders/{order_id}` | `order_id`, credencial de operador | `Order` o `404` (`401` sin autenticación) | Hecho |
@@ -435,8 +464,8 @@ Esta versión de la spec está en revisión: todo lo que no está implementado f
 | ID | Requisito | Etapa | Estado |
 |---|---|---|---|
 | RF-01 | El sistema recibe mensajes de texto del chat web y rechaza los que no tienen contenido para su tipo | 03 | P (validación: I) |
-| RF-02 | El sistema recibe mensajes de texto, audio e imagen por WhatsApp; verifica el webhook y la firma de Meta | 07 | P (verificación y firma: I) |
-| RF-03 | El webhook responde 200 antes de procesar, y un mensaje de Meta repetido se procesa una sola vez | 07 | P |
+| RF-02 | El sistema recibe mensajes de texto, audio e imagen por WhatsApp; verifica el webhook y la firma de Meta | 07 | v2 (D-53) |
+| RF-03 | El webhook responde 200 antes de procesar, y un mensaje de Meta repetido se procesa una sola vez | 07 | v2 (D-53) |
 | RF-04 | Los audios se transcriben a texto antes de llegar al agente; si no hay texto útil, se pide escribirlo | 03 | P |
 | RF-05 | De las imágenes se extrae el texto o la lista de productos; si no hay texto útil, se pide escribirlo | 03 | P |
 | RF-06 | El texto se normaliza (espacios) antes de llegar al agente | 03 | I |
@@ -459,7 +488,7 @@ Esta versión de la spec está en revisión: todo lo que no está implementado f
 |---|---|---|---|
 | RF-11 | Con el pedido claro, el agente le propone al cliente lo que entendió y el backend lo guarda validado; al registrarlo, el backend responde con el detalle de producto, presentación, cantidad, precios y total de cada línea (D-04) | 04 | I |
 | RF-12 | Una corrección actualiza el mismo borrador, sube su versión y muestra un resumen nuevo | 04 | I |
-| RF-13 | Se registra un pedido solo si el cliente acepta la propuesta vigente, aunque sea conversando («dale»); el agente interpreta la aceptación, pero `armar_pedido` solo puede crear lo que el backend guardó como propuesta. Una aceptación exacta (`OK`, `CONFIRMAR`, «dale», «sí», «listo», «de una» o «mandale») se registra sin llamar al LLM (RF-64), salvo que la respuesta anterior haya dejado una pregunta abierta (RF-99) | 04 | I |
+| RF-13 | Se registra un pedido solo si el cliente acepta la propuesta vigente, aunque sea conversando («dale»); el agente interpreta la aceptación, pero `armar_pedido` solo puede crear lo que el backend guardó como propuesta. Una aceptación exacta (`OK`, `CONFIRMAR`, «dale», «sí», «listo», «de una» o «mandale») se registra sin llamar al LLM (RF-64), salvo que la respuesta anterior haya dejado una pregunta abierta (RF-99). Con cualquier otra frase decide el agente, y el backend registra solo si es una aceptación pura (RF-111) | 04 | I |
 | RF-14 | Al confirmar se revalida el stock neto de cada línea descontando órdenes activas; si no alcanza, no se crea la orden | 04 | I |
 | RF-15 | Un borrador produce como máximo una orden, aunque la confirmación llegue repetida | 05 | I |
 | RF-16 | Solo se puede registrar la última versión de la propuesta | 04 | I |
@@ -520,13 +549,13 @@ Detalle en la [spec del canal](canal-telegram.md).
 | RNF-03 | Privacidad | Audios e imágenes no se guardan, solo el texto extraído; los logs y las trazas de MLflow llevan IDs, no el texto de los mensajes (el texto en la traza solo con `MLFLOW_TRACE_TEXT`, en desarrollo y con datos simulados); ningún dato real en el repositorio; plazo de retención de conversaciones según D-08 |
 | RNF-04 | Confiabilidad | La orden se crea en una transacción de la base; si falla la escritura en Sheet 2, se reintenta en segundo plano sin duplicar la fila (se busca el `order_id` antes de agregar) |
 | RNF-05 | Concurrencia | Los turnos de una conversación se procesan de a uno; el MVP corre en una sola instancia y un solo worker (SQLite) |
-| RNF-06 | Latencia | Webhook: 200 en menos de 2 s. Respuesta a texto: p95 < 10 s. Audio o imagen: p95 < 20 s. Dashboard: < 2 s. Timeout del LLM: 30 s |
+| RNF-06 | Latencia | Webhook: 200 en menos de 2 s. Respuesta a texto: p95 < 10 s (medida desde que cierra la ventana de agrupación de mensajes RF-74 / D-26). Audio o imagen: p95 < 20 s. Dashboard: < 2 s. Timeout del LLM: 30 s |
 | RNF-07 | Observabilidad | Logs estructurados con `conversation_id`, `draft_id`, `order_id`, tools llamadas, iteraciones, latencia y tokens; la versión que corre se ve en `/openapi.json`. Opcional: cada turno como traza en MLflow (`MLFLOW_ENABLED`, apagado por defecto; [spec del agente §10.1](agente.md#101-observabilidad-con-mlflow)) |
 | RNF-08 | Testabilidad | Tests sin red ni Docker; el LLM se reemplaza por un modelo falso; datos sintéticos deterministas; cada CA tiene al menos un test |
 | RNF-09 | Portabilidad | Cambiar de proveedor de LLM es sumar su modelo de LangChain en `agent/llm.py`; cambiar Google Sheets por el sistema real es reemplazar `sheets_service` |
 | RNF-10 | Despliegue | Producción corre la imagen de una release; el código y los valores por defecto van en la imagen, y cambiarlos es una release. Fuera de la imagen quedan solo el `.env` (secretos y variables de entorno, como el modelo de LLM o la ruta del catálogo) y los datos ([CONTRIBUTING](../../CONTRIBUTING.md#producción)) |
 | RNF-11 | Experiencia | Español rioplatense, breve y amable; una pregunta por vez; mensajes de WhatsApp dentro de los límites del canal |
-| RNF-12 | Costo | Máximo 50 iteraciones y 300 s por turno (RNF-16), historial acotado a 20 mensajes y catálogo fuera del contexto (D-07) |
+| RNF-12 | Costo | Máximo 50 iteraciones, 300 s y 200.000 tokens por turno (RNF-16, RF-122), historial acotado a 20 mensajes y catálogo fuera del contexto (D-07) |
 | RNF-13 | Caché | El catálogo se cachea 5 min para buscar (hasta 1 h si Google no responde); la confirmación siempre lee fresco |
 | RNF-14 | Seguridad | El token del bot de Telegram y las API keys no aparecen en logs, URLs guardadas ni datos persistidos |
 
@@ -546,7 +575,7 @@ Mismas 7 etapas que [`roadmap.md`](../roadmap.md). Cerrar una etapa es una versi
 | 04 · Confirmación del cliente | Ningún pedido sin confirmación | RF-11 a RF-14, RF-16, RF-26 a RF-28 | Pasan CA-13, CA-14, CA-16, CA-17, CA-21 a CA-23, CA-28 | 0.4.0 | ✅ Completa: propuesta, corrección, aceptación, descarte (CA-23), derivación (CA-21, CA-22) y vencimiento (CA-28) |
 | 05 · Registro y seguimiento | Pedido confirmado = trabajo operativo | RF-15, RF-17 a RF-21 | Pasan CA-15, CA-19 y CA-48 a CA-52 | 0.5.0 | En curso: órdenes en SQLite y CSV local; faltan Sheet 2 real y `order_items` |
 | 06 · Dashboard | Ver qué pasa en el negocio | RF-22 a RF-25, RF-80 a RF-83 | Pasan CA-24, CA-25 y CA-135 a CA-142 | 0.6.0 | En curso: dashboard de una página (D-11), estados y KPIs de ventas |
-| 07 · WhatsApp de punta a punta | Operar desde el canal del cliente | RF-02, RF-03 | Pasan CA-05 y CA-18, y un pedido real de prueba por WhatsApp llega al dashboard | 0.7.0 | Pendiente |
+| 07 · WhatsApp de punta a punta | Operar desde el canal del cliente | RF-02, RF-03 | Pasan CA-05 y CA-18, y un pedido real de prueba por WhatsApp llega al dashboard | v2 | Fuera del MVP (D-53) |
 
 Orden sugerido dentro de la etapa 03: primero el loop con texto (orquestador, tools y un modelo falso), después audio e
 imagen. El MVP está listo cuando se cumplen los criterios de [`roadmap.md`](../roadmap.md#-cuándo-está-listo-el-mvp)
@@ -564,10 +593,10 @@ prueba hoy; «pendiente» significa que el test se escribe con la etapa.
 | ID | Dado | Cuando | Entonces | RF | Test |
 |---|---|---|---|---|---|
 | CA-01 | La API levantada | Se pide `GET /health` | Responde `200 {"status": "ok"}` | — | `test_api.py::test_health` |
-| CA-02 | `WHATSAPP_VERIFY_TOKEN` configurado | Meta verifica con el token correcto / incorrecto | Devuelve `challenge` / `403` | RF-02 | `test_api.py::test_whatsapp_verify` |
-| CA-03 | `WHATSAPP_APP_SECRET` configurado | Llega un POST con firma válida / inválida | `200` / `403` | RF-02 | `test_api.py::test_whatsapp_post_*` |
+| CA-02 | `WHATSAPP_VERIFY_TOKEN` configurado | Meta verifica con el token correcto / incorrecto | Devuelve `challenge` / `403` | RF-02 | v2 (D-53): se sacó con el webhook |
+| CA-03 | `WHATSAPP_APP_SECRET` configurado | Llega un POST con firma válida / inválida | `200` / `403` | RF-02 | v2 (D-53): se sacó con el webhook |
 | CA-04 | Cualquier canal | Llega un mensaje de texto sin texto, o un audio o imagen sin `media_url` o con `media_url` insegura/privada | Se rechaza (`422` en la API) | RF-01, RNF-02 | `test_orders.py`, `test_api.py` |
-| CA-05 | Un mensaje de WhatsApp ya procesado | Meta lo reenvía con el mismo id | Se responde `200` y no se procesa de nuevo | RF-03 | pendiente |
+| CA-05 | Un mensaje de WhatsApp ya procesado | Meta lo reenvía con el mismo id | Se responde `200` y no se procesa de nuevo | RF-03 | v2 (D-53) |
 | CA-06 | Un audio con un pedido | Llega por cualquier canal | El agente recibe la transcripción marcada como `audio transcripto`; si está vacía, se pide escribirlo sin llamar al LLM | RF-04 | `test_audio_service.py` |
 | CA-07 | Una imagen con un pedido | Llega por cualquier canal (hoy solo Telegram baja la foto) | Igual que CA-06, con `imagen leída`; sin texto útil, «No pude entender la imagen, ¿me lo escribís?» sin llamar al LLM | RF-05 | `test_conversation.py::test_imagen_*`, `test_vision.py` |
 | CA-26 | — | Se construyen borradores y órdenes | Un borrador sin ítems o con cantidad ≤ 0 es inválido; nace `pendiente_confirmacion`; los precios son `Decimal` | RF-08 | `test_orders.py`, `test_invariantes.py::test_un_borrador_nace_sin_confirmar` |
@@ -581,7 +610,7 @@ prueba hoy; «pendiente» significa que el test se escribe con la etapa.
 | CA-10 | El catálogo de ejemplo | Llega un caso con `resultado: sin_stock` | El turno termina en `sin_stock` y no se crea borrador con cantidades sin stock | RF-10 | pendiente |
 | CA-11 | El catálogo de ejemplo | Llega `fuera-de-catalogo` | El turno termina en `fuera_de_catalogo` y no aparece ningún SKU inventado | RF-08, RF-10 | pendiente |
 | CA-12 | Una tool de borrador | El LLM pide un SKU que no existe o una cantidad sin stock | La tool devuelve `sku_inexistente` / `stock_insuficiente` y no se guarda nada | RF-08, RF-10 | `test_agent_graph.py::test_propuesta_*` |
-| CA-20 | Un modelo falso que nunca llama a una tool terminal | Corre un turno | Se corta al tope de iteraciones (8, RNF-16) con mensaje fijo y la conversación suma una falla | RNF-12 | `test_agent_graph.py::test_tope_de_iteraciones` |
+| CA-20 | Un modelo falso que nunca llama a una tool terminal | Corre un turno | Se corta al tope de iteraciones (RNF-16) con mensaje fijo y la conversación suma una falla | RNF-12 | `test_agent_graph.py::test_tope_de_iteraciones` |
 | CA-37 | Un turno sin skills activas | El LLM pide `armar_pedido` | Recibe `tool_no_permitida` y no se guarda nada | RF-34 | `test_agent_graph.py::test_armar_pedido_sin_leer_la_skill_no_se_ejecuta`, `test_tools.py` |
 | CA-38 | Un turno en el que se leyó `confirmar_pedido` y después `tomar_pedido` | Se calculan las tools de la iteración siguiente | Se ofrecen las tools de base y las de las dos skills | RF-33, RF-34 | `test_agent_graph.py::test_tools_ofrecidas_dependen_de_la_skill_y_se_reinician` |
 | CA-39 | Un turno anterior leyó una skill | Empieza un turno nuevo | Solo se ofrecen las tools de base; `leer_br` con una BR de esa skill devuelve `br_no_permitida` | RF-34 | `test_agent_graph.py::test_tools_ofrecidas_dependen_de_la_skill_y_se_reinician`, `test_tools.py::test_leer_br_solo_de_skills_leidas` |
@@ -620,8 +649,8 @@ prueba hoy; «pendiente» significa que el test se escribe con la etapa.
 | CA-49 | Una orden registrada | Se consulta por `GET /orders/{order_id}` con token de operador | Devuelve `200` con los datos de la orden; si no existe, `404` | RF-20 | `test_api_orders.py::test_get_order_*` |
 | CA-50 | Una orden activa | Se cancela por `POST /orders/{order_id}/cancel` con token de operador | Pasa a `Cancelado`, devuelve `200` y libera sus unidades comprometidas del stock disponible | RF-20 | `test_api_orders.py::test_cancel_order_api_success_and_frees_stock` |
 | CA-51 | Una orden inexistente, en estado terminal (`Cancelado`, `Retirado`, `Entregado`) o `Despachado` | Se cancela por `POST /orders/{order_id}/cancel` o `POST /orders/{order_id}/status` con token de operador | Devuelve `404` (inexistente) o `400` (no se puede cancelar) | RF-20 | `test_api_orders.py::test_cancel_order_api_*`, `test_dashboard.py::test_update_order_status_workflow_and_stock_deduction` |
-| CA-52 | Una orden en el backend | Se cancela mediante la tool `cancelar_pedido` | Devuelve la orden cancelada, o lanza `ToolFailure("orden_invalida")` si no existe o es terminal | RF-20 | `test_api_orders.py::test_order_tools_cancelar_pedido` |
-| CA-53 | Carga de catálogo local | Se configura `CATALOG_FILE` con una ruta existente o inexistente | Se carga el archivo indicado; si no existe, recurre a `data_example/catalogo.csv` como fallback | RF-07 | `test_catalog.py::test_get_catalog_configurable_y_fallback` |
+| CA-52 | **Retirado.** Una orden en el backend | Se cancelaba mediante la tool `cancelar_pedido`, que el agente nunca tuvo registrada; se cancela por la API (CA-50, CA-51) | Devuelve la orden cancelada, o lanza `ToolFailure("orden_invalida")` si no existe o es terminal | RF-20 | — |
+| CA-53 | Carga de catálogo local | Se configura `CATALOG_FILE` con una ruta existente o inexistente | Se carga el archivo indicado; si no existe, recurre a `data_example/catalogo_test.csv` como fallback | RF-07 | `test_catalog.py::test_get_catalog_configurable_y_fallback` |
 
 ### Canal de prueba: Telegram y LLM
 
@@ -652,7 +681,7 @@ prueba hoy; «pendiente» significa que el test se escribe con la etapa.
 | CA-24 | — | Se pide `/dashboard/*` sin token o con uno inválido | `401` | RF-25 | `tests/test_dashboard.py::test_dashboard_endpoints_require_authentication` |
 | CA-25 | El catálogo y los pedidos de ejemplo | Se pide `/dashboard/summary` | Productos con stock bajo = 3 (`CE-SED-340`, `ALG-EST-140`, `TIN-KOL-71`) y pedidos por estado = 2 `Recibido`, 2 `Preparado`, 2 `Retirado`, 1 `Cancelado` | RF-22, RF-23 | `tests/test_dashboard.py::test_dashboard_summary_datos_ejemplo` |
 | CA-135 | Una orden `Recibido` con stock en un catálogo local | Pasa a `Preparado`, `Despachado` y `Entregado` por `POST /orders/{order_id}/status` | Cada paso queda en el historial; al despachar el catálogo baja una vez, `stock_applied` queda en `true` y la orden deja de reservar | RF-20, RF-80 | `tests/test_dashboard.py::test_update_order_status_workflow_and_stock_deduction` |
-| CA-136 | El catálogo en Sheet 1 / en `data_example/catalogo.csv` | Una orden pasa a `Despachado` o `Retirado` | El archivo no cambia, `stock_applied` queda en `false` y la orden sigue reservando | RF-80 | `tests/test_dashboard.py::test_con_el_catalogo_en_sheet_1_no_se_descuenta`, `tests/test_dashboard.py::test_el_catalogo_de_ejemplo_no_se_descuenta` |
+| CA-136 | El catálogo en Sheet 1 / en un CSV versionado (`data_example/` o `tests/`) | Una orden pasa a `Despachado` o `Retirado` | El archivo no cambia, `stock_applied` queda en `false` y la orden sigue reservando | RF-80 | `tests/test_dashboard.py::test_con_el_catalogo_en_sheet_1_no_se_descuenta`, `tests/test_dashboard.py::test_el_catalogo_de_ejemplo_no_se_descuenta`, `tests/test_catalog.py::test_los_catalogos_versionados_no_se_reescriben` |
 | CA-137 | Una orden `Preparado` | Falla el guardado del cambio a `Despachado` en la base | El catálogo vuelve a como estaba, la orden sigue `Preparado` y un segundo intento descuenta una sola vez | RF-80 | `tests/test_dashboard.py::test_si_falla_la_base_el_catalogo_no_queda_descontado` |
 | CA-138 | Una orden registrada | Falla la planilla al cambiarle el estado | La API responde `200` con el estado nuevo, la orden queda con `sheets_synced = false` y `sync_pending_orders` escribe el estado en la planilla | RF-81 | `tests/test_dashboard.py::test_si_falla_la_planilla_el_estado_se_reintenta` |
 | CA-139 | Pedidos en la base y en el CSV de pedidos, uno solo en el CSV / una fila con fecha ilegible | Se pide `/dashboard/orders` | Aparecen todos, sin duplicar; el que está solo en el CSV viene con `read_only = true` / la fila ilegible no aparece | RF-82 | `tests/test_dashboard.py::test_pedidos_del_csv_que_no_estan_en_la_base_son_de_solo_lectura`, `tests/test_dashboard.py::test_fila_con_fecha_ilegible_se_saltea` |
@@ -668,10 +697,10 @@ prueba hoy; «pendiente» significa que el test se escribe con la etapa.
 
 | ID | Tema | Estado | Detalle |
 |---|---|---|---|
-| D-01 | Proveedor de LLM | **Tomada en parte**: LangGraph y LangChain para el loop, con un modelo free tier para texto en la beta: Gemini, Groq u OpenRouter según `LLM_PROVIDER`; `.env.example` trae OpenRouter y deja Gemini como alternativa ([canal Telegram §7](canal-telegram.md#7-decisiones-y-riesgos)). Para texto también está la API paga de OpenAI (`LLM_PROVIDER=openai`, ej. `gpt-6-luna`), sin el límite diario de los free tier. Imagen, en prueba: un modelo local de Hugging Face (Qwen3-VL 2B) o una API, comparados con `internal.comparar_vision`. Audio y producción siguen abiertos | Tiene que soportar tool calling con JSON Schema, buen español, y transcripción de audio y lectura de imágenes (o usar otro servicio para eso). Criterios: aciertos en `mensajes.json`, latencia (RNF-06) y costo por pedido |
+| D-01 | Proveedor de LLM | **Tomada en parte**: LangGraph y LangChain para el loop, con un modelo free tier para texto en la beta: Gemini, Groq u OpenRouter según `LLM_PROVIDER` ([canal Telegram §7](canal-telegram.md#7-decisiones-y-riesgos)). Para texto también está la API paga de OpenAI (`LLM_PROVIDER=openai`, ej. `gpt-6-luna`), sin el límite diario de los free tier: es la que trae `.env.example`, con OpenRouter y Gemini como alternativas. Imagen, en prueba: un modelo local de Hugging Face (Qwen3-VL 2B) o una API, comparados con `internal.comparar_vision`. Audio y producción siguen abiertos | Tiene que soportar tool calling con JSON Schema, buen español, y transcripción de audio y lectura de imágenes (o usar otro servicio para eso). Criterios: aciertos en `mensajes.json`, latencia (RNF-06) y costo por pedido |
 | D-02 | Tecnología del frontend | **Abierta** para el chat web; el dashboard de la beta se resolvió sin framework (D-11) | Chat web y dashboard en `frontend/src/` |
 | D-03 | Servidor de producción | **Tomada en parte**: por ahora cada integrante corre producción en el Docker de su máquina (`~/norma-prod`), con su propio bot de Telegram y su propia API | Sigue abierto un servidor siempre prendido para el bot beta compartido (ver `MEJORAS.md`, próximos pasos) |
-| D-04 | ¿El resumen muestra precios y total? | **Tomada** | Sí: el resumen del borrador (`build_summary`), el detalle debajo de cada propuesta (`build_proposal_detail`) y el mensaje de la orden registrada (`build_order_message`) incluyen precio unitario, subtotal y total cuando están en el catálogo. Los arma `validation_service`, no el LLM ([§5.3](#53-borrador-orderdraft-orderitem)) |
+| D-04 | ¿El resumen muestra precios y total? | **Tomada** | Sí: el detalle debajo de cada propuesta (`build_proposal_detail`) y el mensaje de la orden registrada (`build_order_message`) incluyen precio unitario, subtotal y total cuando están en el catálogo. Los arma `validation_service`, no el LLM ([§5.3](#53-borrador-orderdraft-orderitem)) |
 | D-05 | Identidad del cliente en el chat web | **Abierta** | Propuesta: un id anónimo que genera el backend y el navegador guarda; sin cuentas de usuario |
 | D-06 | Dónde se cambia el estado de una orden | **Tomada** | En el dashboard: la base es la fuente y el cambio se copia al CSV de pedidos y a Sheet 2 (RF-81). Un cambio hecho a mano en Sheet 2 no vuelve a la base |
 | D-07 | Parámetros del agente | Tomada en esta spec, a revisar | 50 iteraciones y 300 s por turno, configurables (fueron 15 y después 8; RNF-16), 20 mensajes de historial, 24 h de vencimiento y de silencio tras derivar, 2 fallas o 3 aclaraciones para derivar, 30 s de timeout, caché de 5 min; se ajustan con uso real |
@@ -679,6 +708,8 @@ prueba hoy; «pendiente» significa que el test se escribe con la etapa.
 | D-09 | BR usadas por varias skills | Cerrada | No hay BR compartidas: las que se usan juntas (BR-01, BR-03, BR-04 y BR-05) quedaron en `tomar_pedido`, y BR-02 está en el system prompt. Si otra skill necesita una, lee `tomar_pedido`, como ya hace `confirmar_pedido` con BR-01 |
 | D-10 | Trazas y evaluación del agente | **Tomada en parte**: MLflow en desarrollo (`docker compose --profile mlflow`, apagado por defecto) y, desde la 0.2.0, en la producción local de cada integrante (`docker-compose.prod.yml`, siempre prendido, publicado solo en 127.0.0.1), sin el texto de los mensajes | Siguen abiertos el login del servidor, si se publica fuera de la máquina (D-03), y la retención de las trazas, que depende de D-08 |
 | D-11 | Dashboard sin build | **Tomada para la beta** | Una sola página (`frontend/src/Dashboard/index.html`) con Tailwind y Chart.js desde CDN, sin paso de build. El token de operador queda en `localStorage` del navegador: aceptable para una beta interna en equipos del negocio. Para producción: servir los assets locales y revisar el guardado del token |
+| D-53 | Canal del MVP | **Cerrada (2026-12-01)** | WhatsApp no entra en el MVP: el canal es Telegram. Se sacan el webhook de Meta (`/webhook/whatsapp`), sus variables `WHATSAPP_*` y sus tests (CA-02, CA-03); RF-02, RF-03, CA-05 y la etapa 07 pasan a la v2. `whatsapp` sigue como valor de `channel` para no invalidar los datos y los casos de evaluación que ya lo usan |
+| D-54 | Bot de Telegram abierto | **Tomada (2026-12-01), a revisar con el uso** | Con `TELEGRAM_ALLOWED_USER_IDS=*` el bot atiende a cualquiera, para pruebas con personas de afuera del equipo. Sin tope diario ni por usuario más allá del de 10 mensajes por minuto (RF-43); con el bot abierto el texto no va a MLflow (RNF-03). Detalle en [canal-telegram §3.6](canal-telegram.md#36-bot-abierto) |
 
 ### 10.2 Riesgos
 
@@ -699,3 +730,7 @@ prueba hoy; «pendiente» significa que el test se escribe con la etapa.
 - [Plan de Fernando (imagen)](../Flujo%20completo%20de%20Norma%20Agentic%20AI.png) · [Arquitectura](../architecture.md) · [Roadmap](../roadmap.md)
 - [Datos de ejemplo](../../data_example/README.md) · [`internal/schemas/`](../../internal/schemas/)
 - [Cómo trabajamos](../../CONTRIBUTING.md) · [Mejoras](../../MEJORAS.md) · [Changelog](../../CHANGELOG.md)
+
+## Identidad del producto
+
+[Identidad Asistente de ventas](identidad-asistente.md): RF-187 y CA-318/CA-319.

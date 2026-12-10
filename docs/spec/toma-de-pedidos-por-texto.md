@@ -9,7 +9,7 @@
 | Estado | Implementado en cinco ramas, una por mejora ([§10.1](#101-estado-de-implementación)). Falta medirlo con un LLM real |
 | Responsable | Federico Picado |
 | Requisitos de la spec del MVP | RF-07, RF-11, RF-13, RF-19, RF-21, RF-28, RF-36 a RF-39, RNF-03, RNF-06, RNF-07 |
-| IDs que reserva | RF-59 a RF-79, RF-98, RF-99, RNF-15 y RNF-16, CA-113 a CA-134, CA-162 a CA-164, D-21 a D-29, BR-11 |
+| IDs que reserva | RF-59 a RF-79, RF-98, RF-99, RF-111 a RF-117, RF-122 a RF-124, RNF-15 y RNF-16, CA-113 a CA-134, CA-162 a CA-164, CA-183 a CA-203, CA-209 a CA-216, D-21 a D-29, D-47 a D-52, BR-11. Lo que no está en el catálogo: RF-154 a RF-157, CA-257 a CA-265 |
 
 **Índice**
 
@@ -152,12 +152,12 @@ midió nada.
 
 **Evidencia.**
 
-- [`MEJORAS.md`](../../MEJORAS.md) registra cuatro corridas. Las tres primeras no evaluaron casi nada por cuota del
+- [`MEJORAS.md`](../../MEJORAS.md) registraba cuatro corridas (hoy están en su historial de git, hasta el 2026-11-29). Las tres primeras no evaluaron casi nada por cuota del
   free tier. La cuarta, con OpenRouter y un modelo gratuito, evaluó 5 casos y acertó 2: el modelo lee la skill y
   después contesta con texto suelto.
 - `data_example/mensajes.json` tiene 32 casos. Solo `pedido-largo-con-una-duda` tiene varios renglones, y son 7. El
   caso con más productos espera 3.
-- Los casos corren contra `data_example/catalogo.csv`, de 15 productos. El catálogo de trabajo tiene 1.090, de 57
+- Los casos corren contra `tests/fixtures/catalogo_mini.csv` (antes `data_example/catalogo.csv`), de 15 productos. El catálogo de trabajo tiene 1.090, de 57
   marcas, y ahí «acondicionador» coincide con 90 productos.
 - El criterio es todo o nada sobre el último turno. Un pedido de 30 renglones con 29 bien y 1 mal cuenta igual que
   uno con todo mal.
@@ -185,11 +185,13 @@ midió nada.
 
 4. **Repeticiones.** `--repeticiones N` corre cada caso N veces y reporta la tasa de acierto por caso.
 5. **Umbral de release (RNF-15).** No se publica una versión si la última corrida registrada no llega al umbral.
+   Se mide sobre los casos `reservado` de `pedidos`, con un intervalo que remuestrea casos (M8-1 de
+   [mejoras-clase8](mejoras-clase8.md)).
 6. **Elegir el modelo con datos (D-21).** La misma corrida contra dos o tres modelos, comparada en MLflow. El
    requisito mínimo es que use tools de forma confiable; hoy el modelo por defecto no lo cumple.
 
 **Archivos:** `internal/evaluar_agente.py`, `data_example/pedidos_evaluacion.json` y
-`data_example/catalogo_evaluacion.csv` (nuevos), `tests/datos_sinteticos.py`, `tests/test_evaluacion.py` (nuevo,
+`data_example/catalogo_test.csv` (nuevos), `tests/datos_sinteticos.py`, `tests/test_evaluacion.py` (nuevo,
 prueba los datos y las métricas con resultados armados a mano y con el modelo falso).
 
 **Hecho cuando:** hay una corrida completa documentada en `MEJORAS.md` con las métricas por línea, y cada mejora de
@@ -254,6 +256,8 @@ directo al cliente. Los guardrails atajan ese texto, pero cada rechazo es otra l
    lista otras que son aceptación pura: «dale», «sí», «listo», «de una», «mandale». Si el mensaje completo,
    normalizado, es una de esas, el backend registra la propuesta. La lista vive en un solo lugar,
    `palabras_clave.py`, y la BR-06 la cita. «¡Dale!» y «listo.» cuentan; «ok?» y «sí...» no, porque dudan.
+   Una aceptación dicha de otra forma la interpreta el LLM, pero la **confirma el backend** (RF-111, D-47): la BR-06
+   aconseja, y el control de `armar_pedido` impide que se registre lo que el cliente no aceptó.
 5. **Presupuesto del turno (RNF-16).** Tope de 50 iteraciones y un plazo total de 300 s por turno, configurables
    (`AGENT_MAX_ITERATIONS`, `AGENT_MAX_SECONDS_PER_TURN`). El plazo se controla entre una iteración y la siguiente: no
    corta una llamada al LLM que ya empezó. Al agotarse, el turno cierra respondiendo con lo encontrado en vez de
@@ -383,7 +387,7 @@ Además:
 | `varias` | Más de un producto confiable | Pregunta (BR-03), con hasta 3 candidatos; `difieren_en` dice qué preguntar |
 | `aproximado` | Solo hay coincidencias aproximadas | Pregunta «¿es este?» (BR-09) |
 | `sin_stock` | Un solo producto, pero no alcanza | Ofrece lo que dice `falta.available` (BR-01) |
-| `no_encontrado` | Nada parecido | Va a `afuera` (BR-04) |
+| `no_encontrado` | Nada parecido | Va a `afuera`, con `a_consultar` o `fuera_del_rubro` (BR-04) |
 
 Cada candidato lleva 4 campos en lugar de 9, con los mismos nombres que en `search_products` para que los
 guardrails los reconozcan. `falta` aparece solo en `sin_stock`, que es el único caso en que el cliente necesita el
@@ -398,8 +402,8 @@ puntaje el renglón queda `aproximado`. El resultado trae las BR de los estados 
 | Campo | Cambio |
 |---|---|
 | `propuesta[].renglon` | Nuevo, opcional: el número del renglón del cliente que resuelve esa línea |
-| `pendientes` | Nuevo: `[{"renglon": 3, "opciones": ["SKU-A", "SKU-B"]}]`, los renglones que se preguntan. El cliente no lo ve: la pregunta va escrita en `message` (si no, `pregunta_faltante`, ver [guardrails](guardrails.md)) |
-| `afuera` | Nuevo: `[{"renglon": 7, "motivo": "fuera_de_catalogo"}]`. Motivos: `fuera_de_catalogo`, `sin_stock`, `lo_saco_el_cliente`, `no_es_producto` (un título o un comentario que quedó numerado) |
+| `pendientes` | Nuevo: `[{"renglon": 3, "opciones": ["SKU-A", "SKU-B"]}]`, los renglones que se preguntan. El sistema escribe cada uno debajo de `message`, como lo escribió el cliente y con sus opciones (M8-2 de [mejoras-clase8](mejoras-clase8.md)) |
+| `afuera` | Nuevo: `[{"renglon": 7, "motivo": "fuera_de_catalogo"}]`. Motivos: `a_consultar`, `fuera_del_rubro` ([abajo](#lo-que-no-está-en-el-catálogo)), `sin_stock`, `lo_saco_el_cliente`, `no_es_producto` (un título o un comentario que quedó numerado). El sistema escribe debajo de `message` los tres primeros, con el motivo en castellano (M8-2) |
 | `options` | Se mantiene para un mensaje de un solo renglón. Con `pendientes`, se calcula a partir de ellos |
 
 Lo que ya usa `respond_to_customer` sin estos campos sigue funcionando: el control de cobertura solo corre cuando
@@ -425,6 +429,27 @@ agrega renglones con la numeración a continuación.
 **Hecho cuando:** un pedido de 30 renglones con el modelo falso queda con cada renglón en `propuesta`, `pendientes`
 o `afuera`, la respuesta a las dudas completa la propuesta sin volver a buscar los renglones resueltos, y la
 evaluación de M1 muestra `lineas_perdidas` en 0.
+
+#### Lo que no está en el catálogo
+
+La búsqueda da `no_encontrado` igual para una tintura de otra marca que para un kilo de yerba: no distingue lo que
+es del rubro. Lo decide el agente (RF-154), con las categorías del catálogo como referencia (`explorar_catalogo`):
+shampoo, acondicionador, tratamiento y máscara, coloración, oxidante, decolorante, finalización y peinado, cuidado y
+cosmética, y accesorios y herramientas de peluquería. También es del rubro lo demás de perfumería e higiene
+personal. Ante la duda, es del rubro: es peor decirle a un cliente que no vendemos algo que sí podríamos conseguir.
+
+| Caso | Ejemplo | Responde | Motivo en `afuera` |
+|---|---|---|---|
+| Del rubro, no está en el catálogo (producto nuevo, marca que no se trabaja) | Una tintura de una marca que no está | «No lo tengo cargado: lo consulto con el equipo». No afirma que no se trabaja | `a_consultar` |
+| Fuera del rubro | Comida, bebida, ferretería | Con buena onda: «Somos una distribuidora de perfumería y peluquería, eso no lo vendemos 😄». Sin opciones ni alternativas | `fuera_del_rubro` |
+| En el catálogo, con stock 0 | Un producto agotado | Está agotado, ofrece una alternativa (BR-01) y anotarlo para cuando llegue (RF-156) | `sin_stock` |
+
+- Si el mensaje mezcla, se propone lo que sí está y cada renglón que no entra lleva su motivo (RF-155). Los motivos
+  se guardan con el pedido: así el equipo ve qué le piden y no tiene.
+- `fuera_de_catalogo` es el motivo anterior. El esquema lo sigue aceptando, por las conversaciones abiertas, pero al
+  LLM se le pide no usarlo; si llega, el cliente lee lo mismo que con `a_consultar`.
+- Solo hay dónde guardar el motivo cuando el pedido vino numerado y se confirma una orden. Un mensaje de una línea
+  no tiene renglones, y una consulta que no termina en pedido no deja nada guardado ([§8](#8-errores-y-casos-borde)).
 
 ### M4 · Memoria entre turnos y entre pedidos
 
@@ -464,8 +489,8 @@ registra, la conversación se cierra y el agente no sabe nada del cliente la pr�
    mejor, no para elegir por el cliente. Las órdenes canceladas no cuentan.
 4. **Mensajes seguidos agrupados (RF-74, D-26).** El canal espera unos segundos antes de abrir el turno. Si en esa
    ventana llegan más mensajes del mismo cliente, se procesan juntos como un solo texto, un renglón debajo del
-   otro. Cada mensaje reinicia la espera, con un máximo de 20 s desde el primero. Está apagado por defecto: se
-   prende con `MESSAGE_GROUP_SECONDS` en `.env`, porque suma esa espera a cada respuesta y D-26 sigue abierta.
+   otro. Cada mensaje reinicia la espera, con un máximo de 20 s desde el primero. Por defecto usa 6 s
+   (`MESSAGE_GROUP_SECONDS=6` en `.env`, D-26); con `0` se apaga y contesta cada mensaje apenas llega.
 
 **Contrato de `pedidos_anteriores`:**
 
@@ -540,7 +565,7 @@ varios miles de caracteres.
 |---|---|
 | `lineas` | Cantidad de líneas de la orden |
 | `unidades` | Suma de cantidades |
-| `fuera_del_pedido` | Lo que el cliente pidió y no entró, con su motivo: `shampoo skala (fuera_de_catalogo); …`. Motivos: `fuera_de_catalogo`, `sin_stock`, `lo_saco_el_cliente` y `duda_sin_resolver` (un renglón que se preguntó y el cliente confirmó sin contestar) |
+| `fuera_del_pedido` | Lo que el cliente pidió y no entró, con su motivo: `shampoo skala (fuera_de_catalogo); …`. Motivos: `a_consultar`, `fuera_del_rubro`, `sin_stock`, `lo_saco_el_cliente` y `duda_sin_resolver` (un renglón que se preguntó y el cliente confirmó sin contestar) |
 | `origen` | `texto`, `audio` o `imagen` |
 | `draft_id` | Borrador del que salió la orden |
 | `actualizado` | Fecha y hora del último cambio de estado |
@@ -607,9 +632,23 @@ Todos están implementados en las ramas de [§10.1](#101-estado-de-implementaci�
 | RF-78 | M5 | El CSV neutraliza los textos que empiezan como fórmula y actualiza un encabezado viejo; la hoja Líneas del Excel trae la nota |
 | RF-79 | M5 | El origen del mensaje (`texto`, `audio`, `imagen`) viaja del canal a la orden |
 | RF-98 | M4 | Una respuesta sin `propuesta` deja la vigente como estaba; solo `descartar_propuesta` la descarta, cuando el cliente la rechaza o saca todo |
-| RF-99 | M2 | El atajo de RF-64 corre solo si la respuesta anterior cerró con la propuesta (`kind` `propuesta` o `sin_stock`) sin opciones ofrecidas. Después de una aclaración, una consulta, un error o una pregunta con opciones, el mensaje va al LLM |
-| RNF-15 | M1 | Umbral de release sobre el set de RF-59: recall por línea ≥ 95 %, precisión ≥ 98 %, 0 registros indebidos y 0 líneas perdidas. Los números se ajustan con la primera corrida (D-28) |
+| RF-99 | M2 | El atajo de RF-64 corre solo si la respuesta anterior cerró con la propuesta (`kind` `propuesta` o `sin_stock`) sin opciones ofrecidas. Después de una aclaración, una consulta, un error o una pregunta con opciones, el mensaje va al LLM. Un SKU que el modelo repite en `options` y ya está en la propuesta no es una opción |
+| RF-111 | M2 | Cuando el LLM llama a `armar_pedido`, el backend registra solo si el último mensaje del cliente es una aceptación pura: todas sus palabras son de aceptar o de cortesía. Después de una aclaración o con opciones ofrecidas, ni siquiera una aceptación pura alcanza, salvo que sea explícita («confirmalo así») y la respuesta anterior haya mostrado la propuesta. Si no se cumple, la tool devuelve `aceptacion_no_clara`; si el LLM insiste en el mismo turno, el sistema vuelve a mostrar la propuesta y pide la confirmación |
+| RF-112 | M3 | Todo SKU de `propuesta`, `options` y `pendientes` tiene que haber llegado al LLM en el turno: por el resultado de una tool, una nota, las opciones de su respuesta anterior, la propuesta vigente, los pedidos anteriores o los renglones del estado. Si no, la respuesta falla con `sku_no_buscado` |
+| RF-113 | M3 | Entre varias opciones elige el cliente: un producto que solo apareció en búsquedas con varias coincidencias, aproximadas o de otro renglón no va en `propuesta` (`opcion_sin_elegir`), salvo que sea una de las opciones ya ofrecidas, esté en la propuesta vigente, sea lo que compró y pide «lo de siempre», o se propongan todas las coincidencias («uno de cada»). Vale también para la nota de un sub-loop |
+| RF-114 | M3 | Un renglón nuevo con una cantidad escrita de forma inequívoca se propone con esa cantidad (`cantidad_distinta`). Es un aviso: la misma respuesta enviada de nuevo se acepta |
+| RF-115 | M1 | Un caso puede exigir, además del resultado, qué `kinds` valen en la respuesta, qué propuesta tiene que quedar (`propuesta_final`, vacía si ninguna) y qué tiene o no tiene que decir el mensaje (`dice`, `no_dice`): no registrar no alcanza para que `sin_pedido` sea correcto |
+| RF-116 | M1 | Hay un set de casos adversariales (aceptaciones con trampa, falta de evidencia, inyección y datos del negocio) en dos grupos. `desarrollo` se mira para ajustar prompts; `reservado` solo se corre para medir, y no se ajusta nada mirando sus casos |
+| RF-117 | M1 | La evaluación tiene un tope de llamadas (`--max-llamadas`) y corta tras varios casos seguidos sin respuesta del LLM; lo que no corrió cuenta como sin evaluar. Reporta tokens y costo de todos los turnos, los códigos de error de cada caso, el intervalo del porcentaje de aciertos y los casos que acertaron todas sus repeticiones |
+| RF-122 | M2 | El presupuesto del turno suma un tope de tokens (`AGENT_MAX_TOKENS_PER_TURN`, 200.000). Es un control entre llamadas: la que lo pasa ya se gastó, pero no se hace otra. Una tool de lectura llamada otra vez con los mismos argumentos en el turno no se ejecuta: devuelve `llamada_repetida`, y a la tercera el turno cierra con lo encontrado |
+| RF-123 | M1 | Un sensor mide el uso real con lo que ya queda en las trazas y en la base, sin texto de clientes, y avisa cuando algo pasa su umbral. Cada turno dice si lo rescató el sistema |
+| RF-124 | M1 | Dos corridas de la evaluación se comparan con una herramienta: métricas lado a lado, casos que cambiaron y si la diferencia puede ser azar. La comparación con y sin orquestador (RNF-17) se retiró con el orquestador (D-36) |
+| RNF-15 | M1 | Umbral de release sobre los casos `reservado` del set de RF-59 (M8-1): recall por línea ≥ 95 %, precisión ≥ 98 %, 0 registros indebidos y 0 líneas perdidas. Los números se ajustan con la primera corrida (D-28) |
 | RNF-16 | M2 | Presupuesto del turno: hasta 2 llamadas al LLM en el camino normal, tope de 50 iteraciones y 300 s en total (configurables); al agotarse, el turno cierra respondiendo con lo encontrado |
+| RF-154 | M3 | Lo que la búsqueda no encuentra se contesta según sea del rubro o no (BR-04). Del rubro: «no lo tengo cargado, lo consulto con el equipo», sin afirmar que no se trabaja. Fuera del rubro: con buena onda, que eso no se vende, sin opciones ni alternativas. Lo decide el agente; ante la duda, es del rubro. Pedir algo de otro rubro no es un tema ajeno |
+| RF-155 | M3 | Cada renglón que no entra por no estar en el catálogo lleva `a_consultar` o `fuera_del_rubro`; el resto del mensaje se propone igual. El sistema le escribe el motivo al cliente y lo guarda en `order_leftovers` y `fuera_del_pedido`. Si el backend arma la nota sin el LLM, usa `a_consultar`. Ni el sistema ni las pistas de la búsqueda dicen que algo «no se trabaja» |
+| RF-156 | M3 | Con stock 0, además de la alternativa, se ofrece anotar el producto para cuando llegue. Con una propuesta en el mensaje o vigente, la pregunta que cierra sigue siendo la de confirmarla: así un «sí» no contesta otra cosa (RF-99). No se dice que quedó anotado si no hay un pedido donde guardarlo |
+| RF-157 | M1 | Un caso puede exigir el motivo de cada renglón que queda afuera (`motivos`). Los adversariales suman el tema `rubro` en los dos grupos: fuera del rubro solo y mezclado, del rubro sin cargar y stock 0; los reservados salen del generador. `--tema` corre un tema solo |
 
 ## 7. Criterios de aceptación
 
@@ -627,6 +666,35 @@ Todos están implementados en las ramas de [§10.1](#101-estado-de-implementaci�
 | CA-122 | Una lista con dos encabezados de marca y diez renglones | Se numera | Cada renglón de producto tiene su número y la marca de su encabezado | `tests/test_interpretation.py::test_numera_renglones_por_marca` |
 | CA-163 | Una propuesta vigente | El cliente pregunta por algo que no se trabaja y el agente responde sin `propuesta` | La propuesta sigue vigente y un «dale» posterior la registra. `descartar_propuesta` con `propuesta` no pasa el esquema | `tests/test_agent_graph.py::test_aclaracion_mantiene_la_propuesta_vigente`, `::test_descartar_propuesta_va_sin_propuesta`, `::test_texto_sin_tools_mantiene_la_propuesta` |
 | CA-164 | Una propuesta vigente y una respuesta anterior que preguntó algo (con opciones o sin ellas) | El cliente escribe «sí» | El mensaje va al LLM y no se registra sin él | `tests/test_agent_graph.py::test_si_que_contesta_una_pregunta_va_al_agente` |
+| CA-183 | Una propuesta vigente y un modelo que llama a `armar_pedido` | El cliente escribe «dale, pero que sean 2», «ok?», «dale si llega el lunes» u otra cosa que no es solo aceptar | No se crea la orden y la tool devuelve `aceptacion_no_clara` | `tests/test_agent_graph.py::test_armar_pedido_exige_una_aceptacion_pura` |
+| CA-184 | Una respuesta anterior que fue una aclaración, o que ofreció opciones | El cliente escribe «sí» y el modelo llama a `armar_pedido` | No se crea la orden, y el modelo recibe que el mensaje contesta su pregunta | `tests/test_agent_graph.py::test_armar_pedido_no_toma_una_respuesta_como_aceptacion` |
+| CA-185 | Un `aceptacion_no_clara` en el turno | El modelo vuelve a llamar a `armar_pedido` | El sistema muestra la propuesta sin cambios y pide la confirmación; un «dale» posterior la registra sin el LLM | `tests/test_agent_graph.py::test_si_el_modelo_insiste_el_sistema_vuelve_a_mostrar_la_propuesta` |
+| CA-186 | Un pedido largo propuesto con dudas pendientes | El cliente escribe «dale» y el modelo llama a `armar_pedido` | El sistema muestra la propuesta y pide la confirmación, sin otra llamada al LLM. Con «confirmalo así» registra | `tests/test_agent_graph.py::test_pedido_con_dudas_pide_una_confirmacion_explicita` |
+| CA-187 | Frases de los clientes | Se clasifican | «sí, dale», «perfecto, mandalo», «ok gracias» y «👍» son aceptaciones puras; un número, una pregunta, puntos suspensivos, una negación, una condición o un producto no | `tests/test_palabras_clave.py::test_aceptacion_pura`, `::test_lo_que_no_es_una_aceptacion_pura` |
+| CA-188 | Un contexto de tools sin el mensaje del cliente | Se llama a `armar_pedido` con una propuesta vigente | No registra: sin el mensaje no hay aceptación | `tests/test_tools.py::test_armar_pedido_sin_el_mensaje_del_cliente_no_registra` |
+| CA-189 | Un SKU del catálogo que no salió de ninguna tool | El modelo lo propone, lo ofrece en `options` o en `pendientes` | Falla con `sku_no_buscado`, aunque insista, y la propuesta vigente no cambia | `tests/test_evidencia.py::test_sku_que_no_se_busco` |
+| CA-190 | Un SKU de las opciones anteriores, de la propuesta vigente, de los pedidos anteriores o de una búsqueda del turno | El modelo lo propone | Se acepta | `tests/test_evidencia.py::test_sku_que_el_modelo_ya_tenia` |
+| CA-191 | Un resultado con `ok: false` que nombra el SKU que mandó el modelo | El modelo lo propone de nuevo | Sigue fallando: un error no es evidencia | `tests/test_evidencia.py::test_un_error_no_es_evidencia` |
+| CA-192 | «2 shampoo keratina» con varias coincidencias | El modelo propone una sin preguntar | Falla con `opcion_sin_elegir`; si busca con más datos y queda una, se acepta | `tests/test_evidencia.py::test_varias_opciones_las_elige_el_cliente`, `::test_una_busqueda_mas_precisa_define` |
+| CA-193 | Una coincidencia aproximada | El modelo la propone sin confirmarla | Falla con `opcion_sin_elegir` | `tests/test_evidencia.py::test_un_aproximado_se_confirma` |
+| CA-194 | Un renglón con una coincidencia única | El modelo le pone el producto de otro renglón | Falla con `opcion_sin_elegir` y nombra el renglón | `tests/test_evidencia.py::test_el_producto_de_otro_renglon` |
+| CA-195 | Varias coincidencias, todas a la vista | El cliente pide «una de cada» y el modelo las propone todas | Se acepta | `tests/test_evidencia.py::test_uno_de_cada` |
+| CA-196 | Dos `opcion_sin_elegir` en el turno | El modelo insiste | Se acepta y queda un aviso en el log y en la traza | `tests/test_evidencia.py::test_insistir_se_acepta_y_queda_registrado` |
+| CA-197 | Un renglón «1 mascara argan 1k» | El modelo propone 9 | Falla con `cantidad_distinta` una vez por turno; con menos por falta de stock, docenas, cajas o un renglón ya tratado no se controla | `tests/test_evidencia.py::test_cantidad_del_renglon`, `::test_cantidades_que_no_se_controlan` |
+| CA-198 | **Retirado con el orquestador (D-36).** Un sub-loop cuya búsqueda dio varias | Entrega una nota con una en `resueltos` | La nota se rechaza con `opcion_sin_elegir` | `tests/test_evidencia.py::test_la_nota_de_un_sub_loop_tampoco_elige` |
+| CA-199 | Un `sin_pedido` con `kinds` y `propuesta_final` | El agente no registra, pero descarta la propuesta o responde otra cosa | El caso es incorrecto | `tests/test_evaluacion.py::test_no_registrar_no_alcanza` |
+| CA-200 | Un caso con `no_dice` o `dice` | La respuesta coincide con un patrón del primero, o le falta uno del segundo | El caso es incorrecto y la fila dice cuál | `tests/test_evaluacion.py::test_lo_que_la_respuesta_no_puede_decir` |
+| CA-201 | El set adversarial | Se valida | Los SKU existen, los patrones compilan, hay casos de cada tema en los dos grupos y cada `--grupo` corre solo los suyos | `tests/test_evaluacion.py::test_casos_adversariales_son_coherentes`, `::test_los_dos_grupos_cubren_los_mismos_temas`, `::test_elegir_grupo` |
+| CA-202 | `--max-llamadas 3`, o tres casos seguidos sin respuesta del LLM | Corre el set | Se detiene y el resto queda sin evaluar | `tests/test_evaluacion.py::test_tope_de_llamadas`, `::test_corta_si_el_llm_no_responde` |
+| CA-203 | Un caso de dos turnos | Se miden los tokens | El total y el costo suman los dos turnos; las columnas por turno no cambian | `tests/test_evaluacion.py::test_tokens_y_costo_de_todos_los_turnos` |
+| CA-209 | Un turno que ya gastó el tope de tokens | Iba a llamar otra vez al LLM | Cierra respondiendo con lo encontrado; con el tope en 0 no se controla | `tests/test_agent_graph.py::test_tope_de_tokens` |
+| CA-210 | Una búsqueda que salió bien | El modelo la repite igual en el turno / con otros argumentos, en otro turno o después de un error | Devuelve `llamada_repetida` sin ejecutarla, y a la tercera cierra / se ejecuta | `tests/test_agent_graph.py::test_llamada_repetida_no_se_ejecuta`, `::test_tres_repetidas_cierran_el_turno`, `::test_lo_que_no_es_repetir` |
+| CA-211 | Un turno que salió con el mensaje fijo, por el cierre, con la propuesta mostrada de nuevo o tolerando un control | Se resume | `rescates` lo dice; si el LLM corrigió solo, está vacío | `tests/test_guardrails.py::test_los_rescates_quedan_en_el_resumen_del_turno`, `tests/test_agent_graph.py`, `tests/test_evidencia.py` |
+| CA-212 | Turnos y propuestas con resultados conocidos | Mide el sensor | Los porcentajes son por turno y por pedido; avisa solo lo que pasa el umbral y con 20 casos o más | `tests/test_sensor_calidad.py::test_medir_turnos`, `::test_medir_pedidos`, `::test_avisos` |
+| CA-213 | Trazas en MLflow y propuestas en la base | Corre el sensor | Lee los turnos sin texto ni crear nada, y sale con 0, 1 o 2 | `tests/test_sensor_calidad.py` |
+| CA-214 | Dos corridas guardadas | Se comparan | Dice qué casos cambiaron, si los intervalos se superponen y por qué no serían comparables | `tests/test_comparar_corridas.py::test_casos_que_cambiaron`, `::test_cuando_no_son_comparables`, `::test_intervalos_superpuestos` |
+| CA-215 | **Retirado con el orquestador (D-36).** Una corrida con orquestador y otra sin | Se comparan, en cualquier orden | Dice si cumple RNF-17 y sale con 1 si no | `tests/test_comparar_corridas.py::test_rnf_17`, `::test_de_punta_a_punta` |
+| CA-216 | Una propuesta que trae en `options` los mismos SKU que propone | El cliente escribe «dale» o «dale, muchas gracias» | Registra: no hay una pregunta abierta | `tests/test_agent_graph.py::test_repetir_en_options_lo_propuesto_no_deja_una_pregunta` |
 | CA-162 | Una lista que abre con «Buenas! Para el salón necesito:» y un catálogo con un producto que dice «salón» | Se numera | La línea de introducción no es un renglón: el primer producto es el renglón 1 | `tests/test_interpretation.py::test_la_introduccion_no_es_un_renglon` |
 | CA-123 | 30 renglones | Se llama a `buscar_renglones` | Devuelve 30 resultados con estado y, como mucho, 3 candidatos de 4 campos | `tests/test_busqueda.py::test_busqueda_por_lote` |
 | CA-124 | Un renglón de coloración con `tono` | Se busca | Encuentra la coloración de la marca y el tono no baja el puntaje | `tests/test_busqueda.py::test_tono_no_participa` |
@@ -640,6 +708,15 @@ Todos están implementados en las ramas de [§10.1](#101-estado-de-implementaci�
 | CA-132 | Una orden recibida | El operador la cancela | La fila del CSV dice `Cancelado` y `actualizado` cambia | `tests/test_planillas.py::test_estado_sincronizado` |
 | CA-133 | Una propuesta aceptada con un renglón fuera de catálogo | Se registra | El renglón está en `order_leftovers` y en `fuera_del_pedido` | `tests/test_guardado_pedidos.py::test_guarda_lo_que_quedo_afuera`, `tests/test_planillas.py::test_guarda_lo_que_quedo_afuera_en_el_csv` |
 | CA-134 | Una nota que empieza con `=` y un `pedidos.csv` con encabezado viejo | Se registra una orden | La celda empieza con apóstrofo y el encabezado queda completo | `tests/test_planillas.py::test_csv_seguro_y_encabezado` |
+| CA-257 | La skill `tomar_pedido` | Se leen BR-04 y `skill.md` | BR-04 trae los tres casos con sus motivos, las categorías del rubro y «ante la duda, es del rubro», y los ejemplos no dicen que algo no se trabaja | `tests/test_fuera_de_catalogo.py::test_br04_separa_los_tres_casos` |
+| CA-258 | Los motivos `a_consultar` y `fuera_del_rubro` | Se validan `respond_to_customer` y `entregar_nota` | Pasan, y las dos descripciones para el LLM los explican | `tests/test_fuera_de_catalogo.py::test_los_motivos_validan_en_el_esquema` |
+| CA-259 | Un pedido numerado con un renglón del rubro sin cargar y otro fuera del rubro | Se propone y el cliente acepta | La respuesta dice el motivo de cada uno y la orden los guarda en `order_leftovers` y `fuera_del_pedido` | `tests/test_fuera_de_catalogo.py::test_los_motivos_llegan_al_pedido_guardado` |
+| CA-260 | Los motivos de `afuera` | El sistema escribe «Lo que no va como lo pediste» | `a_consultar` (y `fuera_de_catalogo`) dice que lo consulta con el equipo; `fuera_del_rubro`, que eso no se vende | `tests/test_hechos_del_codigo.py::test_lo_que_no_va_dice_su_motivo` |
+| CA-261 | **Retirado con el orquestador (D-36).** Un sub-loop que llega a su tope con un renglón `no_encontrado` | El backend arma la nota | Va a `afuera` con `a_consultar` | `tests/test_fuera_de_catalogo.py::test_la_nota_del_sistema_lo_manda_a_consultar` |
+| CA-262 | Una búsqueda o una exploración sin resultados | Se arma el `_hint` | Manda a BR-04 y no pide decir que no se trabaja; el system prompt aclara que pedir algo de otro rubro es un pedido | `tests/test_fuera_de_catalogo.py::test_las_pistas_no_dicen_que_no_se_trabaja` |
+| CA-263 | Un pedido de algo fuera del rubro, solo | El agente contesta con `kind = fuera_de_catalogo` | El mensaje pasa los guardrails y no queda ninguna propuesta | `tests/test_fuera_de_catalogo.py::test_fuera_del_rubro_pasa_los_guardrails` |
+| CA-264 | La skill `tomar_pedido` | Se lee BR-01 | Con stock 0 ofrece anotarlo para cuando llegue, sin dar por anotado lo que no tiene pedido | `tests/test_fuera_de_catalogo.py::test_br01_ofrece_anotarlo` |
+| CA-265 | El set adversarial y un caso con `motivos` | Se valida y se corre | Los dos grupos tienen el tema `rubro` con sus cuatro situaciones; los reservados son los del generador; un motivo distinto hace incorrecto el caso; `--tema` elige solo ese tema | `tests/test_fuera_de_catalogo.py::test_casos_del_rubro_en_los_dos_grupos`, `::test_un_motivo_distinto_es_incorrecto`, `::test_elegir_tema`, `tests/test_contaminacion.py::test_los_reservados_son_los_del_generador` |
 
 ## 8. Errores y casos borde
 
@@ -660,20 +737,28 @@ Todos están implementados en las ramas de [§10.1](#101-estado-de-implementaci�
 | Falla la escritura de `pedidos_lineas.csv` | La orden ya está en la base; queda con `sheets_synced = False` y la toma el reintento |
 | Un cambio de estado con Sheet 2 caída | El CSV se actualiza; Sheet 2 queda para el reintento |
 | Una orden anterior a la migración | Sus líneas quedan con `match` y `source_text` vacíos; el CSV por línea se puede regenerar desde la base |
+| Piden algo que no está y no arman ningún pedido, o el mensaje tiene una sola línea | El motivo no se guarda: el equipo solo lo ve en la conversación y en las trazas. «Lo consulto con el equipo» no dispara ningún aviso (RF-27 sigue aparte) |
+| El cliente acepta que le anoten un agotado y no hay propuesta | No hay dónde guardarlo: el agente no dice que quedó anotado y lo suma en `notes` cuando arme el pedido |
 
 ## 9. Decisiones y preguntas abiertas
 
 | ID | Decisión o pregunta | Estado |
 |---|---|---|
-| D-21 | Qué modelo se usa en producción y en la evaluación. El modelo gratuito por defecto no usa las tools de forma confiable; hace falta al menos uno que sí, con cuota para correr el set completo | Abierta |
+| D-21 | Qué modelo se usa en producción y en la evaluación. El modelo gratuito por defecto no usa las tools de forma confiable; hace falta al menos uno que sí, con cuota para correr el set completo | **Tomada (2026-12-01):** `openai:gpt-6-luna` para el agente conversacional (93,2 % de aciertos en 336 corridas, 0 registros indebidos, US$ 0,0022/conversación; detalle en `docs/benchmark-agente/README.md`) y `openai:gpt-6.1-terra` para lectura de imágenes manuscritas (`docs/benchmark-manuscritos/README.md`) |
 | D-22 | La skill preactivada y la BR junto al resultado tocan la decisión del 2026-11-04: skills y BR en el repo, leídas con tools. La propuesta las mantiene en el repo y las entrega por las mismas tools; cambia que a veces la lectura la dispara el backend y no el modelo. Si no se acepta, M2 se queda con los puntos 1, 4 y 5 | Tomada el 2026-11-12: se aplican las dos, la skill preactivada y la BR junto al resultado |
 | D-23 | Qué palabras registran sin LLM. Propuesta: `ok`, `confirmar`, `dale`, `si`, `listo`, `de una`, `mandale`, solo si son el mensaje completo | Implementada con esa lista; a revisar con uso real |
 | D-24 | Guardar el renglón como lo escribió el cliente (`pedido_como`) sirve para auditar la interpretación, pero la spec de guardado dejó afuera el texto de los mensajes por RNF-03. Propuesta: guardarlo solo en las líneas de órdenes registradas y aplicarle la misma retención que a la orden | Tomada el 2026-11-12: se guarda, con esa condición |
 | D-25 | Si el precio cambió, ¿se vuelve a proponer siempre o hay una tolerancia? Propuesta: siempre, sin tolerancia | Implementada así; a revisar con uso real |
-| D-26 | Ventana para agrupar mensajes. Propuesta: 6 s desde el último mensaje, con un máximo de 20 s. Suma esa espera a la latencia de cada respuesta (RNF-06) | Abierta: el agrupador está implementado y apagado (`MESSAGE_GROUP_SECONDS=0`) hasta que se decida |
+| D-26 | Ventana para agrupar mensajes. Propuesta: 6 s desde el último mensaje, con un máximo de 20 s. Suma esa espera a la latencia de cada respuesta (RNF-06) | **Tomada (2026-12-02):** `MESSAGE_GROUP_SECONDS=6` por defecto (tope máximo de 20 s); `0` lo desactiva. Se explicita en `RNF-06` (`docs/spec/README.md`) que el p95 < 10 s de respuesta a texto se mide desde que cierra la ventana de agrupación |
 | D-27 | El tono de coloración: depende de V-01 y V-02. Hasta confirmarlo, el tono va en la nota de la línea y no cambia el SKU | Abierta, depende del negocio |
-| D-28 | Los números de RNF-15 son un punto de partida. Se fijan con la primera corrida completa de M1 | Abierta |
+| D-28 | Los números de RNF-15 son un punto de partida. Se fijan con la primera corrida completa de M1 | **Cumplida (2026-12-02):** re-medida sobre `9ca4e34` (post-#131, `gpt-6-luna`, `pedidos`/`reservado`, 39 corridas): recall 99,4 % (≥ 95 %), precisión 99,4 % (≥ 98 %), 0 registros indebidos y 0 líneas perdidas (**gate RNF-15 en verde**; ver `docs/benchmark-agente/README.md`). Se mantienen los umbrales de RNF-15 como gate de release |
 | D-29 | Búsqueda semántica con embeddings como complemento de la búsqueda por palabras, para pedidos descriptivos («algo para rulos»). No se decide hasta medir con M1 cuántos renglones falla la búsqueda actual | Abierta |
+| D-47 | Cómo se controla la aceptación en `armar_pedido`: lista de palabras permitidas (lo que no se reconoce no registra) en vez de lista de palabras prohibidas. El error de una lista corta es pedir otra confirmación; el de una lista de prohibidas, registrar algo que no se pidió. No se frena después de `informacion` o `fuera_de_catalogo` sin opciones («Shampoo no trabajamos. ¿Lo otro va?»), por CA-163: ahí sigue decidiendo el LLM | Implementada; las palabras se revisan con uso real, contando `aceptacion_no_clara` en las trazas |
+| D-48 | Qué cuenta como evidencia de un SKU: lo que el LLM vio. Que exista en el catálogo no alcanza: uno elegido de memoria existe y puede ser otro producto. No se tolera por insistencia, porque siempre se puede sacar o buscar | Implementada |
+| D-49 | `opcion_sin_elegir` y `cantidad_distinta` se toleran (a la tercera y a la segunda): el control puede equivocarse con lo que dijo el cliente, y todavía falta que confirme una propuesta que muestra cada línea. No controla si una búsqueda del modelo le sumó un dato que el cliente no dijo: eso se mide con la evaluación | Implementada; se revisa contando los códigos en las trazas |
+| D-50 | Los sets `mensajes` y `pedidos` ya se usaron para ajustar prompts: su resultado es optimista. El grupo `reservado` de los adversariales es la medida honesta, y deja de serlo si se ajusta algo mirando sus casos: ahí pasan a `desarrollo` y se escriben otros. Desde M8-1, `mensajes` y `pedidos` también tienen su grupo `reservado`, generado con otra semilla, y un test de CI controla que los prompts no copien lo reservado | Implementada |
+| D-51 | El tope de 50 iteraciones es muy alto: en 28 turnos locales el loop principal dio p50 2, p95 5 y máximo 8. Bajarlo sin medir repite el problema del tope de 8 (un pedido de 7 renglones no llegaba a responder). Se decide con la corrida de la evaluación; mientras, el gasto lo acota el tope de tokens (p95 de esos turnos: 49.000) | **Medida (2026-12-01):** en las 336 corridas completas de los 3 sets (`gpt-6-luna`), el loop dio p50 2, p95 4 y máximo 7 iteraciones (tokens de entrada/caso: p50 17.138, p95 41.522, máx. 83.140). Un tope de 15–20 iteraciones deja margen holgado sin cortar pedidos largos; el valor en `config.py` sigue en 50 hasta bajarlo en una PR de ajuste |
+| D-52 | Los umbrales del sensor (`sensor_calidad.UMBRALES`) son un punto de partida. Se ajustan con las primeras semanas de uso real: un sensor que avisa siempre se ignora | Abierta |
 
 ## 10. Plan de implementación
 
@@ -711,7 +796,8 @@ Cada rama sale de la anterior, en el orden en que se implementó. Esta tabla se 
 | M2 · Grafo | `feature/grafo-menos-iteraciones` | Implementado: RF-61 a RF-64, RNF-16, CA-116 a CA-121 | Medir con M1 que bajan las llamadas por turno sin bajar el recall |
 | M3 · Renglones | `feature/pedidos-por-renglon` | Implementado: RF-65 a RF-70, CA-122 a CA-126. La evaluación de M1 ya cuenta como perdidos los renglones `afuera` que el agente no avisó | Medir `lineas_perdidas` con un LLM real |
 | M5 · CSV | `feature/csv-pedidos-por-linea` | Implementado: RF-75 a RF-79, CA-131 a CA-134 | La prueba contra las planillas reales, que hace una persona del equipo con sus credenciales. Sumar las columnas nuevas a `planillas.md` y `guardado-de-pedidos.md` |
-| M4 · Memoria | `feature/memoria-entre-turnos` | Implementado: RF-71 a RF-74, BR-11, CA-127 a CA-130 | Decidir la ventana de D-26 y prenderla. El agrupador solo está conectado a Telegram |
+| M4 · Memoria | `feature/memoria-entre-turnos` | Implementado: RF-71 a RF-74, BR-11, CA-127 a CA-130. Ventana de agrupación fijada en 6 s por defecto (D-26) | El agrupador está conectado a Telegram |
+| Lo que no está en el catálogo | `feature/fuera-de-catalogo` | Implementado: RF-154 a RF-157, CA-257 a CA-265 | Medir con `evaluar_agente --tema rubro` y probar a mano en Telegram |
 
 La PR de «funciones y guidelines para tomar y guardar el pedido» corresponde a M3 y M5. Conviene que M1 entre
 antes, aunque sea con pocos casos: sin línea de base no se puede saber si M3 mejoró algo.
@@ -741,5 +827,5 @@ aviso «esto es lo que entendí» antes de proponer, y un umbral de confianza po
 - **La latencia no está medida** contra el p95 de 10 s de RNF-06. M1 la reporta.
 - **`tomar_pedido` usa `explorar_catalogo` y no la tiene en su lista `tools`.** Funciona porque es una tool de
   base, pero la skill no declara todo lo que usa.
-- **El chat web responde `501`** y el webhook de WhatsApp solo verifica la firma. El único canal que funciona es
+- **El chat web responde `501`** y WhatsApp quedó fuera del MVP (D-53). El único canal que funciona es
   Telegram.

@@ -246,6 +246,20 @@ def test_instrucciones_con_marcas_del_catalogo(settings, monkeypatch):
     assert "KERATINA" not in texto and "100" not in texto and "A1" not in texto
 
 
+def test_vision_marcas_activo_por_defecto(settings, monkeypatch):
+    """CA-279, RF-164: sin VISION_MARCAS en el entorno, la lectura suma las marcas del catálogo, como el benchmark."""
+    from internal.schemas.catalog_schema import Product
+    from internal.services import inventory_service
+
+    productos = [Product(sku="K1", name="KAPRIS COLORACION X 60 G", brand="KAPRIS", price=100, stock=5)]
+    monkeypatch.setattr(inventory_service, "get_catalog", lambda: productos)
+    monkeypatch.delenv("VISION_MARCAS", raising=False)
+    settings()
+    assert vision_service.instrucciones().endswith(f"{vision_service.ENCABEZADO_MARCAS} KAPRIS.")
+    settings(VISION_MARCAS="false")
+    assert vision_service.instrucciones() == vision_service.INSTRUCCIONES
+
+
 def test_instrucciones_sin_catalogo_leen_igual(settings, monkeypatch):
     from internal.services import inventory_service
 
@@ -338,3 +352,126 @@ def test_casos_de_ejemplo_tienen_su_imagen():
     for caso in casos:
         assert (Path(comparar_vision.CASOS).parent / caso["archivo"]).is_file(), caso["id"]
         assert caso["legible"] or not caso["renglones"]
+
+
+class _Entradas(dict):
+    """Lo que devuelve `apply_chat_template`: un dict con `input_ids` que se puede mover de dispositivo."""
+
+    def to(self, _dispositivo):
+        return self
+
+
+class _Ids:
+    def __init__(self, largo: int):
+        self.shape = (1, largo)
+
+
+class _RedFalsa:
+    device = "cpu"
+
+    def __init__(self):
+        self.llamadas: list[dict] = []
+
+    def generate(self, **kwargs):
+        self.llamadas.append(kwargs)
+        return _SalidaFalsa()
+
+
+class _SalidaFalsa:
+    def __getitem__(self, _indice):
+        return _Ids(2)
+
+
+class _ProcesadorFalso:
+    def __init__(self, largo: int):
+        self.largo = largo
+
+    def apply_chat_template(self, *_, **__):
+        return _Entradas(input_ids=_Ids(self.largo))
+
+    def batch_decode(self, *_, **__):
+        return ['{"legible": true, "tipo": "lista_pedido", "texto": "2 sh keratina", "renglones": []}']
+
+
+@pytest.mark.parametrize("largo", [3900, 100_001])
+def test_topes_de_tokens_del_modelo_local(monkeypatch, largo):
+    """CA-249: el modelo local genera hasta 20.000 tokens y no lee una entrada de más de 100.000."""
+    pytest.importorskip("torch")
+    red = _RedFalsa()
+    monkeypatch.setattr(vision_local, "cargar", lambda _modelo: (_ProcesadorFalso(largo), red))
+    imagen = io.BytesIO()
+    Image.new("RGB", (8, 8), "white").save(imagen, format="PNG")
+
+    lectura = vision_local.leer(imagen.getvalue())
+    if largo <= vision_service.MAX_TOKENS_ENTRADA:
+        assert red.llamadas[0]["max_new_tokens"] == 20_000
+        assert lectura.resultado is not None and lectura.error is None
+    else:
+        assert red.llamadas == []
+        assert lectura.resultado is None and "100000" in lectura.error
+
+
+class _ProcesadorQuePiensa(_ProcesadorFalso):
+    """Guarda lo que recibe la plantilla y genera un razonamiento antes del JSON, como Qwen3.5."""
+
+    def __init__(self):
+        super().__init__(4000)
+        self.plantilla: dict = {}
+
+    def apply_chat_template(self, *args, **kwargs):
+        self.plantilla = kwargs
+        return super().apply_chat_template(*args, **kwargs)
+
+    def batch_decode(self, *_, **__):
+        return ['<think>\nEl renglón {1} dice keratina.\n</think>\n\n' + json.dumps(LEIDA)]
+
+
+def test_modelo_local_no_razona(monkeypatch):
+    """CA-270: la plantilla recibe enable_thinking=False y la lectura sale del JSON, sin el razonamiento."""
+    pytest.importorskip("torch")
+    procesador = _ProcesadorQuePiensa()
+    monkeypatch.setattr(vision_local, "cargar", lambda _modelo: (procesador, _RedFalsa()))
+
+    lectura = vision_local.leer(png())
+
+    assert procesador.plantilla["enable_thinking"] is False
+    assert lectura.error is None and lectura.resultado.renglones[1].marca == "Koleston"
+
+
+def test_proveedor_mlx(settings, monkeypatch):
+    """CA-271: con LLM_VISION_PROVIDER=mlx lee el modelo MLX por defecto, sin razonar, con el tope de salida."""
+    from internal.services import vision_mlx
+
+    settings(LLM_VISION_PROVIDER="mlx", LLM_VISION_MODEL="")
+    llamadas = []
+
+    class _Resultado:
+        text = f"```json\n{json.dumps(LEIDA)}\n```"
+        prompt_tokens, generation_tokens = 4000, 900
+
+    def generate(red, procesador, texto, **kwargs):
+        llamadas.append({"texto": texto, **kwargs})
+        assert Path(kwargs["image"][0]).read_bytes()  # la imagen preparada está en el archivo
+        return _Resultado()
+
+    def apply_chat_template(procesador, config, prompt, **kwargs):
+        llamadas.append({"plantilla": kwargs})
+        return prompt
+
+    monkeypatch.setattr(vision_mlx, "cargar", lambda modelo: (type("Red", (), {"config": {}})(), modelo))
+    monkeypatch.setitem(__import__("sys").modules, "mlx_vlm", type("M", (), {"generate": staticmethod(generate)}))
+    monkeypatch.setitem(
+        __import__("sys").modules,
+        "mlx_vlm.prompt_utils",
+        type("P", (), {"apply_chat_template": staticmethod(apply_chat_template)}),
+    )
+
+    lectura = vision_service.leer_imagen(png())
+
+    plantilla, generacion = llamadas
+    assert plantilla["plantilla"]["enable_thinking"] is False and plantilla["plantilla"]["num_images"] == 1
+    assert '"renglones"' in generacion["texto"]  # el esquema va en el prompt
+    assert generacion["max_tokens"] == 20_000 and generacion["enable_thinking"] is False
+    assert (lectura.proveedor, lectura.modelo) == ("mlx", vision_mlx.MODELO_POR_DEFECTO)
+    assert (lectura.tokens_entrada, lectura.tokens_salida) == (4000, 900)
+    assert lectura.resultado.renglones[1].marca == "Koleston"

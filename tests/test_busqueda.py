@@ -448,7 +448,7 @@ def test_busqueda_por_lote(catalogo_mayorista):
     ("renglon", "estado", "sku"),
     [
         ({"texto": "sh queratina x900", "marca": "nordica"}, "unico", "NOR-SH-KER-900"),  # errores de tipeo seguros
-        ({"texto": "caja de guantes", "marca": "montelo"}, "aproximado", "MON-AX-GUA-100"),
+        ({"texto": "caja de guantes", "marca": "montelo"}, "unico", "MON-AX-GUA-100"),  # el envase no cuenta (CA-266)
         ({"texto": "mascara keratina 1k", "marca": "Belkor", "cantidad": 5}, "sin_stock", "BEL-MA-KER-1K"),
         ({"texto": "sh argan 900", "marca": "Nordika"}, "sin_stock", "NOR-SH-ARG-900"),  # agotado
         ({"texto": "planchita", "marca": "Lumine"}, "no_encontrado", None),
@@ -551,6 +551,215 @@ def test_hint_nunca_lleva_el_numero_de_stock():
         assert "stock" not in hint.lower()
 
 
+@pytest.mark.parametrize(
+    ("query", "igual_que"),
+    [
+        ("tenés algo de keratina fidelite en shampoo de 900?", "keratina fidelite shampoo 900"),
+        ("hola, necesito pantene shampoo 400 porfa", "pantene shampoo 400"),
+        ("cuánto sale el oxidante wella", "oxidante wella"),
+    ],
+)
+def test_lo_que_se_dice_al_pedir_no_cuenta(query, igual_que):
+    """CA-204: cómo lo pide no cambia qué pide, ni el puntaje."""
+    con, sin = _buscar(query), _buscar(igual_que)
+    assert sin.matches
+    assert [(p.sku, p.score) for p in con.matches] == [(p.sku, p.score) for p in sin.matches]
+
+
+def test_una_palabra_de_conversacion_que_esta_en_el_catalogo_cuenta():
+    """CA-204: «PELO» en un nombre distingue un producto; y una búsqueda hecha solo de esas palabras no queda vacía."""
+    productos = _productos([("CP", "BRISA CEPILLO PELO", "BRISA", 1), ("CU", "BRISA CEPILLO UÑAS", "BRISA", 1)])
+    assert _skus(busqueda_service.buscar("cepillo pelo", productos).matches) == ["CP"]
+    assert busqueda_service.buscar("tenés algo", productos).pistas.no_estan
+
+
+def test_pista_sin_la_palabra_que_no_existe():
+    """CA-205: «para el frizz» dice para qué lo quiere; «kerastase», una marca. El modelo distingue, con los datos."""
+    hint = catalog_tools.hint_busqueda(_buscar("crema peinar frizz"))
+    assert "Sin eso hay: SKALA CREMA DE PEINAR X 1 KG" in hint and "dice para qué lo quiere" in hint
+    assert "Sin eso hay" not in catalog_tools.hint_busqueda(_buscar("xqzw"))
+    # Los que nombra tienen todo lo demás: ninguno es de manos y de peinar a la vez
+    assert _buscar("crema manos peinar frizz").pistas.sin_lo_que_no_esta == []
+    assert _buscar("crema manos frizz").pistas.sin_lo_que_no_esta == ["LUMINA CREMA DE MANOS X 130 ML"]
+    assert "Sin eso hay" not in catalog_tools.hint_busqueda(_buscar("xqzw wkjh"))
+
+
+# --- Cómo escribe el cliente (RF-158) -------------------------------------------------------------------------------
+
+VOCABULARIO = [
+    ("FSA5", "FIORELA SHAMPOO ARGAN X 5 L", "FIORELA", 10),
+    ("FSA900", "FIORELA SHAMPOO ARGAN X 900 ML", "FIORELA", 10),
+    ("FMN1K", "FIORELA MASCARA NUTRICION X 1 KG", "FIORELA", 10),
+    ("FMN250", "FIORELA MASCARA NUTRICION X 250 G", "FIORELA", 10),
+    ("FPT250", "FIORELA PROTECTOR TERMICO X 250 ML", "FIORELA", 10),
+    ("FSC900", "FIORELA SHAMPOO COLOR X 900 ML", "FIORELA", 10),
+    ("FO10", "FIORELA OXIDANTE 10 VOL X 900 ML", "FIORELA", 10),
+    ("FO20", "FIORELA OXIDANTE 20 VOL X 900 ML", "FIORELA", 10),
+    ("FL1", "FIORELA LACA FIJACION X 1 L", "FIORELA", 10),
+    ("FL400", "FIORELA LACA FIJACION X 400 ML", "FIORELA", 10),
+    ("MG100", "MONTELLO GUANTES DE NITRILO X 100 U", "MONTELLO", 10),
+    ("HBK5", "HAN BIDON SH KERATINA X 5L", "HAN", 10),
+    ("HSK1", "HAN SH KERATINA X 1L", "HAN", 10),
+]
+
+
+def _buscar_vocabulario(query: str):
+    return busqueda_service.buscar(query, _productos(VOCABULARIO), 5)
+
+
+@pytest.mark.parametrize(
+    ("query", "igual_que"),
+    [
+        ("sh argán bidón 5l fiorela", "sh argán 5l fiorela"),
+        ("2 bidones de shampoo argan fiorela 5 l", "2 shampoo argan fiorela 5 l"),
+        ("1 caja de guantes montello", "1 guantes montello"),
+        ("frasco de protector termico fiorela", "protector termico fiorela"),
+    ],
+)
+def test_el_envase_no_cuenta(query, igual_que):
+    """CA-266: en qué viene no cambia qué pide, ni el puntaje, ni lo vuelve aproximado."""
+    con, sin = _buscar_vocabulario(query), _buscar_vocabulario(igual_que)
+    assert sin.matches and not con.matches[0].aproximado
+    assert [(p.sku, p.score) for p in con.matches] == [(p.sku, p.score) for p in sin.matches]
+    assert catalog_tools.hint_busqueda(con) is None
+
+
+@pytest.mark.parametrize("query", ["han sh keratina 5l", "han bidon sh keratina 5 l", "bidon de 5l han keratina"])
+def test_el_envase_del_nombre_tampoco_cuenta(query):
+    """CA-266: «… BIDON … X 5L» en el catálogo se encuentra con o sin «bidón»; lo que elige es la medida."""
+    resultado = _buscar_vocabulario(query)
+    assert _skus(resultado.matches) == ["HBK5"] and not resultado.matches[0].aproximado
+
+
+@pytest.mark.parametrize(
+    ("query", "sku"), [("fiorela ox 10 vol x 900", "FO10"), ("ox 20vol fiorela", "FO20"), ("2 ox 20 fiorela", "FO20")]
+)
+def test_ox_es_oxidante(query, sku):
+    """CA-267: «ox» es la abreviatura de oxidante, como «oxi»."""
+    resultado = _buscar_vocabulario(query)
+    assert resultado.matches[0].sku == sku and not resultado.matches[0].aproximado
+    assert resultado.corregido == {"ox": "oxidante"}
+
+
+@pytest.mark.parametrize(
+    ("query", "sku", "otra"),
+    [
+        ("masc nutricion de kilo fiorela", "FMN1K", "FMN250"),
+        ("6 mascara nutricion fiorela de kilo", "FMN1K", "FMN250"),
+        ("laca fijacion fiorela de litro", "FL1", "FL400"),
+    ],
+)
+def test_kilo_o_litro_sin_numero_es_uno(query, sku, otra):
+    """CA-268: «de kilo» es 1 kg y «de litro», 1 l: sale esa medida y la otra no aparece."""
+    resultado = _buscar_vocabulario(query)
+    assert _skus(resultado.matches) == [sku] and not resultado.matches[0].aproximado
+    assert otra not in _skus(resultado.sugerencias)
+
+
+def test_kilo_sin_numero_no_inventa_la_medida():
+    """CA-268: si no hay de 1 kg, «de kilo» no elige otra medida sin avisar."""
+    resultado = busqueda_service.buscar(
+        "laca fijacion fiorela de kilo", _productos([p for p in VOCABULARIO if p[0] != "FL1"]), 5
+    )
+    assert not resultado.matches or resultado.matches[0].aproximado
+
+
+def test_protector_de_calor_es_el_termico():
+    """CA-269: «calor» es sinónimo de «térmico»: trae el protector térmico y no lo marca aproximado."""
+    resultado = _buscar_vocabulario("protector de calor fiorela")
+    assert _skus(resultado.matches) == ["FPT250"] and not resultado.matches[0].aproximado
+    assert "FSC900" not in _skus(resultado.matches)
+
+
+@pytest.mark.parametrize("query", ["termoprotector fiorela", "termo protector fiorela", "termoprotectores fiorela"])
+def test_termoprotector_es_el_protector_termico(query):
+    """CA-275: «termoprotector», junto o separado, trae el protector térmico sin marcarlo aproximado."""
+    resultado = _buscar_vocabulario(query)
+    assert _skus(resultado.matches) == ["FPT250"] and not resultado.matches[0].aproximado
+
+
+def test_precision_primera_letra_cambiada_es_otra_palabra():
+    """CA-276: «tijera» no es «ligera»: no se ofrece la máscara ligera, y un error en el medio se sigue encontrando."""
+    productos = _productos(VOCABULARIO + [("FML250", "FIORELA MASCARA LIGERA X 250 G", "FIORELA", 10)])
+    resultado = busqueda_service.buscar("tijera", productos, 5)
+    assert resultado.matches == [] and resultado.sugerencias == [] and resultado.corregido == {}
+    assert _skus(busqueda_service.buscar("mascara ligrea fiorela", productos, 5).matches) == ["FML250"]
+
+
+# --- Un tono con punto cero no es una medida (RF-167) -------------------------------------------------------------
+
+
+def _buscar_mayorista(query: str):
+    from tests import datos_sinteticos
+
+    return busqueda_service.buscar(query, datos_sinteticos.catalogo_mayorista(), 3)
+
+
+@pytest.mark.parametrize(
+    ("query", "sku"),
+    [
+        ("Nordika tintura 5.0", "NOR-CO-60"),
+        ("2 Nordika tintura 5.0", "NOR-CO-60"),
+        ("tintura 5.0 Nordika", "NOR-CO-60"),  # como lo arma `buscar_renglones` con la marca del encabezado
+        ("Kapris tintura 5.0", "KAP-CO-60"),
+        ("Nordika coloracion 5.0", "NOR-CO-60"),
+        ("Nordika tinte 10.0", "NOR-CO-60"),
+    ],
+)
+def test_tono_con_punto_cero_no_es_medida(query, sku):
+    """CA-283: junto a una coloración, «5.0» es un tono: sale la coloración y ningún shampoo «X 5 L»."""
+    resultado = _buscar_mayorista(query)
+    assert resultado.matches[0].sku == sku
+    assert not any(m.name.endswith("X 5 L") for m in resultado.matches + resultado.sugerencias)
+    assert resultado.matches[0].aproximado  # el catálogo no tiene el tono en el nombre: se confirma con el cliente
+
+
+def test_tono_con_punto_cero_no_lista_medidas():
+    """CA-283: si el tono no está en el nombre, la pista no lo trata como una medida que falta."""
+    resultado = _buscar_mayorista("Nordika tintura 5.0")
+    assert resultado.pistas is not None and resultado.pistas.medidas == []
+    hint = catalog_tools.hint_busqueda(resultado)
+    assert "«5.0»" in hint and "De lo buscado hay" not in hint
+
+
+@pytest.mark.parametrize(
+    ("query", "sku"),
+    [
+        ("Nordika shampoo keratina x 5 L", "NOR-SH-KER-5L"),
+        ("nordika shampoo keratina 5 lts", "NOR-SH-KER-5L"),
+        ("nordika sh keratina 5l", "NOR-SH-KER-5L"),
+        ("nordika shampoo keratina 5.0", "NOR-SH-KER-5L"),  # sin coloración en la búsqueda, sigue siendo un número
+        ("nordika shampoo keratina x 900", "NOR-SH-KER-900"),
+        ("nordika oxidante 20 vol x 900", "NOR-OX-20-900"),
+    ],
+)
+def test_medidas_reales_siguen_siendo_medidas(query, sku):
+    """CA-283: las medidas con unidad, los enteros y un «5.0» sin coloración siguen comparando medidas."""
+    resultado = _buscar_mayorista(query)
+    assert [m.sku for m in resultado.matches] == [sku] and not resultado.matches[0].aproximado
+
+
+@pytest.mark.parametrize("query", ["nordika shampoo keratina x 500", "nordika shampoo keratina 1.5 L"])
+def test_medida_inexistente_sigue_listando_medidas(query):
+    """CA-283: una medida que no existe, con o sin decimales, sigue mostrando las que hay."""
+    resultado = _buscar_mayorista(query)
+    assert resultado.pistas is not None and "5 l" in resultado.pistas.medidas
+
+
+def test_tono_con_punto_cero_encuentra_el_tono_del_nombre():
+    """CA-283: si el catálogo tiene el tono en el nombre, «tintura koleston 7.0» trae ese tono y no el 7.1."""
+    resultado = _buscar("tintura koleston 7.0")
+    assert _skus(resultado.matches) == ["KP70"] and not resultado.matches[0].aproximado
+
+
+def test_renglon_de_tintura_con_punto_cero(catalogo_mayorista):
+    """CA-283: el renglón «tintura 5.0» de Nordika, sin el tono separado, propone la coloración para confirmar."""
+    (resultado,) = _lote({"n": 1, "texto": "tintura 5.0", "marca": "Nordika", "cantidad": 2})
+    assert resultado["estado"] == "aproximado"
+    assert resultado["candidatos"][0]["sku"] == "NOR-CO-60"
+    assert all("SHAMPOO" not in c["name"] for c in resultado["candidatos"])
+
+
 def test_buscar_renglones_explica_cada_renglon_sin_coincidencia(monkeypatch):
     monkeypatch.setattr(sheets_service, "get_catalog", lambda: PRODUCTOS)
     renglones = catalog_tools.buscar_renglones(
@@ -563,3 +772,18 @@ def test_buscar_renglones_explica_cada_renglon_sin_coincidencia(monkeypatch):
     assert "«kerastase»" in renglones[0]["_hint"]
     assert "200 ml, 400 ml" in renglones[1]["_hint"]
     assert "_hint" not in renglones[2]
+
+
+@pytest.mark.parametrize("query", ["polvo de colorante belkor 700", "2 polvos de colorante belkor 700 g"])
+def test_de_colorante_es_decolorante(query):
+    """CA-305, RF-179: «de colorante» (separación habitual de STT) se normaliza a decolorante sin marcar aproximado."""
+    resultado = _buscar_mayorista(query)
+    assert [m.sku for m in resultado.matches] == ["BEL-DE-700"]
+    assert not resultado.matches[0].aproximado
+
+
+def test_queratina_es_keratina_sin_aproximado():
+    """CA-305, RF-179: «queratina» se normaliza a «keratina» sin marcar aproximado."""
+    resultado = _buscar_mayorista("shampoo kapris queratina 300")
+    assert [m.sku for m in resultado.matches] == ["KAP-SH-KER-300"]
+    assert not resultado.matches[0].aproximado

@@ -1,0 +1,33 @@
+FROM ghcr.io/mlflow/mlflow:v3.18.0
+
+# Contenedor liviano en UN solo proceso Uvicorn para MLflow UI remoto con Basic Auth en Render Free (512 MiB RAM).
+# Evita el proceso padre de `mlflow server` (~220 MiB extra) y desactiva el job runner interno.
+ENV MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false \
+    _MLFLOW_SGI_NAME=uvicorn \
+    MLFLOW_BACKEND_STORE_URI=sqlite:////mlflow/mlflow.db \
+    MLFLOW_DEFAULT_ARTIFACT_ROOT=/mlflow/artifacts \
+    MLFLOW_SERVER_ALLOWED_HOSTS=* \
+    MLFLOW_SERVER_CORS_ALLOWED_ORIGINS=* \
+    MLFLOW_AUTH_CONFIG_PATH=/tmp/basic_auth.ini \
+    MALLOC_ARENA_MAX=2 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN pip install --no-cache-dir Flask-WTF && mkdir -p /mlflow/artifacts
+
+RUN cat <<'PY' > /mlflow/asgi_app.py
+import os
+import mlflow
+from mlflow.server.auth import bootstrap_admin_user, create_app
+
+mlflow.set_tracking_uri("sqlite:////mlflow/mlflow.db")
+mlflow.set_experiment(os.environ.get("MLFLOW_EXPERIMENT", "norma-agente"))
+bootstrap_admin_user()
+
+# En modo Uvicorn la factoría instala los permisos de Flask Y de las rutas ASGI.
+app = create_app()
+PY
+
+EXPOSE 5000
+
+CMD ["sh", "-c", "cat <<EOF > /tmp/basic_auth.ini\n[mlflow]\ndefault_permission = READ\ndatabase_uri = sqlite:////mlflow/basic_auth.db\nadmin_username = ${MLFLOW_ADMIN_USER:-admin}\nadmin_password = ${MLFLOW_ADMIN_PASSWORD:?definir MLFLOW_ADMIN_PASSWORD}\nauthorization_function = mlflow.server.auth:authenticate_request_basic_auth\nEOF\nexec uvicorn --app-dir /mlflow asgi_app:app --host 0.0.0.0 --port ${PORT:-5000} --proxy-headers --forwarded-allow-ips='*'"]

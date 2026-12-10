@@ -17,10 +17,10 @@ from pydantic import ValidationError
 from internal.agent import (
     context,
     contexto_cliente,
+    evidencia,
     guardrails,
     observabilidad,
     precarga,
-    sub_loop,
     tool_registry,
 )
 from internal.agent.state import EstadoNorma
@@ -45,6 +45,8 @@ logger = logging.getLogger(__name__)
 # se controla entre una iteración y la siguiente. Al agotarse, el turno no falla: cierra respondiendo
 ITERACIONES_CIERRE = 2  # para responder con lo encontrado; la segunda es por si el validador rechaza la primera
 TOOL_CIERRE = "respond_to_customer"
+MAX_LLAMADAS_REPETIDAS = 3  # en un turno: insistir con lo mismo no avanza, y el turno cierra con lo encontrado (RF-122)
+CODIGO_REPETIDA = "llamada_repetida"
 MAX_FAILURES = 2  # D-07
 # Con una propuesta vigente, un mensaje así de corto y sin números casi siempre la acepta, la rechaza o duda
 MAX_PALABRAS_RESPUESTA_A_PROPUESTA = 3
@@ -175,7 +177,6 @@ def encaminar(state: EstadoNorma) -> dict[str, Any]:
         "renglones": renglones + nuevos,
         "lectura": None,
         "notas_turno": [],
-        "iteraciones_sub_loop": 0,
     }
 
 
@@ -242,27 +243,58 @@ def descubrir_tools(state: EstadoNorma, config: RunnableConfig) -> dict[str, Any
     if not state.get("iteraciones"):
         _registrar_intento(state, config)
     iteraciones = state.get("iteraciones", 0)
-    # Las vueltas de los sub-loops cuentan para el tope del turno (RF-93); el cierre cuenta las del orquestador
-    usadas = iteraciones + state.get("iteraciones_sub_loop", 0)
     if (cierre_desde := state.get("cierre_desde")) is not None:
         if iteraciones >= cierre_desde + ITERACIONES_CIERRE:
             logger.warning("Agente: tampoco pudo responder después de agotar el presupuesto del turno")
             return _failure(state)
         return {"tools_disponibles": [TOOL_CIERRE]}
     motivo = None
-    if usadas >= max_iteraciones():
+    if iteraciones >= max_iteraciones():
         motivo = "iteraciones"
         logger.warning("Agente: se alcanzó el tope de %d iteraciones, cierra con lo encontrado", max_iteraciones())
     elif _reloj() - state.get("turno_desde", _reloj()) > max_segundos_turno():
         motivo = "plazo"
         logger.warning("Agente: el turno pasó el plazo de %d s, cierra con lo encontrado", max_segundos_turno())
+    elif 0 < get_settings().agent_max_tokens_per_turn <= (tokens := _tokens_del_turno(state)):
+        motivo = "tokens"
+        logger.warning("Agente: el turno gastó %d tokens, cierra con lo encontrado", tokens)
+    elif _rechazos(_del_turno(state), CODIGO_REPETIDA) >= MAX_LLAMADAS_REPETIDAS:
+        motivo = "sin_progreso"
+        logger.warning("Agente: %d llamadas repetidas, cierra con lo encontrado", MAX_LLAMADAS_REPETIDAS)
     if motivo:
         # En vez de cortar con el mensaje de falla, el modelo responde con lo que ya averiguó (RNF-16)
         with observabilidad.paso("cierre", "CHAIN", motivo=motivo, iteraciones=iteraciones):
             pass
         return {"cierre_desde": iteraciones, "tools_disponibles": [TOOL_CIERRE]}
-    orquestador = tool_registry.orquestador_activo()
-    return {"tools_disponibles": tool_registry.available(state.get("skills_activas", []), orquestador)}
+    return {"tools_disponibles": tool_registry.available(state.get("skills_activas", []))}
+
+
+def _del_turno(state: EstadoNorma) -> list[Any]:
+    return state["messages"][state.get("inicio_turno", 0) :]
+
+
+def _tokens_del_turno(state: EstadoNorma) -> int:
+    """Lo que gastó el turno hasta acá, en tokens de entrada y salida (RF-122)."""
+    usos = [m.usage_metadata for m in _del_turno(state) if isinstance(m, AIMessage) and m.usage_metadata]
+    return sum(uso.get("input_tokens", 0) + uso.get("output_tokens", 0) for uso in usos)
+
+
+def _ya_llamadas(messages: list[Any]) -> set[str]:
+    """Las llamadas a tools de lectura del turno que salieron bien, para no repetirlas iguales (RF-122)."""
+    hechas = set()
+    pendientes: list[dict[str, Any]] = []
+    for message in messages:
+        if isinstance(message, AIMessage) and message.tool_calls:
+            pendientes = list(message.tool_calls)
+        elif isinstance(message, ToolMessage) and pendientes:
+            llamada = pendientes.pop(0)  # cada llamada tiene su resultado, en el mismo orden
+            if llamada["name"] in evidencia.TOOLS and json.loads(message.content).get("ok"):
+                hechas.add(_clave_llamada(llamada))
+    return hechas
+
+
+def _clave_llamada(call: dict[str, Any]) -> str:
+    return f"{call['name']} {json.dumps(call['args'], ensure_ascii=False, sort_keys=True)}"
 
 
 def _conversation_id(config: RunnableConfig) -> int | None:
@@ -302,7 +334,31 @@ def _turn_context(state: EstadoNorma, config: RunnableConfig, disponibles: list[
         condicion_comercial=state.get("condicion_comercial"),
         acuerdo_operativo=state.get("acuerdo_operativo"),
         propuesta_pendiente_mostrar=bool(state.get("propuesta_pendiente_mostrar", False)),
+        mensaje_cliente=_mensaje_cliente(state),
+        kind_anterior=state.get("kind_anterior"),
+        opciones_previas=list(state.get("opciones_previas") or []),
+        skus_pedidos={
+            linea["sku"]
+            for pedido in (state.get("contexto_cliente") or {}).get("pedidos") or []
+            for linea in pedido["lineas"]
+        },
+        cierre=state.get("cierre_desde") is not None,
+        cantidades=interpretation_service.cantidades_dichas(
+            [m.text for m in state["messages"] if isinstance(m, HumanMessage) and not guardrails.es_aviso(m)],
+            [item.quantity for item in propuesta.items] if propuesta else [],
+        ),
     )
+
+
+def _rechazos(messages: list[Any], codigo: str) -> int:
+    """Cuántas veces una tool devolvió este error en el turno."""
+    return sum(isinstance(m, ToolMessage) and f'"code": "{codigo}"' in m.content for m in messages)
+
+
+def _mensaje_cliente(state: EstadoNorma) -> str:
+    """El mensaje que abrió el turno, sin la marca de audio. Vacío si el turno no lo abrió el cliente."""
+    entrada = state["messages"][state.get("inicio_turno", 0)]
+    return message_service.sin_marca_audio(entrada.text) if isinstance(entrada, HumanMessage) else ""
 
 
 def _tras_registrar(order_id: str | None) -> dict[str, Any]:
@@ -316,39 +372,22 @@ def _contexto_validacion(state: EstadoNorma) -> guardrails.ContextoTurno:
     turno = guardrails.contexto_turno(state["messages"][state.get("inicio_turno", 0) :])
     guardrails.sumar_notas(turno, state.get("notas_turno") or [])
     turno.skus_del_prompt |= set(state.get("opciones_previas") or [])
+    # La charla que le llega al LLM: un texto rechazado no está, así que no vuelve válido lo que decía
+    for anterior in context.historial_previo(state["messages"][: state.get("inicio_turno", 0)]):
+        if isinstance(anterior, AIMessage):
+            turno.dicho_antes.append(anterior.text)
+        else:
+            turno.ver(anterior.text)
+    for renglon in state.get("renglones") or []:
+        turno.ver(renglon["texto"])
+        turno.skus_del_prompt |= {linea["sku"] for linea in renglon.get("lineas") or []}
+        turno.skus_del_prompt |= set(renglon.get("opciones") or [])
     for pedido in (state.get("contexto_cliente") or {}).get("pedidos") or []:
         turno.skus_del_prompt |= {linea["sku"] for linea in pedido["lineas"]}
     return turno
 
 
-def _plazo_vencido(state: EstadoNorma) -> bool:
-    return _reloj() - state.get("turno_desde", _reloj()) > max_segundos_turno()
-
-
 def build_graph(model: BaseChatModel, checkpointer: BaseCheckpointSaver) -> CompiledStateGraph:
-    def delegador(state: EstadoNorma) -> tool_registry.Delegar:
-        """`delegar_skill` corre el sub-loop con el mismo modelo (D-38) y lo que le queda al turno (RF-93)."""
-        entrada = state["messages"][state.get("inicio_turno", 0)]
-        opciones_previas = list(state.get("opciones_previas") or [])
-
-        def delegar(skill, encargo, numeros, ctx):
-            usadas = state.get("iteraciones", 0) + ctx.iteraciones_sub_loop
-            return sub_loop.correr(
-                model,
-                skill,
-                encargo,
-                numeros,
-                ctx,
-                contexto=state.get("contexto_cliente"),
-                ultimo_mensaje=entrada.text,
-                opciones_previas=opciones_previas,
-                opciones_texto=context.opciones_previas(opciones_previas),
-                presupuesto=max(max_iteraciones() - usadas, 0),
-                plazo_vencido=lambda: _plazo_vencido(state),
-            )
-
-        return delegar
-
     def llamar_modelo(state: EstadoNorma) -> dict[str, Any]:
         iterations = state.get("iteraciones", 0) + 1
         with observabilidad.paso("llm", "CHAT_MODEL", iteracion=iterations) as paso:
@@ -356,7 +395,7 @@ def build_graph(model: BaseChatModel, checkpointer: BaseCheckpointSaver) -> Comp
                 # El modelo tiene que elegir una tool (RF-61): el texto suelto queda como red de seguridad
                 message = model.bind_tools(
                     tool_registry.schemas(state["tools_disponibles"]), tool_choice="any"
-                ).invoke(context.build_messages(state, tool_registry.orquestador_activo()))
+                ).invoke(context.build_messages(state))
             # Cada proveedor lanza sus propios errores; el mensaje puede traer texto del cliente
             except Exception as exc:
                 logger.warning("Agente: falló el LLM (%s)", type(exc).__name__)
@@ -404,26 +443,24 @@ def build_graph(model: BaseChatModel, checkpointer: BaseCheckpointSaver) -> Comp
             and ('"code": "renglones_sin_cuenta"' in m.content or '"code": "duda_de_lectura"' in m.content)
             for m in del_turno
         )
-        ctx.orquestador = tool_registry.orquestador_activo()
-        ctx.notas_turno = list(state.get("notas_turno") or [])
-        ctx.iteraciones_sub_loop = state.get("iteraciones_sub_loop", 0)
-        if ctx.orquestador:
-            ctx.delegar = delegador(state)
+        ctx.confirmaciones_frenadas = _rechazos(del_turno, tool_registry.CODIGO_ACEPTACION)
+        ctx.opciones_rechazadas = _rechazos(del_turno, tool_registry.CODIGO_OPCION)
+        ctx.cantidades_rechazadas = _rechazos(del_turno, tool_registry.CODIGO_CANTIDAD)
+        ctx.evidencia = evidencia.del_turno(del_turno, state.get("notas_turno") or [])
         messages: list[Any] = []
+        ya_llamadas = _ya_llamadas(del_turno)
         for call in state["messages"][-1].tool_calls:
-            if ctx.resultado == "continuar":
+            if ctx.resultado == "continuar" and _clave_llamada(call) in ya_llamadas:
                 with observabilidad.paso(call["name"], "TOOL", iteracion=state.get("iteraciones")) as paso:
-                    try:
-                        result = tool_registry.execute(call["name"], call["args"], ctx)
-                    except tool_registry.FallaSubLoop:
-                        # Como una falla del LLM del orquestador: la propuesta vigente no cambia (§7)
-                        paso.fallo("falla_sub_loop")
-                        return {
-                            **_failure(state),
-                            "notas_turno": ctx.notas_turno,
-                            "iteraciones_sub_loop": ctx.iteraciones_sub_loop,
-                            "resultado": "continuar",
-                        }
+                    result = tool_registry.error(
+                        CODIGO_REPETIDA,
+                        f"Ya llamaste a {call['name']} con estos argumentos en este turno y el resultado es el mismo: "
+                        "usá ese. Si no alcanza, buscá de otra forma o respondele al cliente con lo que tenés",
+                    )
+                    paso.resultado_tool(call["args"], result)
+            elif ctx.resultado == "continuar":
+                with observabilidad.paso(call["name"], "TOOL", iteracion=state.get("iteraciones")) as paso:
+                    result = tool_registry.execute(call["name"], call["args"], ctx)
                     paso.resultado_tool(call["args"], result)
             else:
                 # Cada llamada necesita su resultado, pero la primera tool terminal que tiene éxito cierra el turno
@@ -443,7 +480,7 @@ def build_graph(model: BaseChatModel, checkpointer: BaseCheckpointSaver) -> Comp
                 aclaraciones = state.get("aclaraciones_seguidas", 0) + 1
                 if aclaraciones >= 3:
                     ctx.kind = "derivada"
-                    ctx.respuesta = HANDOFF_MESSAGE
+                    ctx.respuesta, ctx.mensaje_modelo = HANDOFF_MESSAGE, None
                     ctx.derivation_reason = "aclaraciones_repetidas"
                     ctx.resultado = "final"
                     messages[-1] = AIMessage(content=HANDOFF_MESSAGE)
@@ -459,6 +496,7 @@ def build_graph(model: BaseChatModel, checkpointer: BaseCheckpointSaver) -> Comp
             "renglones": ctx.renglones,
             "propuesta": ctx.propuesta.model_dump(mode="json") if ctx.propuesta else None,
             "respuesta": ctx.respuesta,
+            "mensaje_modelo": ctx.mensaje_modelo,
             "kind": ctx.kind,
             "options": ctx.options,
             "order_id": ctx.order_id,
@@ -469,8 +507,6 @@ def build_graph(model: BaseChatModel, checkpointer: BaseCheckpointSaver) -> Comp
             "propuesta_pendiente_mostrar": ctx.propuesta_pendiente_mostrar,
             "aclaraciones_seguidas": aclaraciones,
             "resultado": ctx.resultado,
-            "notas_turno": ctx.notas_turno,
-            "iteraciones_sub_loop": ctx.iteraciones_sub_loop,
             **_tras_registrar(ctx.order_id),
         }
 
@@ -488,7 +524,6 @@ def build_graph(model: BaseChatModel, checkpointer: BaseCheckpointSaver) -> Comp
             "inicio_turno": len(state["messages"]),
             "skills_activas": [],
             "iteraciones": 0,
-            "iteraciones_sub_loop": 0,
             "notas_turno": [],
             "cierre_desde": None,
             "fallas": state.get("fallas", 0) if state.get("falla_turno") else 0,

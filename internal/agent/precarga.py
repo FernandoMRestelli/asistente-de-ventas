@@ -70,11 +70,6 @@ def precargados(notas: list[dict[str, Any]]) -> set[int]:
     return {n for nota in notas if nota.get("tipo") == TIPO for n in nota["renglones"]}
 
 
-def skus(nota: dict[str, Any]) -> set[str]:
-    """Los SKU que trajo la nota: cuentan como buscados para validar la nota de un sub-loop (RF-91)."""
-    return {candidato["sku"] for resultado in nota["resultados"] for candidato in resultado["candidatos"]}
-
-
 def bloque(notas: list[dict[str, Any]]) -> str | None:
     """La nota de búsqueda en el prompt: cada renglón con lo que se buscó y lo que volvió, y las BR que dispara."""
     nota = next((nota for nota in notas if nota.get("tipo") == TIPO), None)

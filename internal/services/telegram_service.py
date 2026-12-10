@@ -30,7 +30,7 @@ MAX_LARGO_MENSAJE = 4096  # límite de `sendMessage`: un mensaje más largo se m
 MAX_FILE_BYTES = 20 * 1024 * 1024  # la Bot API no deja bajar archivos más grandes
 
 NOT_ALLOWED = (
-    "Hola 👋 Este bot es de prueba y solo atiende a integrantes del equipo de Norma.\n"
+    "Hola 👋 Este bot es de prueba y solo atiende a integrantes del equipo de prueba.\n"
     "Tu id de Telegram es {user_id}: si sos del equipo, sumalo a TELEGRAM_ALLOWED_USER_IDS."
 )
 UNSUPPORTED = "Por ahora solo entiendo mensajes de texto, audios y fotos."
@@ -244,7 +244,7 @@ def handle_update(update: dict, client: TelegramClient) -> None:
         return
 
     try:
-        if event.user_id not in get_settings().telegram_allowed_ids:
+        if not get_settings().telegram_allows(event.user_id):
             logger.info("Telegram: usuario %s fuera de la lista blanca", event.user_id)
             client.send_message(event.chat_id, NOT_ALLOWED.format(user_id=event.user_id))
             return

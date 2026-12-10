@@ -34,10 +34,13 @@ def telegram_env(monkeypatch):
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:token-de-prueba")
     monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", f"{USUARIO}, 222")
     monkeypatch.setenv("TELEGRAM_WEBHOOK_SECRET", "secreto-webhook")
+    monkeypatch.setenv("MESSAGE_GROUP_SECONDS", "0")
     get_settings.cache_clear()
+    telegram_service._agrupador = None
     telegram_service.processed_updates.clear()
     yield
     get_settings.cache_clear()
+    telegram_service._agrupador = None
     telegram_service.processed_updates.clear()
 
 
@@ -162,8 +165,20 @@ def test_mensajes_seguidos_llegan_juntos_al_orquestador(monkeypatch, orquestador
     assert bot.sent == [("send_message", USUARIO, "respuesta")]
 
 
+def test_ventana_agrupacion_por_defecto_es_6_segundos(monkeypatch):
+    """RF-74 / D-26: sin MESSAGE_GROUP_SECONDS en .env, la ventana por defecto es de 6 s."""
+    monkeypatch.delenv("MESSAGE_GROUP_SECONDS", raising=False)
+    get_settings.cache_clear()
+    telegram_service._agrupador = None
+    assert get_settings().message_group_seconds == 6.0
+    agrupador = telegram_service.get_agrupador()
+    assert agrupador is not None
+    assert agrupador.ventana == 6.0
+    assert agrupador.maximo == 20.0
+
+
 def test_sin_ventana_cada_mensaje_se_contesta_al_llegar(orquestador):
-    """RF-74: por defecto no se agrupa, como hasta ahora."""
+    """RF-74: con MESSAGE_GROUP_SECONDS=0 no se agrupa y cada mensaje se contesta al llegar."""
     bot = FakeTelegram()
     telegram_service.handle_update(mensaje(update_id=1, text="Pantene"), bot)
     telegram_service.handle_update(mensaje(update_id=2, text="2 sh 400"), bot)
@@ -186,6 +201,70 @@ def test_lista_blanca_vacia_no_deja_pasar_a_nadie(monkeypatch, orquestador):
     get_settings.cache_clear()
     telegram_service.handle_update(mensaje(), FakeTelegram())
     assert orquestador == []
+
+
+@pytest.mark.parametrize("lista", ["*", "*, 222", f"{USUARIO},*"])
+def test_bot_abierto_atiende_a_cualquiera(monkeypatch, orquestador, lista):
+    """CA-280, RF-165: con * cualquiera llega al orquestador; un grupo se sigue ignorando."""
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", lista)
+    get_settings.cache_clear()
+    bot = FakeTelegram()
+    telegram_service.handle_update(mensaje(user_id=INTRUSO), bot)
+    telegram_service.handle_update(mensaje(update_id=2, user_id=INTRUSO, chat_type="group"), bot)
+    assert [m.text for m in orquestador] == ["Quiero 5 shampoo pantene 400"]
+    assert bot.calls == [("send_message", INTRUSO, "respuesta")]
+
+
+def test_bot_abierto_no_guarda_texto_en_mlflow(monkeypatch):
+    """CA-281, RF-166: con el bot abierto, MLFLOW_TRACE_TEXT se ignora; con la lista de ids, no."""
+    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.setenv("MLFLOW_TRACE_TEXT", "true")
+    get_settings.cache_clear()
+    assert get_settings().mlflow_trace_text is True
+
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "*")
+    get_settings.cache_clear()
+    assert get_settings().mlflow_trace_text is False
+
+    from internal.agent.observabilidad import Paso
+
+    class Span:
+        def __init__(self):
+            self.guardado = []
+
+        def set_inputs(self, valor):
+            self.guardado.append(valor)
+
+        def set_outputs(self, valor):
+            self.guardado.append(valor)
+
+    span = Span()
+    Paso(span).texto(entrada="me llamo Juan Pérez", salida="hola Juan")
+    assert span.guardado == []
+
+
+def test_arranque_dice_si_el_bot_esta_abierto(monkeypatch, capsys):
+    """CA-282: el arranque dice si el bot está abierto o cuántos ids tiene, y si se ignora MLFLOW_TRACE_TEXT."""
+    from internal import verificar_claves
+
+    class BotFalso:
+        def get_me(self):
+            return {"username": "bot_de_prueba"}
+
+    monkeypatch.setattr(telegram_service, "get_client", lambda: BotFalso())
+    assert get_settings().describe_telegram_access() == "2 usuarios en la lista blanca"
+
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "*")
+    get_settings.cache_clear()
+    assert get_settings().describe_telegram_access() == "abierto a cualquier usuario"
+    assert verificar_claves.check_telegram() is True
+    salida = capsys.readouterr().out
+    assert "abierto a cualquier usuario" in salida and "Falta TELEGRAM_ALLOWED_USER_IDS" not in salida
+
+    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.setenv("MLFLOW_TRACE_TEXT", "true")
+    get_settings.cache_clear()
+    assert "MLFLOW_TRACE_TEXT se ignora" in get_settings().describe_telegram_access()
 
 
 def test_update_repetido_se_procesa_una_vez(orquestador):

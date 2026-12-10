@@ -18,7 +18,7 @@ from internal.schemas.order_schema import (
     OrderItem,
     OrderStatus,
 )
-from internal.services.validation_service import build_order_message, build_summary
+from internal.services.validation_service import build_order_message, build_proposal_detail
 
 
 def make_draft(**overrides) -> OrderDraft:
@@ -102,7 +102,7 @@ def test_item_y_mensaje_recortan_espacios():
 
 
 def test_summary_lists_items():
-    summary = build_summary(make_draft())
+    summary = build_proposal_detail(make_draft())
     assert "5 x Shampoo Pantene 400 ml" in summary
 
 
@@ -126,7 +126,7 @@ def test_summary_includes_prices_and_total():
             ),
         ]
     )
-    summary = build_summary(draft)
+    summary = build_proposal_detail(draft)
     assert "2 x Shampoo Pantene 400 ml ($100.50 c/u = $201.00)" in summary
     assert "1 x Acondicionador Pantene 400 ml ($200.00)" in summary
     assert "Total estimado: $401.00" in summary
@@ -177,7 +177,7 @@ def test_summary_and_order_message_sin_precios_o_precio_cero():
             ),
         ]
     )
-    summary = build_summary(draft)
+    summary = build_proposal_detail(draft)
     assert "• 2 x Shampoo Pantene 400 ml" in summary
     assert "• 1 x Acondicionador Pantene 400 ml" in summary
     assert "c/u" not in summary
@@ -219,7 +219,7 @@ def test_summary_and_order_message_precios_mixtos():
         ),
     ]
     draft = make_draft(items=items)
-    summary = build_summary(draft)
+    summary = build_proposal_detail(draft)
     assert "• 2 x Shampoo Pantene 400 ml ($150.00 c/u = $300.00)" in summary
     assert "• 1 x Acondicionador Pantene 400 ml" in summary
     assert "Total estimado: $300.00" in summary

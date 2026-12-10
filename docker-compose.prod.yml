@@ -4,7 +4,7 @@
 #   VERSION=X.Y.Z docker compose -f docker-compose.prod.yml up -d
 services:
   api:
-    image: ghcr.io/fernandomrestelli/norma-agentic-ai:${VERSION:?definí VERSION}
+    image: ghcr.io/fernandomrestelli/asistente-de-ventas:${VERSION:?definí VERSION}
     restart: unless-stopped
     ports:
       - "8000:8000"
@@ -33,7 +33,7 @@ services:
   # Comparte data/ con la API: la misma base, los mismos pedidos y el mismo catálogo.
   # Un solo proceso por token: cada `~/norma-prod` usa su propio bot (TELEGRAM_BOT_TOKEN), o Telegram responde 409.
   bot:
-    image: ghcr.io/fernandomrestelli/norma-agentic-ai:${VERSION:?definí VERSION}
+    image: ghcr.io/fernandomrestelli/asistente-de-ventas:${VERSION:?definí VERSION}
     command: ["python", "-m", "internal.telegram_polling"]
     restart: unless-stopped
     env_file:

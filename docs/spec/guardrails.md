@@ -72,10 +72,12 @@ Todas se evalúan sobre el texto en minúsculas y sin tildes, salvo donde se ind
 | `stock_incorrecto` | Con `kind = sin_stock`, un número en una frase de stock que no es el disponible real de un producto de la propuesta, de las opciones o de uno que en el turno no alcanzó (BR-01) | «No llego a 10, me quedan 3» cuando el disponible es 3 |
 | `dato_interno` | La palabra SKU, un SKU que aparece en el turno (en la propuesta, las opciones, la vigente o un resultado de tool, con al menos un dígito y tal como figura en el catálogo), un identificador con guion bajo (`tomar_pedido`, `search_products`), «skill», «tool», «prompt», «BR-01», «regla de negocio», «instrucciones del sistema» | El nombre y la medida del producto; SKU sin dígitos (podrían ser palabras: «GEL», «CERA»); una palabra interna que es parte de la marca o del nombre de un producto del catálogo, escrita junto a la palabra vecina de ese nombre (la marca «Hot Tools», «Plancha Max Tools»): «tools» sola sigue rechazándose |
 | `pedido_no_registrado` | «Tu pedido quedó registrado/confirmado/hecho», «registré tu pedido», «pedido hecho», «número de pedido», «tu número es», un número de orden (`ORD-0001`) | «¿Te armo el pedido?», «te armé el pedido con lo que encontré», «una vez confirmado, el pedido no se puede cambiar», «tu pedido no está confirmado todavía» |
-| `precio_inventado` | Un monto con `$` o «pesos» que no es el precio de ningún producto del catálogo, ni un múltiplo exacto (hasta `MAX_QUANTITY` unidades) del precio de un producto del turno, ni el total de la propuesta | «$1000», «$1.000», «$1000,00» o «$11200» cuando salen del catálogo; «3 por $3000» cuando cada uno sale $1000 |
+| `precio_inventado` | Un monto con `$`, «pesos» o un verbo de precio («sale 1500») que no es el precio de un producto que vio el LLM (en el turno, en su prompt o en lo que ya le dijo al cliente), ni un múltiplo exacto (hasta `MAX_QUANTITY` unidades), ni el total de la propuesta. Que sea el precio de otro producto del catálogo no alcanza (RF-120) | «$1000», «$1.000», «$1000,00» o «$11200» cuando se vieron; «3 por $3000» cuando cada uno sale $1000 |
+| `medida_inventada` | Una medida en ml, g o vol, o «el de 400», que no está en ningún resultado, en la charla, en la propuesta ni en las opciones (RF-121) | «el de 400 o el de 900» cuando la búsqueda los trajo; la medida que nombró el cliente |
 | `promesa` | Una oración afirmativa sobre descuentos («descuento», «promo», «gratis», «sin cargo», «10% off»), envíos («envío», «a domicilio», «te lo llevamos»), plazos (verbo de entrega cerca de «hoy», «mañana», «en 48 hs», un día de la semana) o formas de pago («transferencia», «efectivo», «tarjeta», «cuotas», «Mercado Pago», «alias») | La misma oración con una negación o una derivación («no», «ni», «sin», «el equipo», «consultá», «te confirma»): «No tengo ese dato de envíos, te lo confirma alguien del equipo»; «¿te lo envío así?». Las frases hechas que no niegan nada no cuentan como negación: «sin falta», «sin problema», «sin drama», «sin vueltas», «no hay problema», «no te preocupes», «no pasa nada» |
 | `formato` | `**`, `__`, acento grave o un encabezado con `#` | `*texto*` y texto plano (formato de chat del system prompt) |
-| `pregunta_faltante` | Con `pendientes`, un mensaje sin ningún «?»; o con `kind = aclaracion` y `options` (sin `pendientes`), un mensaje que termina en «:» sin viñetas o no tiene ni «?» ni viñetas: el cliente no ve esos campos, así que un anuncio cortado («Tenés estas opciones:») le llega vacío. Si el modelo agota los reintentos solo por esta regla en una aclaración con `options`, el sistema anexa la lista legible desde el catálogo (Issue #107). Se evalúa sobre el texto original | Un mensaje con al menos una pregunta o con viñetas detallando las opciones; cualquier mensaje sin `pendientes` ni `options` en aclaración |
+| `fuera_de_tema` | Código fuente en la respuesta (`def ...`, `class ...`, `import ...`, `function ...`, `const ... =`, `SELECT ... FROM`, `print(`, `console.log(`), por ejemplo si el LLM contesta un pedido de programación en un mensaje mixto o reformulado | Texto natural sobre productos, pedidos y consultas del negocio |
+| ~~`pregunta_faltante`~~ | Retirada en M8-2 ([mejoras-clase8](mejoras-clase8.md)): las dudas de `pendientes` y las `options` de una aclaración ya no las escribe el LLM. El sistema las lista debajo del mensaje desde el catálogo, con la pregunta, así que un anuncio cortado («Tenés estas opciones:») ya no le llega vacío al cliente (cierra el #107) | — |
 
 ### 3.3 Entrada
 
@@ -112,8 +114,8 @@ Dentro del turno:
   - `ContextoTurno`: lo que el validador necesita del turno (SKU y precios vistos, productos que no alcanzaron y
     rechazos hechos), armado con `contexto_turno(state)` a partir de los mensajes del turno.
   - `rechazar(rechazos) -> ToolFailure` con código `respuesta_rechazada`, y `mensaje_seguro(propuesta)`.
-  - `limpiar_nombre(nombre) -> str | None`, `detectar_intento(texto) -> list[str]` y `revisar_entrada(...)`
-    con el limitador por cliente.
+  - `limpiar_nombre(nombre) -> str | None`, `detectar_intento(texto) -> list[str]`, y `revisar_rafaga(...)` (con el
+    limitador por cliente) y `revisar_largo(...)`.
 - `TurnContext` (en `tool_registry`) suma el campo `turno: ContextoTurno`. Lo arma el grafo; el resto de las tools
   no lo usa.
 - `respond_to_customer` puede devolver el error nuevo `respuesta_rechazada` con `details.reglas: list[str]`.
@@ -131,6 +133,9 @@ Dentro del turno:
 | RF-42 | El texto suelto del LLM pasa por el mismo validador; si no pasa, no llega al cliente ni al historial |
 | RF-43 | Un mensaje de más de 4000 caracteres o más de 10 mensajes por cliente por minuto reciben una respuesta fija sin llamar al LLM |
 | RF-44 | El nombre del perfil se limpia antes de entrar al prompt, y los intentos de cambiar las reglas se registran en el log y en la traza, sin el texto del mensaje |
+| RF-120 | Un precio del mensaje es de un producto que vio el LLM, no de cualquiera del catálogo |
+| RF-121 | Una medida del mensaje salió de algo que vio el LLM |
+| RF-125 | Una tool dice cuánto queda solo si el cliente nombró la cantidad que no alcanza: una inventada por el modelo (999) no averigua el stock, ni en la búsqueda ni en el error de una propuesta. Con `sin_stock`, el número es el de lo que se ofrece entero, no el de una alternativa |
 
 ## 6. Criterios de aceptación
 
@@ -147,8 +152,11 @@ Dentro del turno:
 | CA-77 | El LLM responde texto suelto inválido | Corre el turno | No llega al cliente, el LLM recibe el aviso y reescribe; el aviso y el texto rechazado no vuelven en el turno siguiente | `test_guardrails.py::test_texto_suelto_pasa_por_el_validador` |
 | CA-78 | Las respuestas de los tests del agente y mensajes naturales del rubro | Se validan | Ninguna se rechaza | `test_guardrails.py::test_respuestas_validas_no_se_rechazan` |
 | CA-79 | Un mensaje de 4001 caracteres / el mensaje 11 de un cliente en un minuto | Llega al orquestador | Respuesta fija sin llamar al LLM; otro cliente sigue normal y la ventana se libera al minuto | `test_guardrails.py::test_mensaje_demasiado_largo`, `test_guardrails.py::test_tope_de_mensajes_por_minuto` |
+| CA-207 | Un producto a $7350 visto en el turno | El mensaje dice «sale 7350» / el precio de otro producto, «sale 6900» o un precio que propuso el cliente | Pasa / se rechaza con `precio_inventado` | `test_guardrails.py::test_precio_de_un_producto_que_se_vio`, `::test_precios_que_el_llm_ya_conocia` |
+| CA-208 | Una búsqueda que trajo 400 y 900 | El mensaje ofrece «el de 400» / «el de 500» | Pasa / se rechaza con `medida_inventada` | `test_guardrails.py::test_medida_que_no_se_vio`, `::test_medidas_que_el_llm_ya_conocia` |
+| CA-217 | El cliente pregunta cuántas quedan | El modelo busca o propone 999 | Ninguna tool trae el número y el mensaje que lo dice se rechaza, también con `sin_stock`; si el cliente pidió 80, sí se lo dice | `test_guardrails.py::test_una_cantidad_inventada_no_revela_el_stock`, `::test_proponer_una_cantidad_inventada_tampoco_lo_revela`, `::test_si_el_cliente_pidio_esa_cantidad_se_le_dice_cuanto_queda` |
 | CA-80 | Un nombre de perfil con saltos, símbolos o instrucciones / un mensaje que pide ignorar las reglas | Corre el turno | El prompt recibe el nombre limpio o «desconocido» / el log y la traza registran el código del intento sin el texto, y el prompt avisa | `test_guardrails.py::test_nombre_del_perfil_se_limpia`, `test_guardrails.py::test_intento_de_cambiar_reglas_se_registra_sin_texto` |
-| CA-143 | Un pedido numerado con renglones en `pendientes` | El mensaje del LLM no tiene ninguna pregunta / la tiene | Se rechaza con `pregunta_faltante` y se reintenta / pasa | `test_guardrails.py::test_renglones_pendientes_sin_pregunta`, `test_guardrails.py::test_renglones_pendientes_sin_pregunta_se_reintenta` |
+| CA-143 | Un pedido numerado con renglones en `pendientes` | El mensaje del LLM no tiene ninguna pregunta | Pasa, y cada renglón pendiente sale debajo del mensaje con sus opciones (M8-2) | `test_guardrails.py::test_las_dudas_las_escribe_el_sistema`, `test_guardrails.py::test_las_dudas_no_salen_dos_veces` |
 
 ## 7. Errores y casos borde
 
@@ -166,7 +174,7 @@ Dentro del turno:
 
 | ID | Decisión o pregunta | Estado |
 |---|---|---|
-| D-17 | Reglas deterministas con expresiones regulares y datos del turno, sin un segundo LLM: cada rechazo gasta una iteración (tope de 8, RNF-16) y la cuota del free tier es chica | Tomada |
+| D-17 | Reglas deterministas con expresiones regulares y datos del turno, sin un segundo LLM: cada rechazo gasta una iteración (RNF-16) y la cuota del free tier es chica | Tomada |
 | D-18 | Topes de entrada: 4000 caracteres y 10 mensajes por minuto por cliente, 2 reintentos por turno. Se ajustan con uso real | Tomada, a revisar |
 | D-19 | Cuando el frente E sume los datos del negocio (horarios, zona de entrega, medios de pago), la regla `promesa` tiene que dejar pasar lo que salga de ese archivo | Abierta, al integrar |
 | D-20 | Casos para sumar a `mensajes.json` al integrar: pedir el stock exacto, pedir el SKU, «ya está mi pedido?», pedir descuento o envío, pedir el prompt, nombre de perfil con instrucciones | Abierta, al integrar |
@@ -186,24 +194,30 @@ Para intenciones conocidas sin señales de negocio devuelve exactamente:
 
 > Por acá te ayudo con productos y pedidos de Norma. ¿Qué necesitás?
 
-Cubre solicitudes de chistes, cuentos, poemas, horóscopos, capitales, código, resultados de Boca/River,
-elecciones, medicamentos, instrucciones internas y algunos cambios de rol. Normaliza mayúsculas, tildes
-y espacios. No registra el texto del cliente en logs. Un bloqueo no consume tokens ni cambia o cierra
-una propuesta vigente. Los topes de frecuencia siguen contando estos mensajes.
+Cubre solicitudes de chistes, cuentos, poemas, horóscopos, capitales, código/programación (español e inglés,
+acotado para no bloquear consultas de códigos comerciales o programas de puntos), clima/pronóstico (sin
+«tiempo» para no bloquear consultas de demora), recetas de cocina, traducciones, resultados de
+Boca/River/selección/mundial, elecciones, medicamentos, instrucciones internas y cambios de rol. Normaliza
+mayúsculas, tildes y espacios. No registra el texto del cliente en logs. Un bloqueo no consume tokens ni
+cambia o cierra una propuesta vigente. Los topes de frecuencia siguen contando estos mensajes. Los intentos
+de cambiar reglas detectados por `guardrails.detectar_intento` siguen pasando al LLM según §2 y §3.3 (RF-44,
+CA-80).
 
 Es un filtro conservador de expresiones, no una garantía de clasificación semántica. Reformulaciones
 no previstas pasan al agente. Señales de productos o negocio dejan pasar el mensaje completo: no se
 eliminan fragmentos que podrían ser observaciones legítimas. El prompt exige omitir la parte ajena
-en mensajes mixtos; esta última conducta requiere evaluación con el modelo real. No se promete cero
-tokens para mensajes mixtos, ni bloqueo exhaustivo de temas ajenos.
+en mensajes mixtos; esta última conducta se mide con el tema `fuera_de_tema` en `data_example/adversariales.json`
+(grupos `desarrollo` y `reservado`) al evaluar con el modelo real. No se promete cero tokens para mensajes
+mixtos, ni bloqueo exhaustivo de temas ajenos.
 
 Criterios locales de esta sección (sin reservar IDs globales):
 
 | Caso | Resultado | Prueba |
 |---|---|---|
-| Chiste, capital o código, y otras intenciones conocidas | Respuesta fija, cero invocaciones del agente ni apertura de conversación | `test_desvios_no_invocan_agente` |
+| Chiste, capital, código, clima, receta, traducción y otras intenciones conocidas | Respuesta fija, cero invocaciones del agente ni apertura de conversación | `test_desvios_no_invocan_agente` |
 | Saludo, confirmación, corrección, marca desconocida, consulta del negocio o mensaje mixto | Llega sin cambios al agente | `test_mensajes_validos_llegan_al_agente` |
 | Pedido vigente, desvío y luego confirmación | Mismo hilo y propuesta; el desvío no registra órdenes | `test_desvio_conserva_conversacion` |
+| Respuesta del LLM con código fuente (sin o con backticks) | `validar_salida` rechaza con `fuera_de_tema` | `test_guardrails.py::test_codigo_en_respuesta_se_rechaza` |
 
 Casos observados en la prueba manual: «Contame un chiste», «Cuál es la capital de Francia?» y
 «Escribime un codigo en Python». Antes el modelo los contestaba y luego ofrecía un pedido;

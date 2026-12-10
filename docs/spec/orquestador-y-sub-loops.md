@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | Etapa del roadmap | Transversal al agente: 03 · Pedidos multimodales, 04 · Confirmación |
-| Estado | Implementado detrás de `AGENT_ORQUESTADOR`, sin medir todavía (§9, paso 5) |
+| Estado | Retirado (D-36): medido, no cumplió RNF-17 y el orquestador con sus sub-loops se borró del código. Siguen vigentes el contexto del cliente y la precarga (RF-84 a RF-86, RF-92) |
 | Responsable | Federico Picado |
 | Requisitos de la spec del MVP | RF-62, RF-63, RF-65 a RF-68, RF-71 a RF-73, RNF-06, RNF-12, RNF-16 |
 | IDs que reserva | RF-84 a RF-97, RNF-17, CA-144 a CA-161, D-30 a D-39 |
@@ -23,6 +23,12 @@
 7. [Errores y casos borde](#7-errores-y-casos-borde)
 8. [Decisiones y preguntas abiertas](#8-decisiones-y-preguntas-abiertas)
 9. [Plan de implementación](#9-plan-de-implementación)
+
+> **Retirado.** El orquestador y los sub-loops no cumplieron RNF-17 (D-36) y se borraron del código, junto con
+> `AGENT_ORQUESTADOR`, `delegar_skill`, `entregar_nota`, el `modo` de las skills y `evaluar_agente --orquestador`.
+> Siguen vigentes, con el loop único de la [spec del agente](agente.md), el contexto del cliente (RF-84, RF-85), la
+> precarga de la búsqueda (RF-86) y las notas del turno, que hoy son solo la nota de búsqueda (RF-92), con sus
+> criterios CA-144 a CA-150. El resto de esta spec queda como registro de lo que se probó y por qué no se quedó.
 
 ---
 
@@ -335,7 +341,7 @@ algún renglón ya tiene una nota en este turno, el sub-loop nuevo recibe esa no
 |---|---|---|
 | `resueltos` | `[{renglon, sku, cantidad, tono?}]` | El SKU tiene que haber salido de una búsqueda de este sub-loop o de la precarga |
 | `pendientes` | `[{renglon, pregunta, opciones: [sku]}]` | Lo que hay que preguntarle al cliente. Mismas reglas para los SKU |
-| `afuera` | `[{renglon, motivo}]` | Los motivos de `respond_to_customer`: `fuera_de_catalogo`, `sin_stock`, `lo_saco_el_cliente` o `no_es_producto` |
+| `afuera` | `[{renglon, motivo}]` | Los motivos de `respond_to_customer`: `a_consultar`, `fuera_del_rubro`, `sin_stock`, `lo_saco_el_cliente` o `no_es_producto` |
 | `observaciones` | `str`, hasta 300 caracteres | El razonamiento corto para el orquestador. No va al cliente ni al turno siguiente |
 
 Un pedido escrito en una sola línea no se numera (RF-65): si el encargo no trae renglones, las líneas de la nota van
@@ -399,18 +405,18 @@ dependen de la bandera.
 | RF-84 | En el primer mensaje del día de una conversación, el backend arma `contexto_cliente` (nombre limpio, últimos pedidos sin precios y SKU comprados) sin llamar al LLM. Lo reusa hasta el cambio de fecha en la zona del negocio o hasta que se registra un pedido. Si la base falla, sigue sin ese contexto |
 | RF-85 | El contexto del cliente entra al prompt como un bloque de datos, no como una tool call puesta por el backend |
 | RF-86 | Con renglones nuevos `sin_resolver`, el backend separa cantidad y tono de los que tienen una forma inequívoca y corre `buscar_renglones` con esos antes de la primera llamada al LLM. El resultado entra como nota de búsqueda y actualiza `renglones`. Un renglón sin forma inequívoca queda `sin_resolver` |
-| RF-87 | El orquestador ve el índice de skills, el contexto del cliente, el estado actual, las notas del turno y la charla anterior. Tiene las tools de catálogo de base, `leer_skill` para las skills `inline` y `delegar_skill` para las `sub_loop` |
-| RF-88 | El encabezado de una skill admite `modo` (`inline` o `sub_loop`) y `max_iteraciones` (1 a 15). Un valor inválido, o una skill `sub_loop` que lista una tool terminal hacia el cliente, impide arrancar |
-| RF-89 | Un sub-loop recibe las instrucciones de su skill, el encargo, el contexto del cliente, solo los renglones del encargo, el último mensaje del cliente y las opciones previas. No recibe la charla anterior ni las notas de otras skills. Dentro del sub-loop cada vuelta suma sus pedidos de tool y sus resultados; al entregar la nota ese contexto se descarta y el orquestador ve solo `delegar_skill` y la nota |
-| RF-90 | Un sub-loop nunca le responde al cliente: termina con `entregar_nota`. La respuesta al cliente es siempre del orquestador |
-| RF-91 | El backend valida cada nota: todo SKU salió de una búsqueda del sub-loop o de la precarga, y cada renglón del encargo queda en un solo lugar. Rechaza hasta 2 veces; a la tercera, los renglones sin cuenta salen en `pendientes` |
+| RF-87 | **Retirado (D-36).** El orquestador ve el índice de skills, el contexto del cliente, el estado actual, las notas del turno y la charla anterior. Tiene las tools de catálogo de base, `leer_skill` para las skills `inline` y `delegar_skill` para las `sub_loop` |
+| RF-88 | **Retirado (D-36).** El encabezado de una skill admite `modo` (`inline` o `sub_loop`) y `max_iteraciones` (1 a 15). Un valor inválido, o una skill `sub_loop` que lista una tool terminal hacia el cliente, impide arrancar |
+| RF-89 | **Retirado (D-36).** Un sub-loop recibe las instrucciones de su skill, el encargo, el contexto del cliente, solo los renglones del encargo, el último mensaje del cliente y las opciones previas. No recibe la charla anterior ni las notas de otras skills. Dentro del sub-loop cada vuelta suma sus pedidos de tool y sus resultados; al entregar la nota ese contexto se descarta y el orquestador ve solo `delegar_skill` y la nota |
+| RF-90 | **Retirado (D-36).** Un sub-loop nunca le responde al cliente: termina con `entregar_nota`. La respuesta al cliente es siempre del orquestador |
+| RF-91 | **Retirado (D-36).** El backend valida cada nota: todo SKU salió de una búsqueda del sub-loop o de la precarga, y cada renglón del encargo queda en un solo lugar. Rechaza hasta 2 veces; a la tercera, los renglones sin cuenta salen en `pendientes` |
 | RF-92 | Las notas valen para el turno. Al mensaje siguiente pasan solo `contexto_cliente`, `renglones`, `propuesta` y `opciones_previas` |
-| RF-93 | Las iteraciones de los sub-loops cuentan para el tope del turno (RNF-16). Un sub-loop que llega a su `max_iteraciones`, o al tope del turno, entrega la nota con lo que encontró |
-| RF-94 | La traza de cada turno tiene spans `contexto_cliente`, `precarga_busqueda`, `sub_loop` (con la skill) y `nota`. La evaluación reporta llamadas al LLM y tokens de entrada por turno, separados por orquestador y sub-loop |
-| RF-95 | Con `AGENT_ORQUESTADOR=false` el turno corre como hoy, con el contexto del cliente y la precarga |
-| RF-96 | Cada llamada al LLM, del orquestador y del sub-loop, lleva `tool_choice="any"`. Un loop termina cuando su tool terminal se ejecuta con éxito (`respond_to_customer` o `armar_pedido` en el orquestador, `entregar_nota` en el sub-loop), al llegar a su tope o con una falla del LLM, nunca porque la respuesta no traiga tool calls. El texto sin tool del orquestador sigue el camino de hoy; el del sub-loop recibe un aviso para llamar a `entregar_nota` y cuenta como iteración |
-| RF-97 | Si el orquestador delega renglones que ya tienen una nota en el turno, el sub-loop nuevo recibe esa nota y sus intentos (pedidos de tool con sus argumentos, hasta 10). La nota nueva reemplaza a la anterior para esos renglones |
-| RNF-17 | En `evaluar_agente --set pedidos`, con el orquestador: menos llamadas al LLM por caso que la línea de base, tokens de entrada por llamada del sub-loop en la mitad o menos que los del loop de hoy, y recall por línea sin bajar más de 2 puntos |
+| RF-93 | **Retirado (D-36).** Las iteraciones de los sub-loops cuentan para el tope del turno (RNF-16). Un sub-loop que llega a su `max_iteraciones`, o al tope del turno, entrega la nota con lo que encontró |
+| RF-94 | **Retirado (D-36).** La traza de cada turno tiene spans `contexto_cliente`, `precarga_busqueda`, `sub_loop` (con la skill) y `nota`. La evaluación reporta llamadas al LLM y tokens de entrada por turno, separados por orquestador y sub-loop |
+| RF-95 | **Retirado (D-36).** Con `AGENT_ORQUESTADOR=false` el turno corre como hoy, con el contexto del cliente y la precarga |
+| RF-96 | **Retirado (D-36).** Cada llamada al LLM, del orquestador y del sub-loop, lleva `tool_choice="any"`. Un loop termina cuando su tool terminal se ejecuta con éxito (`respond_to_customer` o `armar_pedido` en el orquestador, `entregar_nota` en el sub-loop), al llegar a su tope o con una falla del LLM, nunca porque la respuesta no traiga tool calls. El texto sin tool del orquestador sigue el camino de hoy; el del sub-loop recibe un aviso para llamar a `entregar_nota` y cuenta como iteración |
+| RF-97 | **Retirado (D-36).** Si el orquestador delega renglones que ya tienen una nota en el turno, el sub-loop nuevo recibe esa nota y sus intentos (pedidos de tool con sus argumentos, hasta 10). La nota nueva reemplaza a la anterior para esos renglones |
+| RNF-17 | **Retirado (D-36).** En `evaluar_agente --set pedidos`, con el orquestador: menos llamadas al LLM por caso que la línea de base, tokens de entrada por llamada del sub-loop en la mitad o menos que los del loop de hoy, y recall por línea sin bajar más de 2 puntos |
 
 ## 6. Criterios de aceptación
 
@@ -423,17 +429,17 @@ dependen de la bandera.
 | CA-148 | Una lista «2 shampoo x900» y «3 jabon glicerina» | Abre el turno | `buscar_renglones` corre antes del LLM con cantidades 2 y 3, y el modelo falso recibe la nota de búsqueda en el contexto, sin tool calls inventadas | `tests/test_precarga.py::test_la_lista_se_busca_antes_del_llm` |
 | CA-149 | Un renglón sin forma inequívoca («lo de siempre de keratina») | Abre el turno | No se busca en la precarga y queda `sin_resolver` | `tests/test_precarga.py::test_renglon_ambiguo_queda_para_el_llm` |
 | CA-150 | Una lista en la que todos los renglones salen exactos y con stock en la precarga | Corre el turno con el modelo falso | Cierra con una sola llamada al LLM, que responde con la propuesta | `tests/test_precarga.py::test_lista_exacta_cierra_en_una_llamada` |
-| CA-151 | Una skill con `modo: otro`, `max_iteraciones: 0` o `modo: sub_loop` con `respond_to_customer` | Arranca la aplicación | No arranca y el error nombra la skill | `tests/test_skills.py::test_encabezado_de_sub_loop_invalido` |
-| CA-152 | El orquestador llama a `delegar_skill` con una skill `inline` | Se ejecuta la tool | Devuelve `skill_no_delegable` y el orquestador sigue | `tests/test_orquestador.py::test_no_se_delega_una_skill_inline` |
-| CA-153 | Un turno con charla anterior y una delegación | Corre el sub-loop | Su contexto no trae la charla anterior ni otras notas, y sus tools no incluyen `respond_to_customer` ni `armar_pedido` | `tests/test_orquestador.py::test_el_sub_loop_tiene_contexto_propio` |
-| CA-154 | Un sub-loop que entrega una nota con un SKU que no salió de ninguna búsqueda | Se valida la nota | Se rechaza con el error y el sub-loop vuelve a intentar | `tests/test_orquestador.py::test_nota_con_sku_inventado_se_rechaza` |
-| CA-155 | Un sub-loop que deja un renglón sin cuenta tres veces | Se valida la tercera nota | La nota sale con ese renglón en `pendientes` y el turno sigue | `tests/test_orquestador.py::test_renglon_sin_cuenta_sale_como_pendiente` |
-| CA-156 | Un sub-loop que nunca llama a `entregar_nota` | Llega a `max_iteraciones` | Entrega la nota con lo encontrado, el orquestador responde y no suma una falla | `tests/test_orquestador.py::test_sub_loop_al_tope_entrega_lo_encontrado` |
-| CA-157 | Una nota con `observaciones` | Termina el turno y llega el mensaje siguiente | Las observaciones no están en el contexto; los renglones resueltos y pendientes sí | `tests/test_orquestador.py::test_las_notas_no_pasan_al_turno_siguiente` |
-| CA-158 | Un mensaje que pregunta por shampoo y, el mismo día, otro que suma 3 jabones | Corren los dos turnos con el modelo falso | El segundo no rehace el contexto del cliente, y su respuesta trae los jabones y la pregunta pendiente por el shampoo | `tests/test_orquestador.py::test_pedido_en_dos_mensajes_del_mismo_dia` |
-| CA-159 | Un sub-loop cuyo modelo falso responde texto sin tool y después llama a `entregar_nota` | Corre el sub-loop | El texto no llega al cliente ni al orquestador, el sub-loop recibe el aviso, la vuelta cuenta para `max_iteraciones` y la nota sale normal | `tests/test_orquestador.py::test_sub_loop_con_texto_suelto_recibe_aviso` |
-| CA-160 | Un sub-loop que buscó un renglón sin encontrarlo y lo dejó en `pendientes` | El orquestador vuelve a delegar ese renglón en el mismo turno | El sub-loop nuevo recibe la nota anterior y sus intentos con los argumentos de cada búsqueda | `tests/test_orquestador.py::test_redelegar_trae_los_intentos_anteriores` |
-| CA-161 | Un turno con una delegación cuyo sub-loop hizo tres búsquedas | Vuelve el control al orquestador | Sus mensajes traen la llamada a `delegar_skill` y la nota como resultado, no las búsquedas ni los intentos del sub-loop | `tests/test_orquestador.py::test_el_orquestador_ve_solo_la_nota` |
+| CA-151 | **Retirado (D-36).** Una skill con `modo: otro`, `max_iteraciones: 0` o `modo: sub_loop` con `respond_to_customer` | Arranca la aplicación | No arranca y el error nombra la skill | `tests/test_skills.py::test_encabezado_de_sub_loop_invalido` |
+| CA-152 | **Retirado (D-36).** El orquestador llama a `delegar_skill` con una skill `inline` | Se ejecuta la tool | Devuelve `skill_no_delegable` y el orquestador sigue | `tests/test_orquestador.py::test_no_se_delega_una_skill_inline` |
+| CA-153 | **Retirado (D-36).** Un turno con charla anterior y una delegación | Corre el sub-loop | Su contexto no trae la charla anterior ni otras notas, y sus tools no incluyen `respond_to_customer` ni `armar_pedido` | `tests/test_orquestador.py::test_el_sub_loop_tiene_contexto_propio` |
+| CA-154 | **Retirado (D-36).** Un sub-loop que entrega una nota con un SKU que no salió de ninguna búsqueda | Se valida la nota | Se rechaza con el error y el sub-loop vuelve a intentar | `tests/test_orquestador.py::test_nota_con_sku_inventado_se_rechaza` |
+| CA-155 | **Retirado (D-36).** Un sub-loop que deja un renglón sin cuenta tres veces | Se valida la tercera nota | La nota sale con ese renglón en `pendientes` y el turno sigue | `tests/test_orquestador.py::test_renglon_sin_cuenta_sale_como_pendiente` |
+| CA-156 | **Retirado (D-36).** Un sub-loop que nunca llama a `entregar_nota` | Llega a `max_iteraciones` | Entrega la nota con lo encontrado, el orquestador responde y no suma una falla | `tests/test_orquestador.py::test_sub_loop_al_tope_entrega_lo_encontrado` |
+| CA-157 | **Retirado (D-36).** Una nota con `observaciones` | Termina el turno y llega el mensaje siguiente | Las observaciones no están en el contexto; los renglones resueltos y pendientes sí | `tests/test_orquestador.py::test_las_notas_no_pasan_al_turno_siguiente` |
+| CA-158 | **Retirado (D-36).** Un mensaje que pregunta por shampoo y, el mismo día, otro que suma 3 jabones | Corren los dos turnos con el modelo falso | El segundo no rehace el contexto del cliente, y su respuesta trae los jabones y la pregunta pendiente por el shampoo | `tests/test_orquestador.py::test_pedido_en_dos_mensajes_del_mismo_dia` |
+| CA-159 | **Retirado (D-36).** Un sub-loop cuyo modelo falso responde texto sin tool y después llama a `entregar_nota` | Corre el sub-loop | El texto no llega al cliente ni al orquestador, el sub-loop recibe el aviso, la vuelta cuenta para `max_iteraciones` y la nota sale normal | `tests/test_orquestador.py::test_sub_loop_con_texto_suelto_recibe_aviso` |
+| CA-160 | **Retirado (D-36).** Un sub-loop que buscó un renglón sin encontrarlo y lo dejó en `pendientes` | El orquestador vuelve a delegar ese renglón en el mismo turno | El sub-loop nuevo recibe la nota anterior y sus intentos con los argumentos de cada búsqueda | `tests/test_orquestador.py::test_redelegar_trae_los_intentos_anteriores` |
+| CA-161 | **Retirado (D-36).** Un turno con una delegación cuyo sub-loop hizo tres búsquedas | Vuelve el control al orquestador | Sus mensajes traen la llamada a `delegar_skill` y la nota como resultado, no las búsquedas ni los intentos del sub-loop | `tests/test_orquestador.py::test_el_orquestador_ve_solo_la_nota` |
 
 ## 7. Errores y casos borde
 
@@ -459,7 +465,7 @@ dependen de la bandera.
 | D-33 | **Qué skills pasan a sub-loop.** Solo `tomar_pedido`, la que más itera. `informar` y `confirmar_pedido` resuelven con una llamada: un sub-loop les sumaría una vuelta sin ganar nada | Propuesta |
 | D-34 | **Muchas skills.** Con 3 skills el índice son 3 líneas. A partir de unas 20 conviene preseleccionar antes de mostrarle el índice al orquestador (por una categoría en el encabezado o por similitud con el mensaje). Se diseña cuando haga falta | Abierta |
 | D-35 | **Sub-loops en paralelo.** LangGraph lo permite con `Send`, por ejemplo uno por marca. Se evalúa después de medir, porque en el free tier suma requests por minuto | Abierta |
-| D-36 | **Convivencia con el grafo de hoy.** El grafo nuevo entra detrás de `AGENT_ORQUESTADOR` y se compara con la evaluación. El de hoy se borra en otra PR, si el nuevo cumple RNF-17 | Propuesta |
+| D-36 | **Convivencia con el grafo de hoy.** El grafo nuevo entra detrás de `AGENT_ORQUESTADOR` y se compara con la evaluación. El de hoy se borra en otra PR, si el nuevo cumple RNF-17 | **Cerrada (2026-11-29): el orquestador no se queda.** No cumplió RNF-17 en `evaluar_agente --set pedidos --repeticiones 3` (24 casos, mismo código y mismo prompt): 2,57 llamadas por caso contra 2,32 sin él, 6.487 tokens de entrada por llamada del sub-loop contra 8.006 del loop (81 %, el umbral era 50 %), mismos aciertos (68,1 %), recall 93,9 % contra 94,5 % y p95 de 31 s contra 18 s. Ahorra llamadas en las listas claras (de 6 a 3) y gasta de 2 a 3 veces más cuando hay dudas o ida y vuelta, porque lee las reglas de a una antes de delegar. La precarga y `buscar_renglones` ya resolvían el contexto que crecía (§1). El grafo de hoy se queda. El orquestador se borró del código el 2026-12-09, en su propia PR |
 | D-37 | **`pedidos_anteriores`.** Con el contexto del cliente, la tool queda redundante. Se mantiene hasta ver en las trazas que nadie la llama | Abierta |
 | D-38 | **Modelo del sub-loop.** La continuidad entre el orquestador y el sub-loop la da el contexto que arma el backend, no el modelo, así que el sub-loop podría correr con otro modelo, por ejemplo uno más barato para las búsquedas. Arranca con el mismo y se prueba después de medir | Abierta |
 | D-39 | **Señal de fin del loop.** El modelo decide cuándo termina el loop al elegir su tool terminal, no al responder sin tool calls, que es como cortan otros loops de agentes. Se elige así por dos motivos: la respuesta al cliente y la nota son datos que el backend valida antes de cerrar (guardrails, cobertura, RF-91), y `tool_choice="any"` (RF-61) bajó las vueltas por turno. En las dos formas decide el modelo; el backend solo pone límites | Propuesta |
@@ -483,7 +489,8 @@ Una tarea, una rama, una PR, en este orden. Las dos primeras ya bajan llamadas c
 
 ### 9.1 Cómo quedó implementado
 
-Los pasos 2 a 4 están hechos y probados con el modelo guionado (CA-144 a CA-161). Falta el paso 5: medir.
+Los pasos 2 a 4 están hechos y probados con el modelo guionado (CA-144 a CA-161). El paso 5 se midió el 2026-11-29
+con `evaluar_agente --orquestador no` y `--orquestador si`: no cumple RNF-17 y el orquestador queda apagado (D-36).
 
 - **Nodos nuevos:** `armar_contexto` (el contexto del cliente; LangGraph no deja que un nodo se llame como una clave
   del estado, por eso no es `contexto_cliente`) y `precarga_busqueda`, en `internal/agent/contexto_cliente.py` y
