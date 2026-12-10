@@ -8,18 +8,17 @@ Cómo mantenerlo: ver [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ## [Sin publicar]
 
-- Se borra código que nada usaba: `revisar_entrada`, `extract_text_from_image`, `UpdateOrderStatusInput`, `DerivationReason`, `CASES` de `evaluar_agente`, `PRECIO_LLM_DEFAULT` de `evaluar_audio`, la tool `cancelar_pedido` (el agente nunca la tuvo registrada; CA-52 queda retirado y las órdenes se siguen cancelando por la API) y `build_summary` (sus tests ahora cubren `build_proposal_detail`, que arma el mismo detalle con precios y total). No cambia el comportamiento.
-- Corrige el ancho del encabezado compartido y del pie de `/demo/dashboard` en escritorio (`max-width: 1440px` y `padding` lateral de `32px`) para alinearlos con la barra operativa y el cuerpo del dashboard. No afecta producción ni requiere migraciones.
+## [1.0.0] - 2026-12-10
 
-- Se borra del código el orquestador con sub-loops, que estaba apagado desde D-36 por no cumplir RNF-17: `sub_loop.py`, `nota.py`, sus prompts, `delegar_skill`, `entregar_nota`, el `modo` y `max_iteraciones` de las skills, `AGENT_ORQUESTADOR`, `evaluar_agente --orquestador` y el chequeo de RNF-17 de `comparar_corridas`. La precarga y el contexto del cliente siguen igual. `tomar_pedido` ahora lista `respond_to_customer` en su encabezado, así el modelo ve las mismas tools que antes; cambia `prompt_version` porque cambian los archivos de la skill. Si el `.env` tiene `AGENT_ORQUESTADOR`, se ignora y se puede borrar. No hay nada que migrar.
+Primera versión estable del **Asistente de ventas** (MVP completo): toma pedidos mayoristas por texto, audio y fotos de listas manuscritas en Telegram y en una demo web pública aislada por visitante, con búsqueda tolerante a errores, validación estricta en código antes de confirmar, derivaciones con alertas al operador, dashboard operativo con KPIs/Excel, benchmarks completos (agente, baselines, manuscritos y audio) y despliegue reproducible con Docker y Render Free.
 
-- Unifica el encabezado del dashboard personal con el chat y las trazas: marca, navegación y sesión compartidas, con controles operativos en una barra secundaria sin encabezado duplicado (RF-206).
+**Para desplegar desde la 0.2.0:**
 
-- Dashboard operativo completo en la demo personal: pedidos y detalle, KPIs/gráficos, stock completo, Excel y simulación de estados por cookie. Mantiene ejemplos y pedidos propios aislados, sin administración global ni credenciales del operador (RF-206 a RF-209).
-
-- Audio e imágenes en la demo web personal: adjuntos limitados, grabación de micrófono, lectores existentes y trazas de preprocesamiento separadas; bytes solo en memoria, cuotas e idempotencia compartidas con texto (RF-202 a RF-205).
-
-- La portada destaca los últimos modelos de IA conectados con catálogo, precios, stock y canales conversacionales. El fondo de perfumería se extiende a todas las páginas de la demo con superficies claras para preservar la lectura (RF-201 / CA-336).
+1. Copiá el `docker-compose.prod.yml` de esta versión: actualiza el nombre de la imagen publicada en GHCR a `ghcr.io/fernandomrestelli/asistente-de-ventas:${VERSION}`.
+2. `MESSAGE_GROUP_SECONDS` pasa a `6` s por defecto (para mantener el comportamiento sin espera, fijar `MESSAGE_GROUP_SECONDS=0` en `.env`).
+3. `AUDIO_MARCAS` y `VISION_MARCAS` pasan a `true` por defecto (para desactivar el envío de marcas del catálogo en audios, fijar `AUDIO_MARCAS=false`).
+4. Si en `.env` quedaba `AGENT_ORQUESTADOR` o `WHATSAPP_*`, se ignoran y se pueden borrar.
+5. `PUBLIC_DEMO_ENABLED` queda en `false` por defecto: no afecta producción ni requiere migraciones nuevas de base de datos.
 
 ### Seguridad
 
@@ -27,6 +26,8 @@ Cómo mantenerlo: ver [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ### Agregado
 
+- Dashboard operativo completo en la demo personal: pedidos y detalle, KPIs/gráficos, stock completo, Excel y simulación de estados por cookie. Mantiene ejemplos y pedidos propios aislados, sin administración global ni credenciales del operador (RF-206 a RF-209).
+- Audio e imágenes en la demo web personal: adjuntos limitados, grabación de micrófono, lectores existentes y trazas de preprocesamiento separadas; bytes solo en memoria, cuotas e idempotencia compartidas con texto (RF-202 a RF-205).
 - Soporte para demo 100 % remota en Render Free con acceso por usuario y contraseña (`docs/spec/hosting-demo.md`, `RF-184` a `RF-186`, `CA-314` a `CA-317`, Issue #154): HTTP Basic Auth opcional (`DEMO_AUTH_USER`/`DEMO_AUTH_PASSWORD`) para el Dashboard y API operativa fuera de producción, redirección `GET /` → `/dashboard/ui`, auto-seed idempotente `DEMO_AUTO_SEED` para discos efímeros, bloqueo del botón/endpoint Reset con `DEMO_DISABLE_RESET=true`, banner opcional en el Dashboard con enlace al bot de Telegram (`DEMO_TELEGRAM_BOT_USERNAME`) y a MLflow remoto (`DEMO_MLFLOW_PUBLIC_URL`), soporte de `${PORT:-8000}` en `Dockerfile`, `Dockerfile.mlflow` con Basic Auth, `render.yaml` y guía en `docs/despliegue-demo.md`. No cambia nada en producción (todas las variables son opcionales y se ignoran en `APP_ENV=production`).
 - Catálogo lateral del chat de demo con buscador, precio/stock por sesión y selección que prepara el mensaje sin enviarlo ni gastar IA. Se explican audio y listas manuscritas de la versión completa, y se actualiza el texto de propuesta de valor en la portada (RF-200/RF-201). Incluye un fondo sintético de cosmética optimizado, solo en el chat, con una excepción de ruta exacta en el hook de multimedia. No habilita adjuntos.
 
@@ -86,6 +87,8 @@ Cómo mantenerlo: ver [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ### Cambiado
 
+- Unifica el encabezado del dashboard personal con el chat y las trazas: marca, navegación y sesión compartidas, con controles operativos en una barra secundaria sin encabezado duplicado (RF-206).
+- La portada destaca los últimos modelos de IA conectados con catálogo, precios, stock y canales conversacionales. El fondo de perfumería se extiende a todas las páginas de la demo con superficies claras para preservar la lectura (RF-201 / CA-336).
 - El producto se presenta como Asistente de ventas en el dashboard, la API y los mensajes e instrucciones del agente. Se conservan los identificadores técnicos, los datos y las evidencias históricas (RF-187, CA-318/CA-319). El perfil del bot en Telegram se actualiza manualmente en BotFather.
 
 - Limpieza documental para entrega: `.env.example` alineado con la configuración validada (`openai` / `gpt-4o-mini-transcribe` en audio, `mlx` y requisito de `LLM_VISION_API_KEY` en visión, nota de herramientas dev en `APP_ENV`, alternativa `groq` y referencias `RF-178` / `RF-170` también corregidas en `internal/config.py`); `README.md` actualizado con variables de audio/alertas y enlaces a los benchmarks de agente, audio y presentación v6; `docs/roadmap.md` (diagrama Mermaid corregido y derivación humana en el MVP) y `docs/architecture.md` alineados; enlace roto en `docs/spec/benchmark-manuscritos.md` corregido; secciones duplicadas en `CHANGELOG.md` unificadas; eliminados el borrador ya implementado `docs/plan-mejora-derivaciones.md` y las versiones anteriores `v4`/`v5` de la presentación (queda `presentacion-opcion-3-v6.html`). Solo documentación y comentarios.
@@ -100,6 +103,8 @@ Cómo mantenerlo: ver [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ### Corregido
 
+- `docker-compose.prod.yml` apunta a `ghcr.io/fernandomrestelli/asistente-de-ventas:${VERSION}` en lugar del nombre anterior del repositorio, en línea con la imagen que publica `imagen-release.yml`.
+- Corrige el ancho del encabezado compartido y del pie de `/demo/dashboard` en escritorio (`max-width: 1440px` y `padding` lateral de `32px`) para alinearlos con la barra operativa y el cuerpo del dashboard. No afecta producción ni requiere migraciones.
 - La búsqueda ya no toma el tono «5.0» de una tintura como una medida de 5 litros: «Nordika tintura 5.0» traía los shampoos `X 5 L` y ahora trae la coloración, para confirmar el tono con el cliente (RF-167, CA-283). Junto a `coloracion`, `tintura` o `tinte`, un número con punto y forma de tono solo coincide con un tono escrito en el nombre, y si falta, la pista ya no lista medidas. Las medidas con unidad y los números de una búsqueda sin coloración no cambian, y `evaluar_busqueda` da lo mismo que antes.
 - La búsqueda encuentra el protector térmico con «termoprotector», junto o separado, y una palabra de hasta 6 letras con la primera cambiada ya no se aproxima a otra: «tijera» no ofrece la máscara «ligera» (RF-37, RF-158, CA-275, CA-276). Como «termoprotector» salió de un caso reservado, los reservados de `mensajes`, `pedidos` y el tema `rubro` se regeneraron con otra semilla (D-50).
 - El asistente ya no pregunta «¿es el SHAMPOO ARGAN X 5 L?» cuando el cliente escribió «sh argán bidón 5l» (RF-158, CA-266 a CA-269). El envase (bidón, caja, frasco, pote, botella) ya no cuenta en la búsqueda, en lo que escribe el cliente ni en el nombre del catálogo; «ox» es oxidante; «de kilo» y «de litro» son 1 kg y 1 l, y «protector de calor» es el protector térmico. Antes esos renglones quedaban como aproximados y el asistente pedía confirmar productos que coincidían en todo lo demás. **Cambia lo que ve el cliente:** menos preguntas en pedidos largos. No hay nada que migrar al desplegar.
@@ -112,6 +117,11 @@ Cómo mantenerlo: ver [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 - Un pedido se registra solo si el cliente lo aceptó de verdad, aunque el modelo se confunda (RF-111, CA-183 a CA-188). Antes, si el modelo llamaba a `armar_pedido` con un «dale, pero que sean 3 y solo si llega el lunes», o con el «sí» que contestaba «¿la de 1 kilo?», la propuesta anterior quedaba registrada: la regla estaba solo en BR-06. Ahora el backend comprueba el mensaje antes de crear la orden y, si dice algo más que aceptar o contesta una pregunta, no registra: el modelo responde, o el sistema vuelve a mostrar la propuesta y pide la confirmación. Puede sumar una confirmación cuando el cliente acepta con palabras que no están en la lista. En las trazas aparece como `aceptacion_no_clara`. No hay nada que migrar al desplegar.
 - La propuesta sale de lo que el asistente buscó (RF-112 a RF-114, CA-189 a CA-198). Antes alcanzaba con que el producto existiera y tuviera stock: el modelo podía proponer uno que nadie buscó, elegir la medida por el cliente, cruzar los productos de dos renglones o cambiar una cantidad. Ahora el backend devuelve `sku_no_buscado`, `opcion_sin_elegir` (también en la nota de un sub-loop) o `cantidad_distinta`, y el modelo busca de nuevo, pregunta o corrige. Los dos últimos se aceptan si insiste y quedan en el log y en la traza. Puede sumar alguna vuelta o una pregunta al cliente. No hay nada que migrar al desplegar.
 - Spec de mejoras del diseño agéntico en `docs/spec/mejoras-clase7.md`, a partir de la clase 7 de IA Agéntica: diagnóstico de cada concepto con referencias al código, lo que ya resolvió el PR #115 y 16 mejoras priorizadas, cada una con su criterio de aceptación. Las primeras son medir lo mismo que controlan los topes (con los sub-loops, por turno y con el motivo del cierre), correr la línea de base, fijar los topes del turno con esos datos, un camino sin loop para los pedidos que la precarga resuelve enteros y un prefijo estable para el caché. Solo es el documento: no cambia el comportamiento.
+
+### Eliminado
+
+- Se borra código que nada usaba: `revisar_entrada`, `extract_text_from_image`, `UpdateOrderStatusInput`, `DerivationReason`, `CASES` de `evaluar_agente`, `PRECIO_LLM_DEFAULT` de `evaluar_audio`, la tool `cancelar_pedido` (el agente nunca la tuvo registrada; CA-52 queda retirado y las órdenes se siguen cancelando por la API) y `build_summary` (sus tests ahora cubren `build_proposal_detail`, que arma el mismo detalle con precios y total). No cambia el comportamiento.
+- Se borra del código el orquestador con sub-loops, que estaba apagado desde D-36 por no cumplir RNF-17: `sub_loop.py`, `nota.py`, sus prompts, `delegar_skill`, `entregar_nota`, el `modo` y `max_iteraciones` de las skills, `AGENT_ORQUESTADOR`, `evaluar_agente --orquestador` y el chequeo de RNF-17 de `comparar_corridas`. La precarga y el contexto del cliente siguen igual. `tomar_pedido` ahora lista `respond_to_customer` en su encabezado, así el modelo ve las mismas tools que antes; cambia `prompt_version` porque cambian los archivos de la skill. Si el `.env` tiene `AGENT_ORQUESTADOR`, se ignora y se puede borrar. No hay nada que migrar.
 
 ## [0.2.0] - 2026-11-23
 
@@ -283,7 +293,8 @@ Primera versión publicada. Reúne la base del proyecto y la beta del agente de 
 - Documentación en `CONTRIBUTING.md` sobre gestión de secretos en desarrollo y producción, uso de correos `noreply` en commits y procedimiento ante filtraciones.
 - El webhook de WhatsApp valida la firma `X-Hub-Signature-256` de Meta (nueva variable `WHATSAPP_APP_SECRET`) y compara el token de verificación en tiempo constante.
 
-[Sin publicar]: https://github.com/FernandoMRestelli/norma-agentic-ai/compare/v0.2.0...develop
-[0.2.0]: https://github.com/FernandoMRestelli/norma-agentic-ai/compare/v0.1.1...v0.2.0
-[0.1.1]: https://github.com/FernandoMRestelli/norma-agentic-ai/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/FernandoMRestelli/norma-agentic-ai/releases/tag/v0.1.0
+[Sin publicar]: https://github.com/FernandoMRestelli/asistente-de-ventas/compare/v1.0.0...develop
+[1.0.0]: https://github.com/FernandoMRestelli/asistente-de-ventas/compare/v0.2.0...v1.0.0
+[0.2.0]: https://github.com/FernandoMRestelli/asistente-de-ventas/compare/v0.1.1...v0.2.0
+[0.1.1]: https://github.com/FernandoMRestelli/asistente-de-ventas/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/FernandoMRestelli/asistente-de-ventas/releases/tag/v0.1.0
