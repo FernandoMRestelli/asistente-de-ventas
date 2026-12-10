@@ -151,3 +151,7 @@ def test_plantilla_compartida_csp_y_credencial_no_expuesta():
     assert web.get("/demo/assets/chart-4.4.3.min.js").status_code == 200
     assert web.get("/demo/assets/page").status_code == 404
     assert "tailwind" not in resources()["page"]
+    dashboard_css = web.get("/demo/assets/dashboard-style.css").text
+    assert ".personal-demo-shell {max-width:1440px;margin:0 auto;padding:28px 32px 0;width:100%;" in dashboard_css
+    assert ".personal-dashboard-toolbar {max-width:1440px;width:100%;margin:0 auto;padding:12px 32px;" in dashboard_css
+    assert ".personal-demo-integration {max-width:1440px;width:100%;margin:0 auto;padding:20px 32px;" in dashboard_css
