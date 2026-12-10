@@ -9,7 +9,7 @@ import pytest
 from internal.schemas.catalog_schema import StockCheck
 from internal.schemas.order_schema import Channel, DraftStatus, MessageType
 from internal.services.message_service import normalize_text
-from internal.services.validation_service import build_summary
+from internal.services.validation_service import build_proposal_detail
 from tests import datos_sinteticos as ds
 
 
@@ -29,7 +29,7 @@ def test_un_borrador_nace_sin_confirmar(canal):
 @pytest.mark.parametrize("items", [1, 3, 10])
 def test_el_resumen_muestra_cada_item_del_borrador(canal, items):
     draft = ds.borrador(ds.catalogo(), items=items, canal=canal)
-    summary = build_summary(draft)
+    summary = build_proposal_detail(draft)
     for item in draft.items:
         assert f"{item.quantity} x {item.product_name} {item.presentation}" in summary
 
@@ -38,7 +38,7 @@ def test_el_resumen_no_depende_de_productos_ajenos_al_borrador():
     catalogo = ds.catalogo()
     draft = ds.borrador(catalogo)
     ajeno = next(p for p in catalogo if p.sku not in {i.sku for i in draft.items})
-    assert build_summary(draft) == build_summary(ds.borrador(ds.sin_stock(catalogo, ajeno.sku)))
+    assert build_proposal_detail(draft) == build_proposal_detail(ds.borrador(ds.sin_stock(catalogo, ajeno.sku)))
 
 
 def test_normalizar_texto_es_idempotente():

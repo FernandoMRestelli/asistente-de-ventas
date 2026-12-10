@@ -153,12 +153,6 @@ def download_media(media_url: str) -> bytes:
     raise ImagenIlegible("Todavía no se pueden bajar imágenes de este canal")
 
 
-def extract_text_from_image(media_url: str, caption: str | None = None) -> str:
-    """Lee la imagen con el modelo de LLM_VISION_PROVIDER y devuelve el texto para el agente, con el epígrafe
-    (si lo hay) adelante. Lanza ImagenIlegible si no hay nada que leer."""
-    return leer_imagen_del_mensaje(media_url, caption).texto
-
-
 def leer_imagen_del_mensaje(media_url: str, caption: str | None = None, external_id: str | None = None) -> Entrada:
     """Baja y lee la imagen. Devuelve el texto para el agente, con el epígrafe (si lo hay) adelante, y la lectura
     si trae renglones. Lanza ImagenIlegible si no hay nada que leer."""

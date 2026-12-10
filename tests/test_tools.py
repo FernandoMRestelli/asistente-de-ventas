@@ -603,7 +603,7 @@ def test_tool_escalate_to_human():
 
 
 def test_tool_escalate_to_human_rechaza_motivo_invalido():
-    """EscalateToHumanInput solo acepta los motivos tipificados en DerivationReason."""
+    """EscalateToHumanInput solo acepta los motivos tipificados en LlmDerivationReason."""
     ctx = tool_registry.TurnContext(
         customer_id="c2",
         channel=Channel.TELEGRAM,

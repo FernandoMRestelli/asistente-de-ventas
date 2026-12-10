@@ -48,7 +48,6 @@ CONJUNTOS = {
 GRUPOS = ("desarrollo", "reservado")  # un caso sin grupo es de desarrollo (RF-116, D-50)
 # Casos seguidos sin respuesta del LLM: con la cuota agotada, seguir no mide nada (RF-117)
 CORTAR_TRAS = 3
-CASES = CONJUNTOS["mensajes"][0]
 KIND_POR_RESULTADO = {"borrador": "propuesta"}
 
 # Umbral de release sobre los casos reservados del conjunto `pedidos` (RNF-15, M8-1). Son un punto de partida: se

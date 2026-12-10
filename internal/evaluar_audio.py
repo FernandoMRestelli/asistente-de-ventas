@@ -33,7 +33,6 @@ CATALOGO_DEFAULT = Path("data_example/catalogo_test.csv")
 SALIDA_DIR_DEFAULT = Path("data/benchmark_audio")
 
 # Tarifas por defecto (OpenAI: gpt-6-luna + gpt-4o-mini-transcribe)
-PRECIO_LLM_DEFAULT = (0.125, 0.50)  # USD por 1M tokens (entrada sin descuento caché, salida)
 PRECIO_STT_MIN_DEFAULT = 0.003  # USD por minuto (gpt-4o-mini-transcribe; whisper-1 es 0.006)
 MAX_USD_DEFAULT = 0.60
 MAX_LLAMADAS_DEFAULT = 250
