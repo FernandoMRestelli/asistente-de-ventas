@@ -8,6 +8,8 @@ Cómo mantenerlo: ver [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ## [Sin publicar]
 
+- Se borra código que nada usaba: `revisar_entrada`, `extract_text_from_image`, `UpdateOrderStatusInput`, `DerivationReason`, `CASES` de `evaluar_agente`, `PRECIO_LLM_DEFAULT` de `evaluar_audio`, la tool `cancelar_pedido` (el agente nunca la tuvo registrada; CA-52 queda retirado y las órdenes se siguen cancelando por la API) y `build_summary` (sus tests ahora cubren `build_proposal_detail`, que arma el mismo detalle con precios y total). No cambia el comportamiento.
+
 - Se borra del código el orquestador con sub-loops, que estaba apagado desde D-36 por no cumplir RNF-17: `sub_loop.py`, `nota.py`, sus prompts, `delegar_skill`, `entregar_nota`, el `modo` y `max_iteraciones` de las skills, `AGENT_ORQUESTADOR`, `evaluar_agente --orquestador` y el chequeo de RNF-17 de `comparar_corridas`. La precarga y el contexto del cliente siguen igual. `tomar_pedido` ahora lista `respond_to_customer` en su encabezado, así el modelo ve las mismas tools que antes; cambia `prompt_version` porque cambian los archivos de la skill. Si el `.env` tiene `AGENT_ORQUESTADOR`, se ignora y se puede borrar. No hay nada que migrar.
 
 - Unifica el encabezado del dashboard personal con el chat y las trazas: marca, navegación y sesión compartidas, con controles operativos en una barra secundaria sin encabezado duplicado (RF-206).

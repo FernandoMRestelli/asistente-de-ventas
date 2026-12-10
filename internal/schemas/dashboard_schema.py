@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from internal.schemas.order_schema import MAX_LINE_NOTE_LENGTH, MAX_ORDER_NOTES_LENGTH, MAX_QUANTITY, OrderStatus
+from internal.schemas.order_schema import MAX_LINE_NOTE_LENGTH, MAX_ORDER_NOTES_LENGTH, MAX_QUANTITY
 
 
 class DashboardSummary(BaseModel):
@@ -151,10 +151,6 @@ class ConversationResolveRequest(BaseModel):
         default=False,
         description="Si es True (y reactivate_bot es False), cierra la conversación en estado 'resuelta'",
     )
-
-
-class UpdateOrderStatusInput(BaseModel):
-    status: OrderStatus
 
 
 class TimeSeriesPoint(BaseModel):

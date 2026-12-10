@@ -236,14 +236,6 @@ def build_proposal_detail(draft: OrderDraft) -> str:
     return "\n".join(lines)
 
 
-def build_summary(draft: OrderDraft) -> str:
-    lines = ["Esto es lo que entendí:", *_lines_and_total(draft.items, "Total estimado", draft.discount_percentage)]
-    if draft.notes:
-        lines.append(f"Notas: {draft.notes}")
-    lines.append("¿Confirmás el pedido o querés corregir algo?")
-    return "\n".join(lines)
-
-
 def build_order_message(order: Order) -> str:
     """Mensaje final: muestra lo que quedó registrado, sin depender de lo que escribió el LLM (RF-11, D-04)."""
     lines = ["Listo, pedido hecho:", *_lines_and_total(order.items, "Total", order.discount_percentage)]

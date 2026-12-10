@@ -259,15 +259,6 @@ class DiscardOrderDraftInput(BaseModel):
 
 # Motivos que puede emitir el LLM en escalate_to_human
 LlmDerivationReason = Literal["solicitud_humano", "condicion_comercial", "reclamo", "otro"]
-# Conjunto completo de motivos de derivación para agrupación en dashboard (incluye los del backend)
-DerivationReason = Literal[
-    "solicitud_humano",
-    "condicion_comercial",
-    "reclamo",
-    "otro",
-    "fallas_repetidas",
-    "aclaraciones_repetidas",
-]
 
 
 class EscalateToHumanInput(BaseModel):

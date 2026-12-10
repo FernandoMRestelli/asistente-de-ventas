@@ -114,8 +114,8 @@ Dentro del turno:
   - `ContextoTurno`: lo que el validador necesita del turno (SKU y precios vistos, productos que no alcanzaron y
     rechazos hechos), armado con `contexto_turno(state)` a partir de los mensajes del turno.
   - `rechazar(rechazos) -> ToolFailure` con código `respuesta_rechazada`, y `mensaje_seguro(propuesta)`.
-  - `limpiar_nombre(nombre) -> str | None`, `detectar_intento(texto) -> list[str]` y `revisar_entrada(...)`
-    con el limitador por cliente.
+  - `limpiar_nombre(nombre) -> str | None`, `detectar_intento(texto) -> list[str]`, y `revisar_rafaga(...)` (con el
+    limitador por cliente) y `revisar_largo(...)`.
 - `TurnContext` (en `tool_registry`) suma el campo `turno: ContextoTurno`. Lo arma el grafo; el resto de las tools
   no lo usa.
 - `respond_to_customer` puede devolver el error nuevo `respuesta_rechazada` con `details.reglas: list[str]`.
