@@ -366,10 +366,6 @@ def evaluar_caso(
         "tokens_salida": outcome.tokens_salida,
         "latencia_ms": latencia_ms,
         "llamadas_llm": llamadas_total,
-        "llamadas_sub_loop": 0,
-        "llamadas_sub_loop_ultimo_turno": 0,
-        "tokens_entrada_sub_loop": 0,
-        "tokens_salida_sub_loop": 0,
         "tokens_entrada_total": tokens_in_total,
         "tokens_salida_total": tokens_out_total,
         "errores": "json_invalido" if json_invalidos else "",
@@ -554,7 +550,6 @@ def main(argv: list[str] | None = None) -> int:
             "proveedor": proveedor,
             "modelo": modelo_nombre,
             "prompt_version": prompt_version,
-            "orquestador": False,
             "max_iteraciones": 1,
             "baseline_modo": modo,
         }

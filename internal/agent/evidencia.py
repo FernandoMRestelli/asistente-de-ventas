@@ -15,7 +15,7 @@ from langchain_core.messages import AnyMessage, ToolMessage
 from internal.agent import guardrails
 from internal.tools.catalog_tools import SCORE_SEGURO
 
-# Las tools que muestran productos. `respond_to_customer`, `delegar_skill` y las demás no son una búsqueda
+# Las tools que muestran productos. `respond_to_customer` y las demás no son una búsqueda
 TOOLS = frozenset(
     {"search_products", "buscar_renglones", "get_product", "check_stock", "explorar_catalogo", "pedidos_anteriores"}
 )
@@ -46,25 +46,10 @@ class Evidencia:
                 self._sumar_varias(muestra, completas=data.get("total_productos") == len(muestra))
 
     def sumar_nota(self, nota: dict[str, Any]) -> None:
-        """Suma la nota de búsqueda de la precarga o la de un sub-loop, que ya pasó por estos controles."""
-        if "resultados" in nota:
-            self._ver(nota["resultados"])
-            for resultado in nota["resultados"]:
-                self._sumar_renglon(resultado)
-            return
-        entregada = nota.get("nota") or {}
-        self._ver(entregada.get("resueltos") or [])
-        self.vistos |= set(nota.get("faltantes") or {})
-        for resuelto in entregada.get("resueltos") or []:
-            if (n := resuelto.get("renglon")) is None:
-                self.definidos.add(resuelto["sku"])
-            else:
-                self.por_renglon.setdefault(n, set()).add(resuelto["sku"])
-        for pendiente in entregada.get("pendientes") or []:
-            self._sumar_varias(pendiente["opciones"], completas=False)
-            self.vistos |= set(pendiente["opciones"])
-            if (n := pendiente.get("renglon")) is not None:
-                self.por_renglon.setdefault(n, set())
+        """Suma la nota de búsqueda de la precarga: sus resultados cuentan como los de `buscar_renglones`."""
+        self._ver(nota["resultados"])
+        for resultado in nota["resultados"]:
+            self._sumar_renglon(resultado)
 
     def _ver(self, datos: Any) -> None:
         turno = guardrails.ContextoTurno()

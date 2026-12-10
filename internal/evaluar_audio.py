@@ -331,7 +331,6 @@ def main(argv: list[str] | None = None) -> int:
     os.environ["AUDIO_ENABLED"] = "true"
     os.environ["AUDIO_PROVIDER"] = args.audio_provider
     os.environ["AUDIO_MODEL"] = args.audio_model
-    os.environ["AGENT_ORQUESTADOR"] = "false"
     os.environ["AGENT_MAX_ITERATIONS"] = str(args.max_iteraciones)
     os.environ["AGENT_MAX_SECONDS_PER_TURN"] = "90"
     os.environ["AGENT_MAX_TOKENS_PER_TURN"] = "60000"

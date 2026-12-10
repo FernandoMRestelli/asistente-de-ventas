@@ -151,7 +151,6 @@ cliente distinto (`telegram:<id>`).
 |---|---|---|
 | `MESSAGE_GROUP_SECONDS` | Espera más mensajes seguidos del mismo cliente antes de contestar (máx. 20 s) | `6` s (`0`: contesta cada mensaje) |
 | `AGENT_MAX_ITERATIONS`, `AGENT_MAX_SECONDS_PER_TURN`, `AGENT_MAX_TOKENS_PER_TURN` | Tope de cada respuesta del agente | `50`, `300` s y `200000` tokens |
-| `AGENT_ORQUESTADOR` | Turno con orquestador y sub-loops ([spec](docs/spec/orquestador-y-sub-loops.md)) | `false` |
 | `CONVERSATION_TIMEOUT_HOURS` | Horas sin actividad antes de descartar un borrador abierto | `24` |
 
 ### Monitoreo con MLflow

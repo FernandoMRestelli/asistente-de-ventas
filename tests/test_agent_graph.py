@@ -766,13 +766,6 @@ def test_el_tope_de_tokens_es_por_turno(catalogo, tope_de_tokens):
     assert "search_products" in modelo.ofrecidas[3]
 
 
-def test_los_tokens_de_los_sub_loops_cuentan():
-    """CA-209: lo que gastó un sub-loop está en su nota."""
-    notas = [{"tipo": "busqueda"}, {"tipo": "sub_loop", "tokens_entrada": 700, "tokens_salida": 50}]
-    mensajes = [HumanMessage(content="hola"), _con_uso(_ai(), 100, 10)]
-    assert graph._tokens_del_turno({"messages": mensajes, "inicio_turno": 0, "notas_turno": notas}) == 860
-
-
 def _busca(n, **args):
     return _ai({**_call("search_products", **args), "id": f"busca-{n}"})
 

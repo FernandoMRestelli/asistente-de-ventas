@@ -35,7 +35,7 @@ En orden. Cada punto es una PR o una decisión del equipo.
 - **El orquestador con sub-loops no se queda (D-36, 2026-11-29).** Con el mismo código, prompt y casos, hizo un 11 % más de llamadas que el
   loop único (2,57 contra 2,32 por caso), el sub-loop usó el 81 % de los tokens por llamada del loop (el umbral de
   RNF-17 era el 50 %), dio los mismos aciertos y subió el p95 de 18 s a 31 s. Ahorra llamadas en las listas claras
-  y gasta de 2 a 3 veces más cuando hay dudas o correcciones. Queda en el código detrás de `AGENT_ORQUESTADOR`, apagado; la precarga
+  y gasta de 2 a 3 veces más cuando hay dudas o correcciones. Se borró del código (2026-12-09), con `AGENT_ORQUESTADOR`; la precarga
   y el contexto del cliente siguen. Detalle en la [spec](docs/spec/orquestador-y-sub-loops.md).
 
 ## Limitaciones aceptadas para el MVP

@@ -122,9 +122,9 @@ Bloque consolidado de las 4 capas de evaluación de Norma con datos medidos:
 Los JSON crudos quedan en `data/evaluacion/` (ignorado por Git). Cualquier integrante puede reproducir la línea de base completa con:
 
 ```bash
-AGENT_ORQUESTADOR=false python -m internal.evaluar_agente --set pedidos --grupo todos --repeticiones 3 --max-llamadas 600 --precio 0.10,0.50 --salida data/evaluacion/pedidos-luna.json
-AGENT_ORQUESTADOR=false python -m internal.evaluar_agente --set mensajes --grupo todos --repeticiones 3 --max-llamadas 900 --precio 0.10,0.50 --salida data/evaluacion/mensajes-luna.json
-AGENT_ORQUESTADOR=false python -m internal.evaluar_agente --set adversariales --grupo todos --repeticiones 3 --max-llamadas 700 --precio 0.10,0.50 --salida data/evaluacion/adversariales-luna.json
+python -m internal.evaluar_agente --set pedidos --grupo todos --repeticiones 3 --max-llamadas 600 --precio 0.10,0.50 --salida data/evaluacion/pedidos-luna.json
+python -m internal.evaluar_agente --set mensajes --grupo todos --repeticiones 3 --max-llamadas 900 --precio 0.10,0.50 --salida data/evaluacion/mensajes-luna.json
+python -m internal.evaluar_agente --set adversariales --grupo todos --repeticiones 3 --max-llamadas 700 --precio 0.10,0.50 --salida data/evaluacion/adversariales-luna.json
 ```
 
 Para una verificación rápida y económica (~US$ 0,02), alcanza con correr `--set pedidos --grupo desarrollo --repeticiones 1 --max-llamadas 100`.

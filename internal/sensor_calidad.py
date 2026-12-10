@@ -55,8 +55,8 @@ def medir_turnos(turnos: list[dict[str, Any]], precio: tuple[float, float] | Non
     def con_rescate(prefijo: str) -> float:
         return _pct(sum(any(r.startswith(prefijo) for r in del_turno) for del_turno in rescates), total)
 
-    entrada = sum((t.get("tokens_entrada") or 0) + (t.get("tokens_entrada_sub_loop") or 0) for t in turnos)
-    salida = sum((t.get("tokens_salida") or 0) + (t.get("tokens_salida_sub_loop") or 0) for t in turnos)
+    entrada = sum(t.get("tokens_entrada") or 0 for t in turnos)
+    salida = sum(t.get("tokens_salida") or 0 for t in turnos)
     medidas: dict[str, Any] = {
         "turnos": total,
         "error_pct": _pct(kinds["error"], total),

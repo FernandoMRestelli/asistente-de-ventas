@@ -193,7 +193,6 @@ class DemoSessions:
                 "operator_telegram_chat_id": None,
                 "mlflow_enabled": False,
                 "mlflow_trace_text": False,
-                "agent_orquestador": False,
                 "agent_max_iterations": min(self.settings.agent_max_iterations, 6),
                 "agent_max_seconds_per_turn": min(self.settings.agent_max_seconds_per_turn, 60),
                 "agent_max_tokens_per_turn": min(self.settings.agent_max_tokens_per_turn or 16000, 16000),
