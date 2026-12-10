@@ -21,7 +21,6 @@ from internal.agent import (
     guardrails,
     observabilidad,
     precarga,
-    sub_loop,
     tool_registry,
 )
 from internal.agent.state import EstadoNorma
@@ -178,7 +177,6 @@ def encaminar(state: EstadoNorma) -> dict[str, Any]:
         "renglones": renglones + nuevos,
         "lectura": None,
         "notas_turno": [],
-        "iteraciones_sub_loop": 0,
     }
 
 
@@ -245,15 +243,13 @@ def descubrir_tools(state: EstadoNorma, config: RunnableConfig) -> dict[str, Any
     if not state.get("iteraciones"):
         _registrar_intento(state, config)
     iteraciones = state.get("iteraciones", 0)
-    # Las vueltas de los sub-loops cuentan para el tope del turno (RF-93); el cierre cuenta las del orquestador
-    usadas = iteraciones + state.get("iteraciones_sub_loop", 0)
     if (cierre_desde := state.get("cierre_desde")) is not None:
         if iteraciones >= cierre_desde + ITERACIONES_CIERRE:
             logger.warning("Agente: tampoco pudo responder después de agotar el presupuesto del turno")
             return _failure(state)
         return {"tools_disponibles": [TOOL_CIERRE]}
     motivo = None
-    if usadas >= max_iteraciones():
+    if iteraciones >= max_iteraciones():
         motivo = "iteraciones"
         logger.warning("Agente: se alcanzó el tope de %d iteraciones, cierra con lo encontrado", max_iteraciones())
     elif _reloj() - state.get("turno_desde", _reloj()) > max_segundos_turno():
@@ -270,25 +266,17 @@ def descubrir_tools(state: EstadoNorma, config: RunnableConfig) -> dict[str, Any
         with observabilidad.paso("cierre", "CHAIN", motivo=motivo, iteraciones=iteraciones):
             pass
         return {"cierre_desde": iteraciones, "tools_disponibles": [TOOL_CIERRE]}
-    orquestador = tool_registry.orquestador_activo()
-    return {"tools_disponibles": tool_registry.available(state.get("skills_activas", []), orquestador)}
+    return {"tools_disponibles": tool_registry.available(state.get("skills_activas", []))}
 
 
 def _del_turno(state: EstadoNorma) -> list[Any]:
     return state["messages"][state.get("inicio_turno", 0) :]
 
 
-def _tokens_del_turno(state: EstadoNorma, notas: list[dict[str, Any]] | None = None) -> int:
-    """Lo que gastó el turno hasta acá: el loop principal y los sub-loops (RF-122).
-
-    `notas` reemplaza las del estado: mientras corren las tools, las de los sub-loops que ya delegó esta respuesta.
-    """
+def _tokens_del_turno(state: EstadoNorma) -> int:
+    """Lo que gastó el turno hasta acá, en tokens de entrada y salida (RF-122)."""
     usos = [m.usage_metadata for m in _del_turno(state) if isinstance(m, AIMessage) and m.usage_metadata]
-    if notas is None:
-        notas = state.get("notas_turno") or []
-    return sum(uso.get("input_tokens", 0) + uso.get("output_tokens", 0) for uso in usos) + sum(
-        nota.get("tokens_entrada", 0) + nota.get("tokens_salida", 0) for nota in notas
-    )
+    return sum(uso.get("input_tokens", 0) + uso.get("output_tokens", 0) for uso in usos)
 
 
 def _ya_llamadas(messages: list[Any]) -> set[str]:
@@ -399,38 +387,7 @@ def _contexto_validacion(state: EstadoNorma) -> guardrails.ContextoTurno:
     return turno
 
 
-def _plazo_vencido(state: EstadoNorma) -> bool:
-    return _reloj() - state.get("turno_desde", _reloj()) > max_segundos_turno()
-
-
 def build_graph(model: BaseChatModel, checkpointer: BaseCheckpointSaver) -> CompiledStateGraph:
-    def delegador(state: EstadoNorma) -> tool_registry.Delegar:
-        """`delegar_skill` corre el sub-loop con el mismo modelo (D-38) y lo que le queda al turno (RF-93)."""
-        entrada = state["messages"][state.get("inicio_turno", 0)]
-        opciones_previas = list(state.get("opciones_previas") or [])
-
-        def delegar(skill, encargo, numeros, ctx):
-            usadas = state.get("iteraciones", 0) + ctx.iteraciones_sub_loop
-            # Lo que gastaron el orquestador y los sub-loops anteriores, también los de esta misma respuesta (RF-122)
-            tope_tokens = get_settings().agent_max_tokens_per_turn
-            tokens = max(tope_tokens - _tokens_del_turno(state, ctx.notas_turno), 0) if tope_tokens > 0 else None
-            return sub_loop.correr(
-                model,
-                skill,
-                encargo,
-                numeros,
-                ctx,
-                contexto=state.get("contexto_cliente"),
-                ultimo_mensaje=entrada.text,
-                opciones_previas=opciones_previas,
-                opciones_texto=context.opciones_previas(opciones_previas),
-                presupuesto=max(max_iteraciones() - usadas, 0),
-                plazo_vencido=lambda: _plazo_vencido(state),
-                tokens_disponibles=tokens,
-            )
-
-        return delegar
-
     def llamar_modelo(state: EstadoNorma) -> dict[str, Any]:
         iterations = state.get("iteraciones", 0) + 1
         with observabilidad.paso("llm", "CHAT_MODEL", iteracion=iterations) as paso:
@@ -438,7 +395,7 @@ def build_graph(model: BaseChatModel, checkpointer: BaseCheckpointSaver) -> Comp
                 # El modelo tiene que elegir una tool (RF-61): el texto suelto queda como red de seguridad
                 message = model.bind_tools(
                     tool_registry.schemas(state["tools_disponibles"]), tool_choice="any"
-                ).invoke(context.build_messages(state, tool_registry.orquestador_activo()))
+                ).invoke(context.build_messages(state))
             # Cada proveedor lanza sus propios errores; el mensaje puede traer texto del cliente
             except Exception as exc:
                 logger.warning("Agente: falló el LLM (%s)", type(exc).__name__)
@@ -490,11 +447,6 @@ def build_graph(model: BaseChatModel, checkpointer: BaseCheckpointSaver) -> Comp
         ctx.opciones_rechazadas = _rechazos(del_turno, tool_registry.CODIGO_OPCION)
         ctx.cantidades_rechazadas = _rechazos(del_turno, tool_registry.CODIGO_CANTIDAD)
         ctx.evidencia = evidencia.del_turno(del_turno, state.get("notas_turno") or [])
-        ctx.orquestador = tool_registry.orquestador_activo()
-        ctx.notas_turno = list(state.get("notas_turno") or [])
-        ctx.iteraciones_sub_loop = state.get("iteraciones_sub_loop", 0)
-        if ctx.orquestador:
-            ctx.delegar = delegador(state)
         messages: list[Any] = []
         ya_llamadas = _ya_llamadas(del_turno)
         for call in state["messages"][-1].tool_calls:
@@ -508,17 +460,7 @@ def build_graph(model: BaseChatModel, checkpointer: BaseCheckpointSaver) -> Comp
                     paso.resultado_tool(call["args"], result)
             elif ctx.resultado == "continuar":
                 with observabilidad.paso(call["name"], "TOOL", iteracion=state.get("iteraciones")) as paso:
-                    try:
-                        result = tool_registry.execute(call["name"], call["args"], ctx)
-                    except tool_registry.FallaSubLoop:
-                        # Como una falla del LLM del orquestador: la propuesta vigente no cambia (§7)
-                        paso.fallo("falla_sub_loop")
-                        return {
-                            **_failure(state),
-                            "notas_turno": ctx.notas_turno,
-                            "iteraciones_sub_loop": ctx.iteraciones_sub_loop,
-                            "resultado": "continuar",
-                        }
+                    result = tool_registry.execute(call["name"], call["args"], ctx)
                     paso.resultado_tool(call["args"], result)
             else:
                 # Cada llamada necesita su resultado, pero la primera tool terminal que tiene éxito cierra el turno
@@ -565,8 +507,6 @@ def build_graph(model: BaseChatModel, checkpointer: BaseCheckpointSaver) -> Comp
             "propuesta_pendiente_mostrar": ctx.propuesta_pendiente_mostrar,
             "aclaraciones_seguidas": aclaraciones,
             "resultado": ctx.resultado,
-            "notas_turno": ctx.notas_turno,
-            "iteraciones_sub_loop": ctx.iteraciones_sub_loop,
             **_tras_registrar(ctx.order_id),
         }
 
@@ -584,7 +524,6 @@ def build_graph(model: BaseChatModel, checkpointer: BaseCheckpointSaver) -> Comp
             "inicio_turno": len(state["messages"]),
             "skills_activas": [],
             "iteraciones": 0,
-            "iteraciones_sub_loop": 0,
             "notas_turno": [],
             "cierre_desde": None,
             "fallas": state.get("fallas", 0) if state.get("falla_turno") else 0,

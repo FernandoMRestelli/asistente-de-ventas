@@ -597,11 +597,8 @@ def test_pedido_nuevo_no_hereda_notas(catalogo):
     assert reply_tools.respond_to_customer(data, "cliente-nuevo", Channel.TELEGRAM, None).notes is None
 
 
-@pytest.mark.parametrize("orquestador", [False, True])
-def test_observaciones_al_confirmar_llegan_a_notas_de_la_orden(catalogo, monkeypatch, orquestador):
+def test_observaciones_al_confirmar_llegan_a_notas_de_la_orden(catalogo):
     """Observaciones: agregar retiro/pago requiere mostrar notas antes del OK; se persisten en la fila."""
-    monkeypatch.setenv("AGENT_ORQUESTADOR", str(orquestador).lower())
-    get_settings.cache_clear()
     notas = "Cliente solicita retiro mañana a la mañana; indica que paga como siempre. Sujeto a validación del negocio"
     lineas = [{"sku": SKU_SHAMPOO, "quantity": 2}]
     agent = NormaAgent(

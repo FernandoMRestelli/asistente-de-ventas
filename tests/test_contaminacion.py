@@ -23,7 +23,7 @@ from tests import casos_reservados
 
 RAIZ = Path(__file__).resolve().parent.parent
 DATOS = RAIZ / "data_example"
-# Lo que lee el LLM: el system prompt, el del orquestador y el del sub-loop, cada skill, sus BR y sus datos
+# Lo que lee el LLM: el system prompt, cada skill, sus BR y sus datos
 PROMPTS = sorted([*(RAIZ / "internal" / "agent").glob("*.md"), *(RAIZ / "internal" / "skills").rglob("*.md")])
 # Los conjuntos que comparten catálogo se comparan entre sí: una consulta de búsqueda puede filtrar un adversarial
 FAMILIAS = {

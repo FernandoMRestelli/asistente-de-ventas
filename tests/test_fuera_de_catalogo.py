@@ -14,9 +14,8 @@ from langchain_core.language_models.fake_chat_models import FakeMessagesListChat
 from langgraph.checkpoint.memory import InMemorySaver
 
 from internal import evaluar_agente
-from internal.agent import nota
 from internal.agent.norma_agent import NormaAgent
-from internal.schemas.agent_schema import EntregarNotaInput, MotivoAfuera, RespondToCustomerInput
+from internal.schemas.agent_schema import MotivoAfuera, RespondToCustomerInput
 from internal.schemas.catalog_schema import Product
 from internal.schemas.order_schema import Channel
 from internal.services import order_service, sheets_service, skill_service
@@ -57,10 +56,7 @@ def test_br04_separa_los_tres_casos():
     skill = skill_service.get_skills()["tomar_pedido"]
     for situacion in ("Del rubro, no cargado", "Fuera del rubro", "Agotado"):
         assert f"**{situacion}:**" in skill.instrucciones, situacion
-    for texto in (skill.instrucciones, skill.respuesta):
-        assert "no lo trabajamos" not in texto and "no la trabajamos" not in texto
-    for motivo in MOTIVOS_NUEVOS:
-        assert f"`{motivo}`" in skill.respuesta and f"`{motivo}`" in skill.sub_loop
+    assert "no lo trabajamos" not in skill.instrucciones and "no la trabajamos" not in skill.instrucciones
 
 
 def test_br01_ofrece_anotarlo():
@@ -73,19 +69,17 @@ def test_br01_ofrece_anotarlo():
 
 @pytest.mark.parametrize("motivo", MOTIVOS_NUEVOS)
 def test_los_motivos_validan_en_el_esquema(motivo):
-    """CA-258: el motivo vale en la respuesta y en la nota de un sub-loop, y el LLM sabe cuándo usarlo."""
+    """CA-258: el motivo vale en la respuesta, y el LLM sabe cuándo usarlo."""
     respuesta = RespondToCustomerInput.model_validate(
         {"kind": "fuera_de_catalogo", "message": "Eso no va.", "afuera": [{"renglon": 1, "motivo": motivo}]}
     )
-    entrega = EntregarNotaInput.model_validate({"afuera": [{"renglon": 1, "motivo": motivo}]})
-    assert respuesta.afuera[0].motivo == entrega.afuera[0].motivo == motivo
+    assert respuesta.afuera[0].motivo == motivo
     assert motivo in get_args(MotivoAfuera)
-    for esquema in (RespondToCustomerInput, EntregarNotaInput):
-        definiciones = esquema.model_json_schema()["$defs"].values()
-        propiedades = [d.get("properties", {}) for d in definiciones]
-        (descripcion,) = [p["motivo"]["description"] for p in propiedades if "motivo" in p]
-        assert f"{motivo}: " in descripcion
-        assert "no lo trabajan" not in descripcion
+    definiciones = RespondToCustomerInput.model_json_schema()["$defs"].values()
+    propiedades = [d.get("properties", {}) for d in definiciones]
+    (descripcion,) = [p["motivo"]["description"] for p in propiedades if "motivo" in p]
+    assert f"{motivo}: " in descripcion
+    assert "no lo trabajan" not in descripcion
 
 
 def test_los_motivos_llegan_al_pedido_guardado(catalogo):
@@ -117,12 +111,6 @@ def test_los_motivos_llegan_al_pedido_guardado(catalogo):
     fila = dict(zip(sheets_service.ORDER_COLUMNS, sheets_service.format_order_row(order), strict=True))
     assert fila["fuera_del_pedido"] == "1 planchita (a_consultar); 1 pizza (fuera_del_rubro)"
     order_service.cancel_order(final.order_id, source=order_service.EventSource.AGENT)
-
-
-def test_la_nota_del_sistema_lo_manda_a_consultar():
-    """CA-261: sin el LLM no se sabe si es del rubro, y ante la duda lo es."""
-    buscado = {1: ({"n": 1, "texto": "algo"}, {"estado": "no_encontrado", "candidatos": []})}
-    assert nota.con_lo_encontrado([1], buscado)["afuera"] == [{"renglon": 1, "motivo": "a_consultar"}]
 
 
 def test_las_pistas_no_dicen_que_no_se_trabaja(catalogo):

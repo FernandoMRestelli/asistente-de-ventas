@@ -336,13 +336,9 @@ def _metricas(filas: list[dict]) -> dict[str, float]:
         "iteraciones_promedio": round(sum(f["iteraciones"] for f in evaluadas) / len(evaluadas), 2) if evaluadas else 0,
         "tokens_entrada": sum(fila["tokens_entrada"] for fila in filas),
         "tokens_salida": sum(fila["tokens_salida"] for fila in filas),
-        # Separados por loop (RF-94, RNF-17): las llamadas del orquestador son las del último turno, como sus tokens
-        "llamadas_sub_loop_promedio": round(suma("llamadas_sub_loop") / len(evaluadas), 2) if evaluadas else 0,
+        # Del último turno de cada caso, como `iteraciones`
         "tokens_entrada_por_llamada": _por_llamada(
             suma("tokens_entrada"), sum(f["iteraciones"] for f in evaluadas)
-        ),
-        "tokens_entrada_por_llamada_sub_loop": _por_llamada(
-            suma("tokens_entrada_sub_loop"), suma("llamadas_sub_loop_ultimo_turno")
         ),
         "latencia_p50_ms": _percentil(latencias, 50),
         "latencia_p95_ms": _percentil(latencias, 95),
@@ -404,7 +400,6 @@ def main() -> int:
     parser.add_argument("--max-llamadas", type=int, help="tope de llamadas al LLM de toda la corrida")
     parser.add_argument("--precio", help="USD por millón de tokens de entrada y de salida, por ejemplo 0.10,0.50")
     parser.add_argument("--salida", type=Path, help="guarda las filas y las métricas en este .json")
-    parser.add_argument("--orquestador", choices=("si", "no"), help="pisa AGENT_ORQUESTADOR para comparar (D-36)")
     parser.add_argument("--caso", help="corre solo el caso con este id")
     parser.add_argument("--conversaciones", type=Path, help="escribe las conversaciones completas en este .md")
     parser.add_argument("--mlflow", action="store_true", help="guarda la corrida en MLflow (ver MLFLOW_* en .env)")
@@ -424,8 +419,6 @@ def main() -> int:
     os.environ["ORDERS_SHEET_ID"] = ""
     if args.mlflow:
         os.environ["MLFLOW_ENABLED"] = "true"
-    if args.orquestador:
-        os.environ["AGENT_ORQUESTADOR"] = "true" if args.orquestador == "si" else "false"
 
     from langgraph.checkpoint.memory import InMemorySaver
 
@@ -455,7 +448,7 @@ def main() -> int:
     contexto = {
         "conjunto": args.conjunto, "grupo": args.grupo, "tema": args.tema, "repeticiones": args.repeticiones,
         "proveedor": settings.llm_provider, "modelo": settings.llm_model, "prompt_version": agent.prompt_version,
-        "orquestador": settings.agent_orquestador, "max_iteraciones": settings.agent_max_iterations,
+        "max_iteraciones": settings.agent_max_iterations,
     }  # fmt: skip
 
     def guardar(filas: list[dict], conversaciones: list[list[dict]]) -> None:
@@ -497,12 +490,6 @@ def main() -> int:
     )
     if codigos := codigos_de_error(filas):
         print("Códigos de error: " + ", ".join(f"{codigo} {n}" for codigo, n in codigos.items()))
-    if metricas["llamadas_sub_loop_promedio"]:  # con AGENT_ORQUESTADOR (RF-94)
-        print(
-            f"Sub-loops: {metricas['llamadas_sub_loop_promedio']} llamadas por caso; tokens de entrada por llamada "
-            f"{metricas['tokens_entrada_por_llamada_sub_loop']} en el sub-loop y "
-            f"{metricas['tokens_entrada_por_llamada']} en el orquestador"
-        )
     if args.repeticiones > 1:
         for caso, (correctas, evaluadas) in tasas_por_caso(filas).items():
             print(f"   {caso}: {correctas}/{evaluadas}")
@@ -648,18 +635,17 @@ def _evaluar(agent, case: dict, skus: Iterable[str] = (), repeticion: int = 1) -
     corrida = case["id"] if repeticion == 1 else f"{case['id']}@{repeticion}"
     thread_id, conversaciones_cerradas = corrida, 0
     conversacion: list[dict] = []
-    llamadas_llm, llamadas_sub_loop, ordenes = 0, 0, []
+    llamadas_llm, ordenes = 0, []
     tokens_entrada, tokens_salida, errores = 0, 0, []
     for texto in _turnos(case):
         turn = {"thread_id": thread_id, "customer_id": message["customer_id"], "channel": Channel(message["channel"])}
         inicio = time.perf_counter()
         outcome = agent.handle(text=texto, **turn)
         latencia_ms = round((time.perf_counter() - inicio) * 1000)
-        llamadas_llm += outcome.iterations + outcome.llamadas_sub_loop
-        llamadas_sub_loop += outcome.llamadas_sub_loop
+        llamadas_llm += outcome.iterations
         turno = observabilidad.resumir(agent.graph.get_state({"configurable": {"thread_id": thread_id}}).values)
-        tokens_entrada += turno.tokens_entrada + turno.tokens_entrada_sub_loop
-        tokens_salida += turno.tokens_salida + turno.tokens_salida_sub_loop
+        tokens_entrada += turno.tokens_entrada
+        tokens_salida += turno.tokens_salida
         errores += turno.errores
         if outcome.order_id:
             ordenes.append(outcome.order_id)
@@ -697,13 +683,8 @@ def _evaluar(agent, case: dict, skus: Iterable[str] = (), repeticion: int = 1) -
         "tokens_entrada": resumen.tokens_entrada,
         "tokens_salida": resumen.tokens_salida,
         "latencia_ms": latencia_ms,
-        "llamadas_llm": llamadas_llm,  # orquestador y sub-loops, de todos los turnos del caso
-        # Con el orquestador (RF-94). Los tokens son del último turno, como `tokens_entrada`
-        "llamadas_sub_loop": llamadas_sub_loop,
-        "llamadas_sub_loop_ultimo_turno": resumen.llamadas_sub_loop,
-        "tokens_entrada_sub_loop": resumen.tokens_entrada_sub_loop,
-        "tokens_salida_sub_loop": resumen.tokens_salida_sub_loop,
-        # De todos los turnos del caso, con los sub-loops: lo que se paga (RF-117)
+        "llamadas_llm": llamadas_llm,  # de todos los turnos del caso
+        # De todos los turnos del caso: lo que se paga (RF-117)
         "tokens_entrada_total": tokens_entrada,
         "tokens_salida_total": tokens_salida,
         "errores": ",".join(errores),

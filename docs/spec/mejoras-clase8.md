@@ -1,5 +1,9 @@
 # Spec: mejoras del agente a partir de la Clase 8 (Software 2.0 y 3.0)
 
+> **Nota (2026-12-09):** el orquestador con sub-loops se borró del código (D-36). Lo que este documento dice de
+> `sub_loop.py`, `nota.py`, `delegar_skill`, `AGENT_ORQUESTADOR` o `evaluar_agente --orquestador` es historia: no
+> aplica al código de hoy.
+>
 > Documento de diseño. Lee el agente con los conceptos de la Clase 8 de Inteligencia
 > Artificial Agéntica («AI Training 2.0 and 3.0») y propone mejoras priorizadas. Cada mejora cita el concepto que
 > la motiva y la evidencia en el código. Si se aprueba, cada mejora se pasa a la [plantilla](_plantilla.md) con

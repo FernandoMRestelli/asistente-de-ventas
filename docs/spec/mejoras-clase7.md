@@ -1,5 +1,9 @@
 # Spec de mejoras: diseño agéntico de Norma
 
+> **Nota (2026-12-09):** el orquestador con sub-loops se borró del código (D-36). Lo que este documento dice de
+> `sub_loop.py`, `nota.py`, `delegar_skill`, `AGENT_ORQUESTADOR` o `evaluar_agente --orquestador` es historia: no
+> aplica al código de hoy.
+>
 > **Estado:** propuesta para discutir. No hay nada implementado. Diagnóstico hecho sobre `develop` en el commit
 > `2b64fce` (la versión 0.2.0 más el PR #115): las referencias `archivo:línea` son de ese commit.
 >

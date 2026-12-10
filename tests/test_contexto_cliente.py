@@ -1,5 +1,6 @@
 """Contexto del cliente armado por el backend, sin LLM (spec del orquestador §3.2, RF-84, RF-85)."""
 
+import json
 import logging
 from contextlib import contextmanager
 from datetime import datetime, timedelta
@@ -19,6 +20,7 @@ from tests.test_agent_graph import (  # noqa: F401 (fixtures)
     _agente,
     _ai,
     _call,
+    _resultados,
     base_limpia,
 )
 
@@ -186,3 +188,22 @@ def test_un_checkpoint_sin_contexto_lo_arma(catalogo, historial):
     assert not contexto_cliente.vigente(None)
     estado = graph.armar_contexto_cliente({"customer_id": "telegram:1", "customer_name": None})
     assert estado["contexto_cliente"]["completo"]
+
+
+def test_un_sku_del_contexto_no_llega_al_cliente(catalogo, historial):
+    """Los SKU del contexto del cliente están en el prompt aunque ninguna tool los devolvió: el validador de salida
+    también los conoce y rechaza un mensaje que los nombra."""
+    agent, _ = _agente(
+        _ai(_call("leer_skill", nombre="informar")),
+        _ai({**_call("respond_to_customer", kind="informacion", message=f"¡Hola! La otra vez llevaste {SKU}."),
+             "id": "responde-1"}),
+        _ai({**_call("respond_to_customer", kind="informacion", message="¡Hola! ¿Qué te preparo hoy?"),
+             "id": "responde-2"}),
+    )  # fmt: skip
+
+    resultado = agent.handle("1", text="hola", **CLIENTE)
+
+    rechazo, aceptada = _resultados(agent, "respond_to_customer")
+    assert rechazo["error"]["code"] == "respuesta_rechazada"
+    assert "dato_interno" in json.dumps(rechazo["error"], ensure_ascii=False)
+    assert aceptada["ok"] and SKU not in resultado.message

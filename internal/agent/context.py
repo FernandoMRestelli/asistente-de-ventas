@@ -6,66 +6,54 @@ from pathlib import Path
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
 
-from internal.agent import contexto_cliente, guardrails, precarga, tool_registry
+from internal.agent import contexto_cliente, guardrails, precarga
 from internal.agent.state import EstadoNorma
 from internal.schemas.order_schema import OrderDraft
 from internal.services import inventory_service
 from internal.services.skill_service import SKILLS_DIR, get_skills
-from internal.tools import skill_tools
 
 SYSTEM_PROMPT_PATH = Path(__file__).with_name("system_prompt.md")
-ORQUESTADOR_PATH = Path(__file__).with_name("orquestador.md")  # se suma con AGENT_ORQUESTADOR (RF-87)
-SUB_LOOP_PATH = Path(__file__).with_name("sub_loop.md")
 MAX_HISTORY = 20
 
 
-def load_system_prompt(orquestador: bool = False) -> str:
-    prompt = SYSTEM_PROMPT_PATH.read_text(encoding="utf-8")
-    return f"{prompt}\n\n{ORQUESTADOR_PATH.read_text(encoding='utf-8')}" if orquestador else prompt
+def load_system_prompt() -> str:
+    return SYSTEM_PROMPT_PATH.read_text(encoding="utf-8")
 
 
 def prompt_version() -> str:
-    """Hash corto del system prompt y de las skills con sus BR: identifica las instrucciones que vio el LLM.
-
-    Con el orquestador suma su agregado y el prompt del sub-loop: las dos corridas de la evaluación se distinguen.
-    """
+    """Hash corto del system prompt y de las skills con sus BR: identifica las instrucciones que vio el LLM."""
     digest = hashlib.sha256(SYSTEM_PROMPT_PATH.read_bytes())
-    if tool_registry.orquestador_activo():
-        digest.update(ORQUESTADOR_PATH.read_bytes())
-        digest.update(SUB_LOOP_PATH.read_bytes())
     for path in sorted(SKILLS_DIR.rglob("*.md")):
         digest.update(path.relative_to(SKILLS_DIR).as_posix().encode())
         digest.update(path.read_bytes())
     return digest.hexdigest()[:10]
 
 
-def _skills_index(hay_propuesta: bool, orquestador: bool = False) -> str:
+def _skills_index(hay_propuesta: bool) -> str:
     skills = get_skills().values()
     lines = [
         f"- `{skill.nombre}`: {skill.funcion} Cuándo: {skill.cuando}"
-        + (" Se delega con `delegar_skill`." if orquestador and skill.modo == "sub_loop" else "")
         for skill in skills
         if hay_propuesta or not skill.requiere_propuesta
     ]
     return "## Índice de skills\n\n" + "\n".join(lines)
 
 
-def _skill_activa(state: EstadoNorma, orquestador: bool = False) -> str | None:
+def _skill_activa(state: EstadoNorma) -> str | None:
     """La skill que el backend leyó por el agente en este turno, con lo mismo que devuelve `leer_skill` (RF-62)."""
     skill = get_skills().get(state.get("skill_preactivada") or "")
     if skill is None:
         return None
-    delegada = orquestador and skill.modo == "sub_loop"
     lines = [
         f"## Skill activa: `{skill.nombre}`",
         "",
         "El sistema ya la leyó por vos en este turno: sus tools están habilitadas y no hace falta llamar a "
         "`leer_skill`. Si el mensaje pide otra cosa, leé la skill del índice que corresponda.",
         "",
-        f"Tools: {', '.join(skill.tools_inline)}",
+        f"Tools: {', '.join(skill.tools)}",
         f"BR: {', '.join(f'{br['id']} ({br['titulo']})' for br in skill.titulos_br) or 'ninguna'}",
         "",
-        skill_tools.instrucciones_orquestador(skill.nombre) if delegada else skill.instrucciones,
+        skill.instrucciones,
     ]
     if skill.datos_negocio is not None:
         lines += ["", f"`datos_negocio`: {json.dumps(skill.datos_negocio, ensure_ascii=False)}"]
@@ -199,17 +187,14 @@ def historial_previo(messages: list[AnyMessage]) -> list[AnyMessage]:
     return history
 
 
-def build_messages(state: EstadoNorma, orquestador: bool = False) -> list[AnyMessage]:
-    """Lo que recibe el LLM del loop principal: el de hoy o, con `orquestador`, el orquestador (RF-87).
-
-    Las notas de los sub-loops no van acá: están en el turno, como resultado de cada `delegar_skill` (CA-161).
-    """
+def build_messages(state: EstadoNorma) -> list[AnyMessage]:
+    """Lo que recibe el LLM en cada iteración: el prompt fijo, los bloques de datos del turno y la charla."""
     start = state.get("inicio_turno", 0)
-    index = _skills_index(bool(state.get("propuesta")), orquestador)
+    index = _skills_index(bool(state.get("propuesta")))
     partes = (
-        load_system_prompt(orquestador),
+        load_system_prompt(),
         index,
-        _skill_activa(state, orquestador),
+        _skill_activa(state),
         contexto_cliente.bloque(state.get("contexto_cliente")),
         _current_state(state),
         precarga.bloque(state.get("notas_turno") or []),

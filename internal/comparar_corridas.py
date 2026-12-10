@@ -1,8 +1,7 @@
 """Compara dos corridas de la evaluación: python -m internal.comparar_corridas antes.json después.json
 
-Cada archivo sale de `evaluar_agente --salida`. Muestra las métricas lado a lado, los casos que cambiaron y, si una
-corrió con el orquestador y la otra no, si cumple RNF-17 (D-36). Una diferencia de aciertos con los intervalos
-superpuestos puede ser azar: lo dice.
+Cada archivo sale de `evaluar_agente --salida` o de `evaluar_baseline`. Muestra las métricas lado a lado y los casos
+que cambiaron. Una diferencia de aciertos con los intervalos superpuestos puede ser azar: lo dice.
 """
 
 import argparse
@@ -21,17 +20,11 @@ METRICAS = (
     "estilo_ok_pct",
     "llamadas_llm_promedio",
     "tokens_entrada_por_llamada",
-    "tokens_entrada_por_llamada_sub_loop",
     "latencia_p50_ms",
     "latencia_p95_ms",
     "sin_evaluar",
     "tokens_entrada_total",
 )
-# RNF-17: cuánto puede bajar el recall, y qué parte de los tokens por llamada puede gastar el sub-loop
-MAX_BAJA_RECALL = 2.0
-MAX_TOKENS_SUB_LOOP = 0.5
-
-
 def se_superponen(a: dict[str, float], b: dict[str, float]) -> bool:
     return a["aciertos_ic95_bajo"] <= b["aciertos_ic95_alto"] and b["aciertos_ic95_bajo"] <= a["aciertos_ic95_alto"]
 
@@ -72,19 +65,6 @@ def cambios(a: dict[str, Any], b: dict[str, Any]) -> tuple[list[str], list[str]]
     return sorted(mejoran), sorted(empeoran)
 
 
-def rnf_17(sin: dict[str, float], con: dict[str, float]) -> list[str]:
-    """Qué no cumple el orquestador frente al loop de hoy. Vacía si cumple."""
-    fallas = []
-    if con["llamadas_llm_promedio"] >= sin["llamadas_llm_promedio"]:
-        fallas.append(f"llamadas por caso: {con['llamadas_llm_promedio']}, no baja de {sin['llamadas_llm_promedio']}")
-    tope = sin["tokens_entrada_por_llamada"] * MAX_TOKENS_SUB_LOOP
-    if not 0 < con["tokens_entrada_por_llamada_sub_loop"] <= tope:
-        fallas.append(f"tokens por llamada del sub-loop: {con['tokens_entrada_por_llamada_sub_loop']}, tope {tope}")
-    if con["recall_lineas_pct"] < sin["recall_lineas_pct"] - MAX_BAJA_RECALL:
-        fallas.append(f"recall por línea: {con['recall_lineas_pct']} contra {sin['recall_lineas_pct']}")
-    return fallas
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("a", type=Path)
@@ -95,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
     for nombre, corrida in (("A", a), ("B", b)):
         print(
             f"{nombre}: {corrida['proveedor']}/{corrida['modelo']}, prompt {corrida['prompt_version']}, "
-            f"orquestador {'sí' if corrida['orquestador'] else 'no'}, {corrida['conjunto']} × {corrida['repeticiones']}"
+            f"{corrida['conjunto']} × {corrida['repeticiones']}"
         )
     for motivo in comparables(a, b):
         print(f"⚠️  No son del todo comparables: {motivo}")
@@ -108,12 +88,7 @@ def main(argv: list[str] | None = None) -> int:
     for titulo, casos in (("Mejoran", mejoran), ("Empeoran", empeoran)):
         if casos:
             print(f"\n{titulo}:\n  " + "\n  ".join(casos))
-    if a["orquestador"] == b["orquestador"]:
-        return 0
-    sin, con = (a, b) if b["orquestador"] else (b, a)
-    fallas = rnf_17(sin["metricas"], con["metricas"])
-    print("\nRNF-17: el orquestador " + (f"no cumple ({'; '.join(fallas)})" if fallas else "cumple"))
-    return 1 if fallas else 0
+    return 0
 
 
 if __name__ == "__main__":

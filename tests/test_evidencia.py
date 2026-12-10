@@ -6,9 +6,8 @@ from decimal import Decimal
 import pytest
 from langchain_core.messages import ToolMessage
 
-from internal.agent import evidencia, observabilidad, sub_loop, tool_registry
+from internal.agent import evidencia, observabilidad, tool_registry
 from internal.agent.evidencia import Evidencia
-from internal.config import get_settings
 from internal.schemas.catalog_schema import Product
 from internal.schemas.order_schema import Channel, OrderDraft, OrderItem
 from internal.services import interpretation_service, order_service, sheets_service
@@ -280,33 +279,6 @@ def test_en_el_cierre_se_acepta():
     assert tool_registry.execute("respond_to_customer", args, ctx)["ok"]
 
 
-def test_la_nota_de_un_sub_loop_tampoco_elige(monkeypatch):
-    """CA-198: el sub-loop recibe el error y deja el renglón en `pendientes`."""
-    monkeypatch.setenv("AGENT_ORQUESTADOR", "true")
-    get_settings.cache_clear()
-    resuelto = {"renglon": 2, "sku": MAS_1K, "cantidad": 1}
-    pendiente = {"renglon": 2, "pregunta": "¿qué medida?", "opciones": [MAS_250, MAS_1K]}
-    agent, modelo = _agente(
-        _ai(_call("delegar_skill", skill="tomar_pedido", encargo="resolvé", renglones=[2])),
-        _ai(_call("entregar_nota", resueltos=[resuelto])),
-        _ai(_call("entregar_nota", pendientes=[pendiente])),
-        _proponer((SH_900, 2, 1), pendientes=[{"renglon": 2, "opciones": [MAS_250, MAS_1K]}]),
-    )
-    try:
-        resultado = agent.handle("1", text="2 shampoo keratina 900\n1 mascara argan", **CLIENTE)
-    finally:
-        get_settings.cache_clear()
-    assert json.loads(modelo.recibidos[2][-1].content)["error"]["code"] == "opcion_sin_elegir"
-    assert resultado.kind == "propuesta" and resultado.llamadas_sub_loop == 2
-
-
-def test_sub_loop_sin_contexto_no_controla():
-    """`_entregar` sin contexto valida la nota como hasta ahora."""
-    args = {"resueltos": [{"renglon": 1, "sku": SH_900, "cantidad": 1}]}
-    _, aceptada, _ = sub_loop._entregar(args, [1], {SH_900}, 0, {})
-    assert aceptada is not None
-
-
 # --- RF-114: la cantidad del renglón --------------------------------------------------------------------------------
 
 
@@ -397,14 +369,6 @@ def test_del_turno_ignora_los_errores_y_las_respuestas():
         [],
     )
     assert ev.vistos == {JABON}
-
-
-def test_una_nota_sin_renglones_define_sus_resueltos():
-    """Un pedido de una línea delegado: la nota no trae números y sus resueltos valen para la respuesta."""
-    ev = Evidencia()
-    ev.sumar_nota({"tipo": "sub_loop", "nota": {"resueltos": [{"sku": SH_900, "cantidad": 2}], "pendientes": []}})
-    assert ev.sin_elegir([(SH_900, None)], evidencia.Elegidos()) == []
-    assert SH_900 in ev.vistos
 
 
 def test_lo_elegido_en_un_renglon_no_vale_para_otro():

@@ -50,7 +50,6 @@ class EstadoNorma(TypedDict, total=False):
     # Lo que el backend sabe del cliente, armado sin LLM una vez por día: nombre, pedidos, comprados, desde, fecha y
     # completo (RF-84). None: todavía no se armó, o lo invalidó un pedido registrado
     contexto_cliente: dict[str, Any] | None
-    # La nota de búsqueda de la precarga y las de los sub-loops de este turno, con sus renglones y sus intentos.
-    # `pausa` la vacía: al mensaje siguiente pasa solo el estado estructurado (RF-92)
+    # La nota de búsqueda de la precarga de este turno, con sus renglones. `pausa` la vacía: al mensaje siguiente
+    # pasa solo el estado estructurado (RF-92)
     notas_turno: list[dict[str, Any]]
-    iteraciones_sub_loop: int  # llamadas al LLM de los sub-loops en este turno: cuentan para el tope (RF-93)
