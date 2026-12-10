@@ -72,7 +72,7 @@ def resources() -> dict[str, str]:
         "dashboard-style.css": style
         + """
 body {background: #fafaf8 url('/demo/assets/cosmetica-background.jpg') center top / cover fixed;}
-.personal-demo-shell {max-width:1280px;margin:0 auto;padding:28px 40px 0;width:100%;
+.personal-demo-shell {max-width:1440px;margin:0 auto;padding:28px 32px 0;width:100%;
   background:rgba(250,250,248,.70);color:#121212;}
 .personal-demo-shell .top {display:flex;justify-content:space-between;align-items:center;gap:20px;
   border-bottom:1px solid #121212;padding-bottom:20px;}
@@ -95,7 +95,7 @@ body {background: #fafaf8 url('/demo/assets/cosmetica-background.jpg') center to
   display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
   background:rgba(250,250,248,.94);border-bottom:1px solid #e2e2dc;}
 .personal-dashboard-toolbar > span {font-size:13px;color:#6e6e6a;}
-.personal-demo-integration {padding:20px 40px;font-size:12px;color:#6e6e6a;}
+.personal-demo-integration {max-width:1440px;width:100%;margin:0 auto;padding:20px 32px;font-size:12px;color:#6e6e6a;}
 body > main {background:rgba(250,250,248,.88);}
 .dark body > main, .dark .personal-dashboard-toolbar, .dark .personal-demo-shell {
   background:rgba(9,9,11,.94);color:#f4f4f5;}
@@ -107,6 +107,7 @@ body > main {background:rgba(250,250,248,.88);}
   .personal-demo-shell .brand {font-size:21px;}
   .personal-demo-shell .session-bar {align-items:flex-start;flex-direction:column;gap:8px;}
   .personal-dashboard-toolbar {padding:12px 20px;}
+  .personal-demo-integration {padding:16px 20px;}
 }
 #btnAuthModal, #devToolsBar, .personal-unavailable {display:none !important;}
 """,
